@@ -24,6 +24,20 @@ test_enable_house_exam_mastery_decision = {
 		custom_tooltip = test_enable_house_exam_mastery_decision_effect
 		house = {
 			add_house_modifier = test_house_exam_mastery_modifier
+			if = {
+				limit = {
+					NOT = {
+						is_target_in_global_variable_list = {
+							name = test_exam_mastery_houses
+							target = this
+						}
+					}
+				}
+				add_to_global_variable_list = {
+					name = test_exam_mastery_houses
+					target = this
+				}
+			}
 		}
 	}
 
@@ -61,6 +75,18 @@ test_disable_house_exam_mastery_decision = {
 		custom_tooltip = test_disable_house_exam_mastery_decision_effect
 		house = {
 			remove_house_modifier = test_house_exam_mastery_modifier
+			if = {
+				limit = {
+					is_target_in_global_variable_list = {
+						name = test_exam_mastery_houses
+						target = this
+					}
+				}
+				remove_list_global_variable = {
+					name = test_exam_mastery_houses
+					target = this
+				}
+			}
 		}
 	}
 

@@ -1,5 +1,6 @@
 # [test] 保留原版「命令族人参加科举」(command_to_attend_flag) 逻辑，
-# 并额外让持有 test_house_exam_mastery_modifier 的玩家家族内所有适龄无地族人自动受邀参加乡试与会试/殿试。
+# 并额外让所有持有 test_house_exam_mastery_modifier 的家族（含 AI 家族与观察者模式）
+# 内所有适龄无地族人（无论是否为家主）自动优先受邀参加乡试与会试/殿试。
 
 # Player Family, if opted in: Applicable entrants for Local Examinations
 activity_invite_rule_player_family_opt_in_local_exam = {
@@ -32,39 +33,68 @@ activity_invite_rule_player_family_opt_in_local_exam = {
 					add_to_list = characters
 				}
 			}
-			# [test] 家族科举修正：自动邀请全家族适龄无地族人参加乡试
+			# [test] 收集所有持有科举世家修正的家族（不依赖 every_player，观察者模式与旧档均生效）
+			if = {
+				limit = {
+					has_global_variable_list = test_exam_mastery_houses
+				}
+				every_in_global_list = {
+					variable = test_exam_mastery_houses
+					limit = {
+						has_house_modifier = test_house_exam_mastery_modifier
+					}
+					add_to_temporary_list = test_exam_houses
+				}
+			}
+			root.top_liege = {
+				if = {
+					limit = {
+						house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+					}
+					house = { add_to_temporary_list = test_exam_houses }
+				}
+				every_vassal_or_below = {
+					limit = {
+						house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+					}
+					house = { add_to_temporary_list = test_exam_houses }
+				}
+			}
 			every_player = {
 				limit = {
 					top_liege = root.top_liege
 					house ?= { has_house_modifier = test_house_exam_mastery_modifier }
 				}
-				save_temporary_scope_as = test_exam_player
-				house = {
-					every_house_member = {
-						limit = {
-							top_liege = root.top_liege
-							is_landed = no
-							trigger_if = {
-								limit = { exists = primary_title }
-								primary_title = {
-									is_mercenary_company = no
-									is_holy_order = no
-								}
+				house = { add_to_temporary_list = test_exam_houses }
+			}
+			# [test] 家族科举修正：自动邀请全家族适龄无地族人（含非家主成员）参加乡试
+			every_in_list = {
+				list = test_exam_houses
+				every_house_member = {
+					limit = {
+						is_alive = yes
+						top_liege = root.top_liege
+						is_landed = no
+						trigger_if = {
+							limit = { exists = primary_title }
+							primary_title = {
+								is_mercenary_company = no
+								is_holy_order = no
 							}
-							NOR = {
-								this = scope:test_exam_player
-								this = root
-								has_character_flag = passed_provincial_exam
-								has_character_flag = passed_metropolitan_exam
-								has_trait = devoted
-								has_trait = eunuch
-							}
-							tgp_gender_can_be_exam_entrant_trigger = yes
-							is_available = yes
-							is_adult = yes
 						}
-						add_to_list = characters
+						NOR = {
+							this = root
+							is_in_list = characters
+							has_character_flag = passed_provincial_exam
+							has_character_flag = passed_metropolitan_exam
+							has_trait = devoted
+							has_trait = eunuch
+						}
+						tgp_gender_can_be_exam_entrant_trigger = yes
+						is_available = yes
+						is_adult = yes
 					}
+					add_to_list = characters
 				}
 			}
 		}
@@ -100,38 +130,67 @@ activity_invite_rule_player_family_opt_in_imperial_exam = {
 					add_to_list = characters
 				}
 			}
-			# [test] 家族科举修正：自动邀请全家族适龄无地族人参加会试/殿试
+			# [test] 收集所有持有科举世家修正的家族（不依赖 every_player，观察者模式与旧档均生效）
+			if = {
+				limit = {
+					has_global_variable_list = test_exam_mastery_houses
+				}
+				every_in_global_list = {
+					variable = test_exam_mastery_houses
+					limit = {
+						has_house_modifier = test_house_exam_mastery_modifier
+					}
+					add_to_temporary_list = test_exam_houses
+				}
+			}
+			root.top_liege = {
+				if = {
+					limit = {
+						house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+					}
+					house = { add_to_temporary_list = test_exam_houses }
+				}
+				every_vassal_or_below = {
+					limit = {
+						house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+					}
+					house = { add_to_temporary_list = test_exam_houses }
+				}
+			}
 			every_player = {
 				limit = {
 					top_liege = root.top_liege
 					house ?= { has_house_modifier = test_house_exam_mastery_modifier }
 				}
-				save_temporary_scope_as = test_exam_player
-				house = {
-					every_house_member = {
-						limit = {
-							top_liege = root.top_liege
-							is_landed = no
-							trigger_if = {
-								limit = { exists = primary_title }
-								primary_title = {
-									is_mercenary_company = no
-									is_holy_order = no
-								}
+				house = { add_to_temporary_list = test_exam_houses }
+			}
+			# [test] 家族科举修正：自动邀请全家族适龄无地族人（含非家主成员）参加会试/殿试
+			every_in_list = {
+				list = test_exam_houses
+				every_house_member = {
+					limit = {
+						is_alive = yes
+						top_liege = root.top_liege
+						is_landed = no
+						trigger_if = {
+							limit = { exists = primary_title }
+							primary_title = {
+								is_mercenary_company = no
+								is_holy_order = no
 							}
-							NOR = {
-								this = scope:test_exam_player
-								this = root
-								has_character_flag = passed_palace_exam
-								has_trait = devoted
-								has_trait = eunuch
-							}
-							tgp_gender_can_be_exam_entrant_trigger = yes
-							is_available = yes
-							is_adult = yes
 						}
-						add_to_list = characters
+						NOR = {
+							this = root
+							is_in_list = characters
+							has_character_flag = passed_palace_exam
+							has_trait = devoted
+							has_trait = eunuch
+						}
+						tgp_gender_can_be_exam_entrant_trigger = yes
+						is_available = yes
+						is_adult = yes
 					}
+					add_to_list = characters
 				}
 			}
 		}
