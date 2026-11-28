@@ -123,7 +123,7 @@ teq_fiscal_center_ready = {
  primary_title = {
   has_variable = teq_total_budget
   has_variable = teq_policy_version
-  var:teq_policy_version >= 17
+  var:teq_policy_version >= 18
  }
 }
 # Landless Celestial court ministers remain outside landed tax/region chains,
@@ -230,7 +230,7 @@ teq_budget_ui_ready = {
 teq_budget_owner_needs_setup = {
  teq_ruler_valid = yes
  OR = {
-  NOT = { primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 17 } }
+  NOT = { primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 18 } }
   NOT = { has_variable = teq_policy_title }
   AND = { has_variable = teq_policy_title NOT = { primary_title = var:teq_policy_title } }
   NOT = { has_character_modifier = teq_central_tax }

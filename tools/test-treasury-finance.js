@@ -127,6 +127,7 @@ function condition(entries, scope) {
       try { result = !!lookup(value, scope); } catch { result = false; }
     } else if (key === 'has_game_rule') result = (scope.props.gameRules || []).includes(value);
     else if (key === 'vassal_contract_has_flag') result = (scope.contractFlags || []).includes(value);
+    else if (key === 'has_character_modifier') result = (scope.modifiers || []).includes(value);
     else if (key === 'has_title') result = (scope.titles || []).includes(value);
     else if (key.startsWith('vassal_contract_obligation_level:')) {
       const level = scope.contractLevels?.[key.slice('vassal_contract_obligation_level:'.length)] ?? 0;
@@ -345,9 +346,9 @@ test('salary curve advances once per real month regardless of repeated recalibra
   near(title.vars.teq_salary_curve_factor, next, 'second month repeats stay stable');
 });
 
-test('Celestial ministers hold an exact 30% development share with role, contract, and >3000 reserve scaling', () => {
+test('Celestial ministers hold 30% development share with 3000->8000 5% floor, personal-honors neutralization, and Grand Marshal military throttle', () => {
   const { title, ruler } = realm();
-  function minister({ grandMarshal = false, budgetLevel = 1, treasury = 0 } = {}) {
+  function minister({ grandMarshal = false, budgetLevel = 1, treasury = 0, personalHonors = false } = {}) {
     return {
       vars: {},
       props: { treasury },
@@ -357,55 +358,66 @@ test('Celestial ministers hold an exact 30% development share with role, contrac
         ? ['celestial_minister_obligation', 'celestial_grand_marshal_obligation']
         : ['celestial_minister_obligation'],
       contractLevels: { celestial_ministry_budget: budgetLevel },
+      modifiers: personalHonors ? ['tgp_personal_honors_modifier'] : [],
     };
   }
+  function effectiveDevUnits(m) {
+    const base = get('teq_minister_native_base_value', m) + get('teq_minister_extra_weight_value', m);
+    const nativeMult = (m.modifiers || []).includes('tgp_personal_honors_modifier') ? 3 : 1;
+    const throttle = get('teq_minister_dev_wealth_value', m);
+    return base * Math.max(nativeMult - throttle, 0);
+  }
 
-  // Full 9-minister court (8 civilian + 1 Grand Marshal = 8.5 nominal seats) across realm sizes.
+  // Full 8-civilian-minister court takes exact 30% across realm sizes; Grand Marshal takes 0 extra dev.
   for (const landedNeed of [80, 300, 700]) {
     title.vars.teq_need_sum = landedNeed;
-    title.vars.teq_minister_nominal_sum = 8.5;
+    title.vars.teq_minister_nominal_sum = 8;
     const civilian = minister({ budgetLevel: 1, treasury: 500 });
     const marshal = minister({ grandMarshal: true, budgetLevel: 1, treasury: 500 });
-    const civTotal = get('teq_minister_native_base_value', civilian) + get('teq_minister_extra_weight_value', civilian);
-    const gmTotal = get('teq_minister_native_base_value', marshal) + get('teq_minister_extra_weight_value', marshal);
-    near(gmTotal, civTotal * 0.5, 'Grand Marshal receives half a civilian minister target');
-    const ministerTotal = 8 * civTotal + gmTotal;
-    near(ministerTotal / (landedNeed + ministerTotal), 0.3, `full court takes 30% at need=${landedNeed}`);
+    near(get('teq_minister_role_mult', marshal), 0, 'Grand Marshal has 0 development role weight');
+    near(get('teq_minister_extra_weight_value', marshal), 0, 'Grand Marshal gets 0 extra development weight');
+    const ministerTotal = 8 * effectiveDevUnits(civilian);
+    near(ministerTotal / (landedNeed + ministerTotal), 0.3, `8 civilian ministers take 30% at need=${landedNeed}`);
   }
 
   // Contract differentiation (low 0.5x / medium 1.0x / high 1.5x).
   title.vars.teq_need_sum = 300;
-  title.vars.teq_minister_nominal_sum = 8.5;
+  title.vars.teq_minister_nominal_sum = 8;
   const low = minister({ budgetLevel: 0, treasury: 0 });
   const med = minister({ budgetLevel: 1, treasury: 0 });
   const high = minister({ budgetLevel: 2, treasury: 0 });
-  const totalOf = (m) => get('teq_minister_native_base_value', m) + get('teq_minister_extra_weight_value', m);
-  near(totalOf(low), totalOf(med) * 0.5, 'low ministry contract is 0.5x');
-  near(totalOf(high), totalOf(med) * 1.5, 'high ministry contract is 1.5x');
+  near(effectiveDevUnits(low), effectiveDevUnits(med) * 0.5, 'low ministry contract is 0.5x');
+  near(effectiveDevUnits(high), effectiveDevUnits(med) * 1.5, 'high ministry contract is 1.5x');
 
-  // Smooth reserve taper above 3000 down to 25% floor at 9000+, returning surplus share to governors.
-  near(get('teq_minister_reserve_mult', minister({ treasury: 0 })), 1, 'below threshold = 100%');
-  near(get('teq_minister_reserve_mult', minister({ treasury: 3000 })), 1, 'at 3000 threshold = 100%');
-  near(get('teq_minister_reserve_mult', minister({ treasury: 5000 })), 0.75, 'at 5000 = 75%');
-  near(get('teq_minister_reserve_mult', minister({ treasury: 7000 })), 0.5, 'at 7000 = 50%');
-  near(get('teq_minister_reserve_mult', minister({ treasury: 9000 })), 0.25, 'at 9000 = 25% floor');
-  near(get('teq_minister_reserve_mult', minister({ treasury: 50000 })), 0.25, 'very rich stays at 25% floor');
-  let prevMult = Infinity;
-  for (const t of [0, 2999, 3000, 3001, 4500, 6000, 8999, 9000, 9001, 20000]) {
-    const m = get('teq_minister_reserve_mult', minister({ treasury: t }));
-    assert.ok(m <= prevMult + 1e-10, 'minister reserve multiplier must be non-increasing');
-    prevMult = m;
+  // 3000 -> 8000 linear taper down to exact 5% floor for civilian dev (with & without +200% personal honors).
+  near(get('teq_minister_dev_wealth_value', minister({ treasury: 0 })), 0, 'below 3000 = 0% cut');
+  near(get('teq_minister_dev_wealth_value', minister({ treasury: 3000 })), 0, 'at 3000 = 0% cut');
+  near(get('teq_minister_dev_wealth_value', minister({ treasury: 5500 })), 0.475, 'at 5500 = 47.5% cut');
+  near(get('teq_minister_dev_wealth_value', minister({ treasury: 8000 })), 0.95, 'at 8000 = 95% cut (5% floor)');
+  near(get('teq_minister_dev_wealth_value', minister({ treasury: 28020 })), 0.95, 'at 28020 = 95% cut');
+  near(effectiveDevUnits(minister({ treasury: 28020 })), effectiveDevUnits(med) * 0.05, 'rich civilian hits exact 5% floor');
+  near(effectiveDevUnits(minister({ treasury: 8000, personalHonors: true })), effectiveDevUnits(med) * 0.05, 'rich civilian with +200% personal honors is also capped at 5% floor');
+  near(effectiveDevUnits(minister({ treasury: 28020, personalHonors: true })), effectiveDevUnits(med) * 0.05, 'very rich civilian with +200% personal honors stays at 5% floor');
+  let prevDev = Infinity;
+  for (const t of [0, 2999, 3000, 3001, 4000, 5500, 7000, 7999, 8000, 8001, 28020]) {
+    const u = effectiveDevUnits(minister({ treasury: t }));
+    assert.ok(u <= prevDev + 1e-10, 'civilian effective dev units must be non-increasing with treasury');
+    prevDev = u;
   }
-  const richTotal = totalOf(minister({ treasury: 12000 }));
-  near(richTotal, totalOf(med) * 0.25, 'rich minister tapers to 25% of full target');
 
-  // Vacancy floor (8.5) prevents a lone minister from taking 30%; modded extra ministries stay capped at 30%.
+  // Grand Marshal military budget throttle: 0% cut <= 3000, linear to 95% cut (5% floor) >= 8000.
+  near(get('teq_minister_military_wealth_value', minister({ grandMarshal: true, treasury: 0 })), 0, 'GM <=3000 gets 100% military');
+  near(get('teq_minister_military_wealth_value', minister({ grandMarshal: true, treasury: 3000 })), 0, 'GM at 3000 gets 100% military');
+  near(get('teq_minister_military_wealth_value', minister({ grandMarshal: true, treasury: 5500 })), 0.475, 'GM at 5500 gets 52.5% military');
+  near(get('teq_minister_military_wealth_value', minister({ grandMarshal: true, treasury: 8000 })), 0.95, 'GM at 8000 gets 5% military');
+  near(get('teq_minister_military_wealth_value', minister({ grandMarshal: true, treasury: 28020 })), 0.95, 'GM at 28020 gets 5% military');
+
+  // Vacancy floor (8) prevents a lone minister from taking 30%; modded extra ministries stay capped at 30%.
   title.vars.teq_minister_nominal_sum = 1;
-  const loneTotal = totalOf(minister());
-  near(loneTotal, totalOf(med), 'vacancy keeps per-seat weight stable instead of spiking');
+  near(effectiveDevUnits(minister()), effectiveDevUnits(med), 'vacancy keeps per-seat weight stable instead of spiking');
   title.vars.teq_minister_nominal_sum = 12;
-  const moddedTotal = 12 * totalOf(minister());
-  near(moddedTotal / (300 + moddedTotal), 0.3, 'more than 8.5 nominal seats stay capped at 30%');
+  const moddedTotal = 12 * effectiveDevUnits(minister());
+  near(moddedTotal / (300 + moddedTotal), 0.3, 'more than 8 nominal seats stay capped at 30%');
 
   // Zero landed need falls back cleanly to vanilla base (no extra modifier).
   title.vars.teq_need_sum = 0;

@@ -36,15 +36,16 @@ teq_pressure_value = {
 }
 teq_wealth_value = { value = treasury divide = teq_local_target_value subtract = 1 min = 0 max = 1 }
 teq_development_scale = { value = 0 if = { limit = { has_variable = teq_flow_weight } value = var:teq_flow_weight } }
-# Celestial court ministers target a combined 30% share of the development pool
-# (3/7 of landed civilian teq_need_sum), normalized by nominal court capacity
-# (floor 8.5 = 8 civilian ministers at 1.0 + Grand Marshal at 0.5).
-teq_minister_nominal_floor = 8.5
+# Celestial court ministers: the 8 civilian ministries target a combined 30%
+# share of the development pool (3/7 of landed civilian teq_need_sum), with
+# nominal capacity floor 8. Grand Marshal is excluded from development funding
+# and receives military budget regulated by the same 3000 -> 8000 reserve taper.
+teq_minister_nominal_floor = 8
 teq_minister_role_mult = {
  value = 1
  if = {
   limit = { teq_minister_is_grand_marshal = yes }
-  value = 0.5
+  value = 0
  }
 }
 teq_minister_contract_mult = {
@@ -55,19 +56,37 @@ teq_minister_contract_mult = {
   else_if = { limit = { vassal_contract_obligation_level:celestial_ministry_budget = 2 } value = 1.5 }
  }
 }
-# Smooth reserve taper above 3000 treasury down to a 25% floor at 9000+ treasury.
-teq_minister_reserve_mult = {
- value = 1
+# Linear reserve excess ratio: 0 at <= 3000 treasury, 1 at >= 8000 treasury.
+teq_minister_reserve_excess_value = {
+ value = 0
  if = {
   limit = { treasury > 3000 }
-  subtract = {
-   value = treasury
-   subtract = 3000
-   divide = 8000
-  }
+  value = treasury
+  subtract = 3000
+  divide = 5000
  }
- min = 0.25
+ min = 0
  max = 1
+}
+# Smoothly reduces effective development budget from 100% (<=3000) to 5% (>=8000),
+# including neutralizing +200% tgp_personal_honors_modifier when over-funded.
+teq_minister_dev_wealth_value = {
+ value = teq_minister_reserve_excess_value
+ if = {
+  limit = { has_character_modifier = tgp_personal_honors_modifier }
+  multiply = 2.95
+ }
+ else = {
+  multiply = 0.95
+ }
+ min = 0
+}
+# Smoothly reduces Grand Marshal military budget from 100% (<=3000) to 5% (>=8000).
+teq_minister_military_wealth_value = {
+ value = teq_minister_reserve_excess_value
+ multiply = 0.95
+ min = 0
+ max = 0.95
 }
 teq_minister_native_base_value = {
  value = teq_minister_contract_mult
@@ -75,9 +94,8 @@ teq_minister_native_base_value = {
 teq_minister_effective_factor = {
  value = teq_minister_role_mult
  multiply = teq_minister_contract_mult
- multiply = teq_minister_reserve_mult
 }
-# Title scope. Target total development units per 1.0 nominal minister seat.
+# Title scope. Target full development units per 1.0 nominal civilian minister seat.
 teq_minister_unit_target = {
  value = 0
  if = {
@@ -94,11 +112,12 @@ teq_minister_unit_target = {
   }
  }
 }
-# Character scope. Extra base units added on top of vanilla minister contract base.
+# Character scope. Extra base units added on top of vanilla minister contract base
+# (Grand Marshal is excluded from development budget, so extra weight is always 0).
 teq_minister_extra_weight_value = {
  value = 0
  if = {
-  limit = { exists = top_liege exists = top_liege.primary_title }
+  limit = { teq_minister_is_grand_marshal = no exists = top_liege exists = top_liege.primary_title }
   value = top_liege.primary_title.teq_minister_unit_target
   multiply = teq_minister_effective_factor
   subtract = teq_minister_native_base_value
@@ -106,6 +125,8 @@ teq_minister_extra_weight_value = {
  }
 }
 teq_minister_scale = { value = 0 if = { limit = { has_variable = teq_minister_weight } value = var:teq_minister_weight } }
+teq_minister_dev_wealth_scale = { value = 0 if = { limit = { has_variable = teq_minister_dev_wealth } value = var:teq_minister_dev_wealth } }
+teq_minister_mil_wealth_scale = { value = 0 if = { limit = { has_variable = teq_minister_mil_wealth } value = var:teq_minister_mil_wealth } }
 teq_wealth_scale = { value = 0 if = { limit = { has_variable = teq_flow_wealth } value = var:teq_flow_wealth } }
 # Cap development reserve reduction at 50% (effective mult >= 0.5) to prevent quadratic near-zero collapse.
 teq_dev_wealth_scale = { value = teq_wealth_scale multiply = 0.5 min = 0 max = 0.5 }

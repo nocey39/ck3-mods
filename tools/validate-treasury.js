@@ -292,6 +292,14 @@ check('Celestial ministers stay outside landed regions and are refreshed/restore
   requires(eligible, ['tgp_is_any_minister', '=', 'yes'], 'Minister boost must require an active Celestial ministry');
   requires(definition('teq_activate_registered_flows').values, ['teq_refresh_ministers', '=', 'yes'], 'Flow activation must refresh Celestial minister weights before budget enactment');
   requires(definition('teq_restore_regions').values, ['teq_restore_ministers', '=', 'yes'], 'Region teardown must also release tracked Celestial ministers');
+  const refresh = definition('teq_refresh_ministers').values;
+  assert(refresh.includes('teq_minister_development_wealth'), 'Civilian ministers must apply development reserve throttling');
+  assert(refresh.includes('teq_minister_military_wealth'), 'Grand Marshal must apply military reserve throttling');
+  assert(refresh.includes('teq_minister_development_excluded'), 'Grand Marshal must be excluded from development budget');
+  const clear = definition('teq_clear_minister_flow').values;
+  for (const mod of ['teq_minister_development_flow', 'teq_minister_development_wealth', 'teq_minister_military_wealth', 'teq_minister_development_excluded']) {
+    assert(clear.includes(mod), `Minister teardown must clear ${mod}`);
+  }
   const reconcile = definition('teq_reconcile_character').values;
   assert(reconcile.includes('teq_clear_minister_flow'), 'Character reconciliation must clear stale minister modifiers on dismissal');
   assert(reconcile.includes('teq_minister_eligible'), 'Character reconciliation must detect newly appointed ministers');
