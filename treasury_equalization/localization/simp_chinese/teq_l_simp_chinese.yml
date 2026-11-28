@@ -1,6 +1,7 @@
 ﻿l_simp_chinese:
  teq_refund_paused: "统筹征收：停止税额返还"
  teq_development_flow: "按需发展拨款"
+ teq_minister_development_flow: "朝廷部会发展拨款"
  teq_development_wealth: "发展资金储备调节"
  teq_military_wealth: "军备储备调节"
  teq_allocation_development: "统筹发展预算"

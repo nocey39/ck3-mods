@@ -1,6 +1,7 @@
 ﻿# Legacy name retained so old saves can remove it cleanly. No new duration-based finance.
 teq_refund_paused = { hide_effects = yes monthly_treasury_from_liege_mult = -1000 }
 teq_development_flow = { monthly_treasury_from_ministry_budget_base = 1 scale = { value = teq_development_scale desc = teq_development_flow display_mode = scaled } }
+teq_minister_development_flow = { monthly_treasury_from_ministry_budget_base = 1 scale = { value = teq_minister_scale desc = teq_minister_development_flow display_mode = scaled } }
 teq_development_wealth = { monthly_treasury_from_ministry_budget_mult = -1 scale = { value = teq_dev_wealth_scale desc = teq_development_wealth display_mode = scaled } }
 teq_military_wealth = { monthly_treasury_from_military_budget_mult = -1 scale = { value = teq_military_scale desc = teq_military_wealth display_mode = scaled } }
 teq_allocation_development = { hide_effects = yes }

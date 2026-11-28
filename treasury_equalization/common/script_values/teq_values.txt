@@ -36,6 +36,76 @@ teq_pressure_value = {
 }
 teq_wealth_value = { value = treasury divide = teq_local_target_value subtract = 1 min = 0 max = 1 }
 teq_development_scale = { value = 0 if = { limit = { has_variable = teq_flow_weight } value = var:teq_flow_weight } }
+# Celestial court ministers target a combined 30% share of the development pool
+# (3/7 of landed civilian teq_need_sum), normalized by nominal court capacity
+# (floor 8.5 = 8 civilian ministers at 1.0 + Grand Marshal at 0.5).
+teq_minister_nominal_floor = 8.5
+teq_minister_role_mult = {
+ value = 1
+ if = {
+  limit = { teq_minister_is_grand_marshal = yes }
+  value = 0.5
+ }
+}
+teq_minister_contract_mult = {
+ value = 1
+ if = {
+  limit = { vassal_contract_has_flag = celestial_minister_obligation }
+  if = { limit = { vassal_contract_obligation_level:celestial_ministry_budget = 0 } value = 0.5 }
+  else_if = { limit = { vassal_contract_obligation_level:celestial_ministry_budget = 2 } value = 1.5 }
+ }
+}
+# Smooth reserve taper above 3000 treasury down to a 25% floor at 9000+ treasury.
+teq_minister_reserve_mult = {
+ value = 1
+ if = {
+  limit = { treasury > 3000 }
+  subtract = {
+   value = treasury
+   subtract = 3000
+   divide = 8000
+  }
+ }
+ min = 0.25
+ max = 1
+}
+teq_minister_native_base_value = {
+ value = teq_minister_contract_mult
+}
+teq_minister_effective_factor = {
+ value = teq_minister_role_mult
+ multiply = teq_minister_contract_mult
+ multiply = teq_minister_reserve_mult
+}
+# Title scope. Target total development units per 1.0 nominal minister seat.
+teq_minister_unit_target = {
+ value = 0
+ if = {
+  limit = { has_variable = teq_need_sum var:teq_need_sum > 0 }
+  value = var:teq_need_sum
+  multiply = 3
+  divide = 7
+  divide = {
+   value = teq_minister_nominal_floor
+   if = {
+    limit = { has_variable = teq_minister_nominal_sum var:teq_minister_nominal_sum > teq_minister_nominal_floor }
+    value = var:teq_minister_nominal_sum
+   }
+  }
+ }
+}
+# Character scope. Extra base units added on top of vanilla minister contract base.
+teq_minister_extra_weight_value = {
+ value = 0
+ if = {
+  limit = { exists = top_liege exists = top_liege.primary_title }
+  value = top_liege.primary_title.teq_minister_unit_target
+  multiply = teq_minister_effective_factor
+  subtract = teq_minister_native_base_value
+  min = 0
+ }
+}
+teq_minister_scale = { value = 0 if = { limit = { has_variable = teq_minister_weight } value = var:teq_minister_weight } }
 teq_wealth_scale = { value = 0 if = { limit = { has_variable = teq_flow_wealth } value = var:teq_flow_wealth } }
 # Cap development reserve reduction at 50% (effective mult >= 0.5) to prevent quadratic near-zero collapse.
 teq_dev_wealth_scale = { value = teq_wealth_scale multiply = 0.5 min = 0 max = 0.5 }

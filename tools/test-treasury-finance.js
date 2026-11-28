@@ -127,6 +127,13 @@ function condition(entries, scope) {
       try { result = !!lookup(value, scope); } catch { result = false; }
     } else if (key === 'has_game_rule') result = (scope.props.gameRules || []).includes(value);
     else if (key === 'vassal_contract_has_flag') result = (scope.contractFlags || []).includes(value);
+    else if (key === 'has_title') result = (scope.titles || []).includes(value);
+    else if (key.startsWith('vassal_contract_obligation_level:')) {
+      const level = scope.contractLevels?.[key.slice('vassal_contract_obligation_level:'.length)] ?? 0;
+      const target = number(value, scope);
+      result = ({ '=': () => level === target, '?=': () => level === target, '!=': () => level !== target,
+        '<': () => level < target, '<=': () => level <= target, '>': () => level > target, '>=': () => level >= target })[op]();
+    }
     else if (key === 'has_cultural_era_or_later') {
       const eras = ['culture_era_tribal', 'culture_era_early_medieval', 'culture_era_high_medieval', 'culture_era_late_medieval'];
       result = eras.indexOf(scope.props.era) >= eras.indexOf(value);
@@ -336,6 +343,73 @@ test('salary curve advances once per real month regardless of repeated recalibra
   const next = title.vars.teq_salary_curve_factor;
   for (let i = 0; i < 100; i++) execute('teq_review_salary_tier', title);
   near(title.vars.teq_salary_curve_factor, next, 'second month repeats stay stable');
+});
+
+test('Celestial ministers hold an exact 30% development share with role, contract, and >3000 reserve scaling', () => {
+  const { title, ruler } = realm();
+  function minister({ grandMarshal = false, budgetLevel = 1, treasury = 0 } = {}) {
+    return {
+      vars: {},
+      props: { treasury },
+      top_liege: ruler,
+      titles: grandMarshal ? ['title:e_minister_grand_marshal'] : ['title:e_minister_of_works'],
+      contractFlags: grandMarshal
+        ? ['celestial_minister_obligation', 'celestial_grand_marshal_obligation']
+        : ['celestial_minister_obligation'],
+      contractLevels: { celestial_ministry_budget: budgetLevel },
+    };
+  }
+
+  // Full 9-minister court (8 civilian + 1 Grand Marshal = 8.5 nominal seats) across realm sizes.
+  for (const landedNeed of [80, 300, 700]) {
+    title.vars.teq_need_sum = landedNeed;
+    title.vars.teq_minister_nominal_sum = 8.5;
+    const civilian = minister({ budgetLevel: 1, treasury: 500 });
+    const marshal = minister({ grandMarshal: true, budgetLevel: 1, treasury: 500 });
+    const civTotal = get('teq_minister_native_base_value', civilian) + get('teq_minister_extra_weight_value', civilian);
+    const gmTotal = get('teq_minister_native_base_value', marshal) + get('teq_minister_extra_weight_value', marshal);
+    near(gmTotal, civTotal * 0.5, 'Grand Marshal receives half a civilian minister target');
+    const ministerTotal = 8 * civTotal + gmTotal;
+    near(ministerTotal / (landedNeed + ministerTotal), 0.3, `full court takes 30% at need=${landedNeed}`);
+  }
+
+  // Contract differentiation (low 0.5x / medium 1.0x / high 1.5x).
+  title.vars.teq_need_sum = 300;
+  title.vars.teq_minister_nominal_sum = 8.5;
+  const low = minister({ budgetLevel: 0, treasury: 0 });
+  const med = minister({ budgetLevel: 1, treasury: 0 });
+  const high = minister({ budgetLevel: 2, treasury: 0 });
+  const totalOf = (m) => get('teq_minister_native_base_value', m) + get('teq_minister_extra_weight_value', m);
+  near(totalOf(low), totalOf(med) * 0.5, 'low ministry contract is 0.5x');
+  near(totalOf(high), totalOf(med) * 1.5, 'high ministry contract is 1.5x');
+
+  // Smooth reserve taper above 3000 down to 25% floor at 9000+, returning surplus share to governors.
+  near(get('teq_minister_reserve_mult', minister({ treasury: 0 })), 1, 'below threshold = 100%');
+  near(get('teq_minister_reserve_mult', minister({ treasury: 3000 })), 1, 'at 3000 threshold = 100%');
+  near(get('teq_minister_reserve_mult', minister({ treasury: 5000 })), 0.75, 'at 5000 = 75%');
+  near(get('teq_minister_reserve_mult', minister({ treasury: 7000 })), 0.5, 'at 7000 = 50%');
+  near(get('teq_minister_reserve_mult', minister({ treasury: 9000 })), 0.25, 'at 9000 = 25% floor');
+  near(get('teq_minister_reserve_mult', minister({ treasury: 50000 })), 0.25, 'very rich stays at 25% floor');
+  let prevMult = Infinity;
+  for (const t of [0, 2999, 3000, 3001, 4500, 6000, 8999, 9000, 9001, 20000]) {
+    const m = get('teq_minister_reserve_mult', minister({ treasury: t }));
+    assert.ok(m <= prevMult + 1e-10, 'minister reserve multiplier must be non-increasing');
+    prevMult = m;
+  }
+  const richTotal = totalOf(minister({ treasury: 12000 }));
+  near(richTotal, totalOf(med) * 0.25, 'rich minister tapers to 25% of full target');
+
+  // Vacancy floor (8.5) prevents a lone minister from taking 30%; modded extra ministries stay capped at 30%.
+  title.vars.teq_minister_nominal_sum = 1;
+  const loneTotal = totalOf(minister());
+  near(loneTotal, totalOf(med), 'vacancy keeps per-seat weight stable instead of spiking');
+  title.vars.teq_minister_nominal_sum = 12;
+  const moddedTotal = 12 * totalOf(minister());
+  near(moddedTotal / (300 + moddedTotal), 0.3, 'more than 8.5 nominal seats stay capped at 30%');
+
+  // Zero landed need falls back cleanly to vanilla base (no extra modifier).
+  title.vars.teq_need_sum = 0;
+  near(get('teq_minister_extra_weight_value', minister()), 0, 'zero landed need adds zero extra weight');
 });
 
 console.log(`${passed}/${passed + failed} source-script finance regressions passed (${modRoot})`);

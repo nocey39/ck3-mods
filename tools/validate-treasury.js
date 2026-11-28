@@ -286,6 +286,17 @@ check('a central title cannot be registered as its own region', () => {
   requires(definition('teq_region_title_valid').values, ['NOT', '=', '{', 'this', '=', 'var:teq_region_owner'], 'Cached self-registration must be rejected');
 });
 
+check('Celestial ministers stay outside landed regions and are refreshed/restored cleanly', () => {
+  const eligible = definition('teq_minister_eligible').values;
+  requires(eligible, ['is_landed', '=', 'no'], 'Ministers must remain disjoint from landed tax regions');
+  requires(eligible, ['tgp_is_any_minister', '=', 'yes'], 'Minister boost must require an active Celestial ministry');
+  requires(definition('teq_activate_registered_flows').values, ['teq_refresh_ministers', '=', 'yes'], 'Flow activation must refresh Celestial minister weights before budget enactment');
+  requires(definition('teq_restore_regions').values, ['teq_restore_ministers', '=', 'yes'], 'Region teardown must also release tracked Celestial ministers');
+  const reconcile = definition('teq_reconcile_character').values;
+  assert(reconcile.includes('teq_clear_minister_flow'), 'Character reconciliation must clear stale minister modifiers on dismissal');
+  assert(reconcile.includes('teq_minister_eligible'), 'Character reconciliation must detect newly appointed ministers');
+});
+
 if (game) {
   check('annual guard covers the actual native budget fallback pulse', () => {
     const filename = path.join(game, 'common/on_action/yearly_on_actions.txt');

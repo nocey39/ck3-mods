@@ -1,6 +1,7 @@
 ﻿l_english:
  teq_refund_paused: "Central collection: tax refunds replaced"
  teq_development_flow: "Needs-based development funding"
+ teq_minister_development_flow: "Celestial ministry development funding"
  teq_development_wealth: "Development reserve adjustment"
  teq_military_wealth: "Military reserve adjustment"
  teq_allocation_development: "Coordinated development allocation"

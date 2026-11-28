@@ -123,8 +123,32 @@ teq_fiscal_center_ready = {
  primary_title = {
   has_variable = teq_total_budget
   has_variable = teq_policy_version
-  var:teq_policy_version >= 16
+  var:teq_policy_version >= 17
  }
+}
+# Landless Celestial court ministers remain outside landed tax/region chains,
+# but receive a dedicated dynamic share of the development budget pool.
+teq_minister_is_grand_marshal = {
+ OR = {
+  has_title = title:e_minister_grand_marshal
+  vassal_contract_has_flag = celestial_grand_marshal_obligation
+ }
+}
+teq_minister_eligible = {
+ is_alive = yes
+ is_landed = no
+ is_independent_ruler = no
+ NOT = { this = top_liege }
+ teq_government_valid = yes
+ tgp_is_any_minister = yes
+ exists = liege
+ liege = top_liege
+ top_liege = { teq_ruler_valid = yes tgp_has_access_to_ministry_trigger = yes }
+}
+teq_minister_recipient_valid = {
+ teq_minister_eligible = yes
+ NOT = { this = scope:teq_minister_fiscal_title.holder }
+ top_liege = scope:teq_minister_fiscal_title.holder
 }
 # Single source of truth for activating 100% public tax, pausing native refunds,
 # and applying TEQ development/military modifiers. Never depends on positive budget
@@ -206,7 +230,7 @@ teq_budget_ui_ready = {
 teq_budget_owner_needs_setup = {
  teq_ruler_valid = yes
  OR = {
-  NOT = { primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 16 } }
+  NOT = { primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 17 } }
   NOT = { has_variable = teq_policy_title }
   AND = { has_variable = teq_policy_title NOT = { primary_title = var:teq_policy_title } }
   NOT = { has_character_modifier = teq_central_tax }

@@ -15,6 +15,12 @@ teq_clear_flow = { hidden_effect = {
  remove_variable = teq_fiscal_owner
  teq_flush_modifiers = yes
 } }
+teq_clear_minister_flow = { hidden_effect = {
+ remove_character_modifier = teq_minister_development_flow
+ remove_variable = teq_minister_owner
+ remove_variable = teq_minister_weight
+ teq_flush_modifiers = yes
+} }
 teq_clear_central = { hidden_effect = {
  teq_clear_private_split = yes
  teq_clear_central_budget_modifiers = yes
@@ -91,12 +97,90 @@ teq_refresh_refund_policy = { hidden_effect = {
   teq_flush_modifiers = yes
  }
 } }
+teq_restore_ministers = { hidden_effect = {
+ save_scope_as = teq_minister_fiscal_title
+ every_in_list = { variable = teq_ministers
+  if = { limit = { exists = holder holder = { is_alive = yes has_variable = teq_minister_owner var:teq_minister_owner = scope:teq_minister_fiscal_title } }
+   holder = { teq_clear_minister_flow = yes }
+  }
+ }
+ if = { limit = { exists = holder holder = { is_alive = yes } }
+  holder = {
+   every_vassal = {
+    limit = { has_variable = teq_minister_owner var:teq_minister_owner = scope:teq_minister_fiscal_title }
+    teq_clear_minister_flow = yes
+   }
+  }
+ }
+ clear_variable_list = teq_ministers
+ remove_variable = teq_minister_nominal_sum
+} }
+# Title scope. Recompute Celestial minister development weights to preserve a
+# dynamic 30% target share of the development pool, respecting role, contract,
+# and >3000 treasury reserve tapering without altering landed tax chains.
+teq_refresh_ministers = { hidden_effect = {
+ save_scope_as = teq_minister_fiscal_title
+ every_in_list = { variable = teq_ministers
+  if = {
+   limit = {
+    exists = holder
+    holder = {
+     is_alive = yes
+     has_variable = teq_minister_owner
+     var:teq_minister_owner = scope:teq_minister_fiscal_title
+     OR = {
+      teq_minister_recipient_valid = no
+      NOT = { primary_title = prev }
+     }
+    }
+   }
+   holder = { teq_clear_minister_flow = yes }
+  }
+ }
+ clear_variable_list = teq_ministers
+ set_variable = { name = teq_minister_nominal_sum value = 0 }
+ if = {
+  limit = {
+   teq_fiscal_title_valid = yes
+   holder = { teq_fiscal_center_ready = yes tgp_has_access_to_ministry_trigger = yes }
+  }
+  holder = {
+   every_vassal = {
+    limit = { teq_minister_recipient_valid = yes }
+    save_scope_as = teq_minister_holder
+    primary_title = { save_scope_as = teq_minister_title }
+    scope:teq_minister_fiscal_title = {
+     if = { limit = { NOT = { is_target_in_variable_list = { name = teq_ministers target = scope:teq_minister_title } } }
+      add_to_variable_list = { name = teq_ministers target = scope:teq_minister_title }
+     }
+     change_variable = { name = teq_minister_nominal_sum add = scope:teq_minister_holder.teq_minister_role_mult }
+    }
+   }
+  }
+  holder = {
+   every_vassal = {
+    limit = { teq_minister_recipient_valid = yes }
+    remove_character_modifier = teq_minister_development_flow
+    set_variable = { name = teq_minister_owner value = scope:teq_minister_fiscal_title }
+    set_variable = { name = teq_minister_weight value = teq_minister_extra_weight_value }
+    if = { limit = { var:teq_minister_weight > 0 }
+     add_character_modifier = teq_minister_development_flow
+    }
+    teq_flush_modifiers = yes
+   }
+  }
+ }
+ else = {
+  remove_variable = teq_minister_nominal_sum
+ }
+} }
 teq_activate_registered_flows = { hidden_effect = {
  save_scope_as = teq_activation_owner
  every_in_list = { variable = teq_regions
   limit = { has_variable = teq_region_owner var:teq_region_owner = scope:teq_activation_owner exists = holder }
   holder = { teq_refresh_refund_policy = yes }
  }
+ teq_refresh_ministers = yes
 } }
 teq_apply_flow = { hidden_effect = {
  # Scope: local primary title, with a validated owner and current holder.
@@ -173,7 +257,7 @@ teq_apply_budget = { hidden_effect = {
  save_scope_as = teq_budget_title
  if = {
   limit = {
-   OR = { NOT = { has_variable = teq_policy_version } var:teq_policy_version < 16 }
+   OR = { NOT = { has_variable = teq_policy_version } var:teq_policy_version < 17 }
    holder = { NOT = { has_variable = teq_review_lock } NOT = { has_variable = teq_budget_lock } }
   }
   holder = { teq_ensure_private_split = yes }
@@ -345,7 +429,7 @@ teq_ensure_budget_laws = { hidden_effect = {
 # Initialize once when native budget capability appears. Do not run monthly feedback twice for a ready owner.
 teq_initialize_budget_owner = { hidden_effect = {
  if = { limit = { teq_budget_owner_needs_setup = yes NOT = { has_variable = teq_review_lock } NOT = { has_variable = teq_budget_lock } }
-  if = { limit = { NOT = { primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 16 } } }
+  if = { limit = { NOT = { primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 17 } } }
    primary_title = { teq_auto_tick = yes }
   }
   else = {
@@ -494,10 +578,49 @@ teq_reconcile_character = { hidden_effect = {
   # it when no batch is running; a batch repairs the center once at its end.
   if = { limit = { NOT = { has_variable = teq_review_lock } NOT = { has_variable = teq_budget_lock } }
    primary_title = {
-    if = { limit = { var:teq_policy_version < 16 } teq_migrate_legacy = yes }
+    if = { limit = { var:teq_policy_version < 17 } teq_migrate_legacy = yes }
     teq_review = yes
    }
   }
+ }
+
+ # Reconcile Celestial minister development flow separately from landed tax chains.
+ if = {
+  limit = {
+   OR = {
+    has_variable = teq_minister_owner
+    has_variable = teq_minister_weight
+    has_character_modifier = teq_minister_development_flow
+   }
+   OR = {
+    teq_minister_eligible = no
+    NOT = { has_variable = teq_minister_owner }
+    NOT = { exists = var:teq_minister_owner }
+    NOT = { top_liege.primary_title = var:teq_minister_owner }
+   }
+  }
+  if = { limit = { NOT = { exists = scope:teq_old_sync_title } has_variable = teq_minister_owner exists = var:teq_minister_owner }
+   var:teq_minister_owner = { save_scope_as = teq_old_sync_title }
+  }
+  teq_clear_minister_flow = yes
+  set_variable = teq_flow_sync_needed
+ }
+ if = {
+  limit = {
+   teq_minister_eligible = yes
+   top_liege = { teq_fiscal_center_ready = yes }
+   OR = {
+    NOT = { has_variable = teq_minister_owner }
+    NOT = { exists = var:teq_minister_owner }
+    NOT = { top_liege.primary_title = var:teq_minister_owner }
+    AND = {
+     has_variable = teq_minister_weight
+     var:teq_minister_weight > 0
+     NOT = { has_character_modifier = teq_minister_development_flow }
+    }
+   }
+  }
+  set_variable = teq_flow_sync_needed
  }
 
  # Register before stopping the old refund, so every collected region has a
@@ -557,6 +680,9 @@ teq_track_subtree_owner = { hidden_effect = {
 teq_collect_subtree_owners = { hidden_effect = {
  if = { limit = { has_variable = teq_fiscal_owner exists = var:teq_fiscal_owner }
   var:teq_fiscal_owner = { teq_track_subtree_owner = yes }
+ }
+ if = { limit = { has_variable = teq_minister_owner exists = var:teq_minister_owner }
+  var:teq_minister_owner = { teq_track_subtree_owner = yes }
  }
  if = { limit = { has_variable = teq_policy_title exists = var:teq_policy_title }
   var:teq_policy_title = { teq_track_subtree_owner = yes }
@@ -628,9 +754,10 @@ teq_restore_regions = { hidden_effect = {
   }
  }
  clear_variable_list = teq_regions
+ teq_restore_ministers = yes
 } }
 teq_migrate_legacy = { hidden_effect = {
- set_variable = { name = teq_policy_version value = 16 }
+ set_variable = { name = teq_policy_version value = 17 }
  if = { limit = { NOT = { has_variable = teq_reviews } } set_variable = { name = teq_reviews value = 0 } }
 } }
 teq_review = { hidden_effect = {
@@ -645,6 +772,12 @@ teq_review = { hidden_effect = {
    has_character_modifier = teq_military_wealth has_character_modifier = teq_military_development_excluded
   } }
    teq_clear_flow = yes
+  }
+  if = { limit = { OR = {
+   has_variable = teq_minister_owner has_variable = teq_minister_weight
+   has_character_modifier = teq_minister_development_flow
+  } }
+   teq_clear_minister_flow = yes
   }
  }
  teq_restore_regions = yes
@@ -767,7 +900,7 @@ teq_disable = { hidden_effect = {
 teq_auto_tick = { hidden_effect = {
  if = { limit = { teq_fiscal_title_valid = yes }
   holder = { teq_ensure_private_split = yes }
-  if = { limit = { OR = { NOT = { has_variable = teq_policy_version } var:teq_policy_version < 16 } }
+  if = { limit = { OR = { NOT = { has_variable = teq_policy_version } var:teq_policy_version < 17 } }
    teq_measure_budget = yes
    teq_migrate_legacy = yes
    teq_review = yes
