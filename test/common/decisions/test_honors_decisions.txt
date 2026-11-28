@@ -1,0 +1,108 @@
+test_grant_all_ministry_honors_decision = {
+	decision_group_type = test_cheat_decisions
+	ai_check_interval = 0
+	picture = {
+		reference = "gfx/interface/illustrations/decisions/tgp_kowtow.dds"
+	}
+	desc = test_grant_all_ministry_honors_decision_desc
+	selection_tooltip = test_grant_all_ministry_honors_decision_tooltip
+	confirm_text = test_grant_all_ministry_honors_decision_confirm
+
+	is_shown = {
+		is_ai = no
+		exists = house
+		OR = {
+			NOT = { has_character_modifier = tgp_personal_honors_modifier }
+			house = {
+				OR = {
+					NOT = { has_house_modifier = tgp_e_minister_chancellor_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_censor_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_grand_marshal_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_of_personnel_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_of_revenue_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_of_rites_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_of_war_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_of_justice_modifier }
+					NOT = { has_house_modifier = tgp_e_minister_of_works_modifier }
+				}
+			}
+		}
+	}
+
+	is_valid = {
+		exists = house
+	}
+
+	effect = {
+		custom_tooltip = test_grant_all_ministry_honors_decision_effect
+		if = {
+			limit = {
+				NOT = { has_character_modifier = tgp_personal_honors_modifier }
+			}
+			add_character_modifier = tgp_personal_honors_modifier
+		}
+		house = {
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_chancellor_modifier }
+				}
+				add_house_modifier = tgp_e_minister_chancellor_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_censor_modifier }
+				}
+				add_house_modifier = tgp_e_minister_censor_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_grand_marshal_modifier }
+				}
+				add_house_modifier = tgp_e_minister_grand_marshal_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_of_personnel_modifier }
+				}
+				add_house_modifier = tgp_e_minister_of_personnel_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_of_revenue_modifier }
+				}
+				add_house_modifier = tgp_e_minister_of_revenue_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_of_rites_modifier }
+				}
+				add_house_modifier = tgp_e_minister_of_rites_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_of_war_modifier }
+				}
+				add_house_modifier = tgp_e_minister_of_war_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_of_justice_modifier }
+				}
+				add_house_modifier = tgp_e_minister_of_justice_modifier
+			}
+			if = {
+				limit = {
+					NOT = { has_house_modifier = tgp_e_minister_of_works_modifier }
+				}
+				add_house_modifier = tgp_e_minister_of_works_modifier
+			}
+		}
+	}
+
+	ai_potential = {
+		always = no
+	}
+	ai_will_do = {
+		base = 0
+	}
+}

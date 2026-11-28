@@ -1,0 +1,6 @@
+﻿l_simp_chinese:
+ test_grant_all_ministry_honors_decision: "一键获得所有授予荣誉"
+ test_grant_all_ministry_honors_decision_desc: "直接为自己授予个人荣誉，并为家族一次性补齐天朝三省六部全部 9 项嘉奖荣誉（宰相、御史大夫、枢密使及吏户礼兵刑工六部尚书），免去逐一任职与消耗影响力的限制。"
+ test_grant_all_ministry_honors_decision_tooltip: "免费一键获得「授予个人荣誉」及全部 9 项部会家族荣誉修正"
+ test_grant_all_ministry_honors_decision_confirm: "悉数授予"
+ test_grant_all_ministry_honors_decision_effect: "你将获得「授予个人荣誉」，且你的家族将一次性获得全部 9 项天朝朝臣嘉奖家族修正（已拥有的不会重复添加）"

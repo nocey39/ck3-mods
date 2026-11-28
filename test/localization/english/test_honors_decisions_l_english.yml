@@ -1,0 +1,6 @@
+﻿l_english:
+ test_grant_all_ministry_honors_decision: "Grant All Ministry Honors"
+ test_grant_all_ministry_honors_decision_desc: "Immediately bestow Personal Honors upon yourself and grant your house all 9 Celestial Ministry house honor modifiers (Chancellor, Censor, Grand Marshal, and all Six Ministries) with no title or influence requirement."
+ test_grant_all_ministry_honors_decision_tooltip: "Instantly gain Personal Honors and all 9 Celestial Ministry house honor modifiers"
+ test_grant_all_ministry_honors_decision_confirm: "Bestow All Honors"
+ test_grant_all_ministry_honors_decision_effect: "You gain Personal Honors and your house gains all 9 Celestial Ministry honor modifiers (skipping any already owned)"
