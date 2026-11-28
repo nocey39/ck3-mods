@@ -1,0 +1,84 @@
+# [test] 仅覆盖乡试/会试专用的两个 scripted_modifier，保留原版逻辑并给持有
+# test_house_exam_mastery_modifier 的适龄无地族人追加 +5000 赴考意愿。
+
+# 仅由 local_examination.txt 的 guest_join_chance 调用
+imperial_examination_activity_dynasty_modifier = {
+	modifier = {
+		is_close_family_of = scope:host
+		add = 50
+		desc = ACTIVITY_GUEST_CLOSE_FAMILY_REASON
+	}
+	modifier = {
+		NOT = { is_close_family_of = scope:host }
+		is_extended_family_of = scope:host
+		add = 50
+		desc = ACTIVITY_GUEST_EXTENDED_FAMILY_REASON
+	}
+	modifier = {
+		NOR = {
+			is_close_family_of = scope:host
+			is_extended_family_of = scope:host
+		}
+		dynasty = scope:host.dynasty
+		add = 50
+		desc = ACTIVITY_GUEST_SAME_DYNASTY_REASON
+	}
+	# [test] 家族科举修正：适龄无地族人自动赴乡试
+	modifier = {
+		house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+		top_liege = scope:host.top_liege
+		is_landed = no
+		trigger_if = {
+			limit = { exists = primary_title }
+			primary_title = {
+				is_mercenary_company = no
+				is_holy_order = no
+			}
+		}
+		NOR = {
+			has_character_flag = passed_provincial_exam
+			has_character_flag = passed_metropolitan_exam
+			has_trait = devoted
+			has_trait = eunuch
+		}
+		tgp_gender_can_be_exam_entrant_trigger = yes
+		is_available = yes
+		is_adult = yes
+
+		add = 5000
+		desc = test_house_exam_mastery_modifier
+	}
+}
+
+# 仅由 imperial_examination.txt 的 guest_join_chance 调用
+imperial_examination_activity_failee_modifier = {
+	modifier = {
+		has_character_flag = failed_imperial_examination
+		add = 50
+		desc = ACTIVITY_GUEST_FAILED_EXAMINATION_REASON
+	}
+	# [test] 家族科举修正：适龄无地族人自动赴会试/殿试
+	modifier = {
+		house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+		top_liege = scope:host.top_liege
+		is_landed = no
+		trigger_if = {
+			limit = { exists = primary_title }
+			primary_title = {
+				is_mercenary_company = no
+				is_holy_order = no
+			}
+		}
+		NOR = {
+			has_character_flag = passed_palace_exam
+			has_trait = devoted
+			has_trait = eunuch
+		}
+		tgp_gender_can_be_exam_entrant_trigger = yes
+		is_available = yes
+		is_adult = yes
+
+		add = 5000
+		desc = test_house_exam_mastery_modifier
+	}
+}
