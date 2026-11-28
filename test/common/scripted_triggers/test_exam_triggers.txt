@@ -1,0 +1,21 @@
+# [test] 持有科举世家修正的适龄无地天朝族人，在通过殿试前暂缓进入任官池（避免只过低级考试就被拉去当低级地方官）
+test_exam_should_hold_appointment_trigger = {
+	has_tgp_dlc_trigger = yes
+	is_alive = yes
+	is_landed = no
+	this != top_liege
+	government_has_flag = government_is_celestial
+	top_liege ?= {
+		government_has_flag = government_is_celestial
+		highest_held_title_tier = tier_hegemony
+	}
+	house ?= {
+		has_house_modifier = test_house_exam_mastery_modifier
+	}
+	NOR = {
+		has_character_flag = passed_palace_exam
+		has_trait = devoted
+		has_trait = eunuch
+	}
+	tgp_gender_can_be_exam_entrant_trigger = yes
+}

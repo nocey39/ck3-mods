@@ -525,3 +525,48 @@ child_examination_success_chance_value = {
 		}
 	}
 }
+
+# [test] 保留原版 appointment_score_final_factors，并为科举世家未过殿试的适龄无地族人施加 -100000 任官得分，
+# 与任官冷静期形成双保险，确保通过殿试前不会被提前拉去当低级地方官。
+appointment_score_final_factors = {
+	add = appointment_expand_power_base_bonus
+	if = {
+		limit = {
+			tgp_realm_has_ceremonial_liege_trigger = yes
+		}
+		# Petition
+		if = {
+			limit = {
+				exists = var:petition_liege_regent_support
+				ceremonial_liege ?= var:petition_liege_regent_support
+				scope:title ?= top_liege.primary_title # Only top liege title
+			}
+			multiply = {
+				value = 1.1
+				desc = petition_liege_regent_support_desc
+			}
+		}
+		# PETITION
+		else_if = {
+			limit = {
+				exists = house.var:petition_liege_appointment_support
+				ceremonial_liege ?= house.var:petition_liege_appointment_support
+				exists = scope:title
+				scope:title ?= top_liege.primary_title # Only governorships
+			}
+			multiply = {
+				value = 1.15
+				desc = ceremonial_liege_appointment_support_desc
+			}
+		}
+	}
+	if = {
+		limit = {
+			test_exam_should_hold_appointment_trigger = yes
+		}
+		add = {
+			value = -100000
+			desc = test_exam_awaiting_palace_exam_desc
+		}
+	}
+}

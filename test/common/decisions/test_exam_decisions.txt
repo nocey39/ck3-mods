@@ -38,6 +38,10 @@ test_enable_house_exam_mastery_decision = {
 					target = this
 				}
 			}
+			every_house_member = {
+				limit = { is_alive = yes }
+				test_sync_exam_appointment_hold_effect = yes
+			}
 		}
 	}
 
@@ -86,6 +90,10 @@ test_disable_house_exam_mastery_decision = {
 					name = test_exam_mastery_houses
 					target = this
 				}
+			}
+			every_house_member = {
+				limit = { is_alive = yes }
+				test_sync_exam_appointment_hold_effect = yes
 			}
 		}
 	}

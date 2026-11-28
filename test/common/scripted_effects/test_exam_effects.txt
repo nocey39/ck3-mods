@@ -1,0 +1,32 @@
+# [test] 同步单个角色的“通过殿试前暂缓出仕”状态：
+# - 未过殿试且符合条件：挂上 150 年任官冷静期并标记 test_exam_hold_appointment；
+# - 一旦通过殿试（或关闭修正/天朝解体不再开殿试）：立即解除冷静期，放行进入高品任官池。
+test_sync_exam_appointment_hold_effect = {
+	if = {
+		limit = {
+			test_exam_should_hold_appointment_trigger = yes
+		}
+		if = {
+			limit = {
+				appointment_timeout_days < 3650
+			}
+			add_character_flag = test_exam_hold_appointment
+			set_appointment_timeout = {
+				years = 150
+				desc = test_exam_hold_appointment_timeout_desc
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			has_character_flag = test_exam_hold_appointment
+		}
+		remove_character_flag = test_exam_hold_appointment
+		if = {
+			limit = {
+				appointment_timeout_days > 0
+			}
+			clear_appointment_timeout = yes
+		}
+	}
+}

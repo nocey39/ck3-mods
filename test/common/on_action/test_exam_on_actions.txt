@@ -1,0 +1,81 @@
+# [test] 纯追加式 on_action 挂钩，不覆盖任何原版 on_action 文件：
+# 及时锁定未过殿试族人的任官冷静期，并在通过殿试后第一时间放行出仕。
+
+on_merit_level_gain = {
+	on_actions = {
+		test_exam_sync_character_appointment
+	}
+}
+
+on_birthday = {
+	on_actions = {
+		test_exam_sync_character_appointment
+	}
+}
+
+dynastic_cycle_monthly_pulse = {
+	on_actions = {
+		test_exam_monthly_appointment_sync
+	}
+}
+
+test_exam_sync_character_appointment = {
+	trigger = {
+		is_alive = yes
+		OR = {
+			has_character_flag = test_exam_hold_appointment
+			house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+		}
+	}
+	effect = {
+		test_sync_exam_appointment_hold_effect = yes
+	}
+}
+
+test_exam_monthly_appointment_sync = {
+	effect = {
+		if = {
+			limit = {
+				has_global_variable_list = test_exam_mastery_houses
+			}
+			every_in_global_list = {
+				variable = test_exam_mastery_houses
+				add_to_temporary_list = test_exam_sync_houses
+			}
+		}
+		every_player = {
+			limit = {
+				house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+			}
+			house = { add_to_temporary_list = test_exam_sync_houses }
+		}
+		if = {
+			limit = {
+				exists = title:h_china.holder
+			}
+			title:h_china.holder = {
+				if = {
+					limit = {
+						house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+					}
+					house = { add_to_temporary_list = test_exam_sync_houses }
+				}
+				every_vassal_or_below = {
+					limit = {
+						house ?= { has_house_modifier = test_house_exam_mastery_modifier }
+					}
+					house = { add_to_temporary_list = test_exam_sync_houses }
+				}
+			}
+		}
+		every_in_list = {
+			list = test_exam_sync_houses
+			every_house_member = {
+				limit = {
+					is_alive = yes
+				}
+				test_sync_exam_appointment_hold_effect = yes
+			}
+		}
+	}
+}
