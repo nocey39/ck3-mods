@@ -13,7 +13,7 @@
 | auto_construction_estate_architect_patch | 0.2.0 | 3814660223 |
 | court_auto | 1.7.4 | 3821363548 |
 | court_pro | 1.21.0.3-update.1 | 3698328105 |
-| culture_faith_reforged | 2.1.3 | 3692433159 |
+| culture_faith_reforged | 2.1.4 | 3692433159 |
 | dau_hm_compat | 0.2.0 | 3826928848 |
 | dejure_auto | 0.12.2 | 3825776871 |
 | domicile_auto_upgrade | 0.14.4 | 3811920217 |

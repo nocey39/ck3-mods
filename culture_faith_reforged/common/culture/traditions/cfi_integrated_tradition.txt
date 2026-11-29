@@ -1,4 +1,4 @@
-# 文化与信仰机制整合 2.1.3 / CK3 1.21.0.3
+# 文化与信仰机制整合 2.1.4 / CK3 1.21.0.3
 # Reviewed culture parameters for Florin.
 tradition_cfi_integrated = {
     category = realm
@@ -55,6 +55,7 @@ tradition_cfi_integrated = {
 		can_recruit_prisoners_easily = yes # tradition_talent_acquisition
 		can_recruit_winter_specialist = yes # tradition_winter_warriors
 		can_travel_along_rivers = yes # tradition_maritime_way_of_life, tradition_seafaring
+		can_use_conquest_cbs = yes # tradition_quarrelsome
 		can_use_sparring_duel = yes # tradition_chivalry, tradition_futuwaa
 		caravaneers_caravanserai = yes # tradition_caravaneers
 		castle_fortifications_increase = yes # tradition_castle_keepers, tradition_fortress_mastery
@@ -253,6 +254,7 @@ tradition_cfi_integrated = {
 		next_level_cities = yes # tradition_parochialism, tradition_republican_legacy
 		next_level_monasteries = yes # tradition_monastic_communities
 		next_level_port_districts = yes # tradition_maritime_mercantilism
+		no_limit_to_kingdom_level_holy_wars = yes # tradition_by_the_sword
 		nomadic_loyal_soldiers_obedience = yes # tradition_loyal_soldiers
 		nomadic_metal_artifact_unlock = yes # tradition_metal_craftsmanship, tradition_sorcerous_metallurgy
 		non_admin_close_family_non_martial_gender_knights_in_defensive_wars = yes # tradition_tgp_bushido, tradition_tgp_imperial_peace

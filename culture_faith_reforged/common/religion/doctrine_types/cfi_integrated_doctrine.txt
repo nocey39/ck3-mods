@@ -1,4 +1,4 @@
-# 文化与信仰机制整合 2.1.3 / CK3 1.21.0.3
+# 文化与信仰机制整合 2.1.4 / CK3 1.21.0.3
 special_doctrine_cfi_integrated = {
     doctrine_group_type = cfi_integrated_group
     icon = "special_doctrine_default"
@@ -19,6 +19,7 @@ special_doctrine_cfi_integrated = {
 		cheaper_holy_wars_active # tenet_armed_pilgrimages
 		children_less_likely_to_be_burdened # tenet_filial_piety
 		clergy_can_fight # doctrine_clerical_function_recruitment, tenet_unrelenting_faith, tenet_warmonger
+		conquest_cb_enabled # tenet_pursuit_of_power, tenet_warmonger, unreformed_faith_doctrine, west_african_unreformed_faith_doctrine
 		divine_destiny_holy_war_cost_reduction # divine_destiny_doctrine
 		divine_the_stars_active # tenet_astrology
 		easier_to_convert_culture_in_same_faith_mountains # tenet_cthonic_redoubts
@@ -26,13 +27,16 @@ special_doctrine_cfi_integrated = {
 		efficient_hunt_cornering # tenet_takamin
 		excommunication_active # doctrine_sacraments_central
 		free_wet_nurse_court_position # tenet_sacred_childbirth
+		ghw_no_hof_conversion_buffs_active # tenet_armed_pilgrimages, tenet_struggle_submission
 		gnosticism_cleric_interactions # special_doctrine_is_gnostic_faith, tenet_gnosticism
 		gnosticism_mystic_bonus # special_doctrine_is_gnostic_faith, tenet_gnosticism
 		granting_titles_gives_stress # special_doctrine_is_gnostic_faith, tenet_gnosticism
+		great_holy_wars_active # divine_destiny_doctrine, tenet_armed_pilgrimages, tenet_struggle_submission
 		harder_to_convert_faith_away_in_mountains # tenet_cthonic_redoubts
 		healthier_children_active # tenet_sacred_childbirth
 		host_honored_guests_active # tenet_ritual_hospitality
 		inspection_gives_devotion # tenet_benevolent_governance
+		invasion_cb_enabled # tenet_pursuit_of_power, tenet_warmonger
 		legalism_reduced_faction_virtues # tenet_legalism
 		less_likely_to_become_infirm # tenet_no_mind
 		literalist_debate_enabled # tenet_literalism
