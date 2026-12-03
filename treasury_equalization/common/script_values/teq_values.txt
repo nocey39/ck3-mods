@@ -1,230 +1,214 @@
-﻿teq_month_key = { value = current_year multiply = 12 add = current_month }
-teq_quarter_key = { value = teq_month_key subtract = 1 divide = 3 floor = yes }
-teq_era_target_mult = {
- value = 0.8
- if = { limit = { culture ?= { has_cultural_era_or_later = culture_era_late_medieval } } value = 1.5 }
- else_if = { limit = { culture ?= { has_cultural_era_or_later = culture_era_high_medieval } } value = 1.25 }
- else_if = { limit = { culture ?= { has_cultural_era_or_later = culture_era_early_medieval } } value = 1.0 }
-}
-teq_reserve_target_rule_mult = {
- value = 1
- if = { limit = { has_game_rule = teq_reserve_compact } value = 0.65 }
- else_if = { limit = { has_game_rule = teq_reserve_generous } value = 1.5 }
-}
-# Smooth county scaling (300 + 180 * counties, capped at 10000), scaled by culture era,
-# military province role (1.5x), and the reserve target game rule.
-teq_local_target_value = {
- value = teq_admin_counties_value
- multiply = 180
- add = 300
- max = 10000
- multiply = teq_era_target_mult
- if = { limit = { teq_military_region = yes } multiply = 1.5 }
- multiply = teq_reserve_target_rule_mult
- min = 200
-}
-teq_central_reserve_value = { value = sub_realm_size multiply = 20 add = 2000 max = 15000 }
-# Cached county count, no building traversal. Ordinary development weight is 1 + counties/5, capped at 20.
-teq_base_need_value = { value = teq_admin_counties_value divide = 5 add = 1 max = 20 }
-teq_pressure_raw_value = { value = treasury divide = teq_local_target_value multiply = -1 add = 2 min = 0 max = 2 }
-# Keep a continuous minimum development weight for wealthy civilian regions.
-# The 0.15 pressure floor and at most 50% wealth reduction retain 7.5% of base need.
-teq_pressure_value = {
- value = teq_pressure_raw_value
- min = 0.15
- max = 2
-}
-teq_wealth_value = { value = treasury divide = teq_local_target_value subtract = 1 min = 0 max = 1 }
-teq_development_scale = { value = 0 if = { limit = { has_variable = teq_flow_weight } value = var:teq_flow_weight } }
-# Celestial court ministers: the 8 civilian ministries target a combined 30%
-# share of the development pool (3/7 of landed civilian teq_need_sum), with
-# nominal capacity floor 8. Grand Marshal is excluded from development funding
-# and receives military budget regulated by the same 3000 -> 8000 reserve taper.
-teq_minister_nominal_floor = 8
-teq_minister_role_mult = {
- value = 1
- if = {
-  limit = { teq_minister_is_grand_marshal = yes }
-  value = 0
- }
-}
-teq_minister_contract_mult = {
- value = 1
- if = {
-  limit = { vassal_contract_has_flag = celestial_minister_obligation }
-  if = { limit = { vassal_contract_obligation_level:celestial_ministry_budget = 0 } value = 0.5 }
-  else_if = { limit = { vassal_contract_obligation_level:celestial_ministry_budget = 2 } value = 1.5 }
- }
-}
-# Linear reserve excess ratio: 0 at <= 3000 treasury, 1 at >= 8000 treasury.
-teq_minister_reserve_excess_value = {
- value = 0
- if = {
-  limit = { treasury > 3000 }
-  value = treasury
-  subtract = 3000
-  divide = 5000
- }
- min = 0
- max = 1
-}
-# Smoothly reduces effective development budget from 100% (<=3000) to 5% (>=8000),
-# including neutralizing +200% tgp_personal_honors_modifier when over-funded.
-teq_minister_dev_wealth_value = {
- value = teq_minister_reserve_excess_value
- if = {
-  limit = { has_character_modifier = tgp_personal_honors_modifier }
-  multiply = 2.95
- }
- else = {
-  multiply = 0.95
- }
- min = 0
-}
-# Smoothly reduces Grand Marshal military budget from 100% (<=3000) to 5% (>=8000).
-teq_minister_military_wealth_value = {
- value = teq_minister_reserve_excess_value
- multiply = 0.95
- min = 0
- max = 0.95
-}
-teq_minister_native_base_value = {
- value = teq_minister_contract_mult
-}
-teq_minister_effective_factor = {
- value = teq_minister_role_mult
- multiply = teq_minister_contract_mult
-}
-# Title scope. Target full development units per 1.0 nominal civilian minister seat.
-teq_minister_unit_target = {
- value = 0
- if = {
-  limit = { has_variable = teq_need_sum var:teq_need_sum > 0 }
-  value = var:teq_need_sum
-  multiply = 3
-  divide = 7
-  divide = {
-   value = teq_minister_nominal_floor
-   if = {
-    limit = { has_variable = teq_minister_nominal_sum var:teq_minister_nominal_sum > teq_minister_nominal_floor }
-    value = var:teq_minister_nominal_sum
-   }
-  }
- }
-}
-# Character scope. Extra base units added on top of vanilla minister contract base
-# (Grand Marshal is excluded from development budget, so extra weight is always 0).
-teq_minister_extra_weight_value = {
- value = 0
- if = {
-  limit = { teq_minister_is_grand_marshal = no exists = top_liege exists = top_liege.primary_title }
-  value = top_liege.primary_title.teq_minister_unit_target
-  multiply = teq_minister_effective_factor
-  subtract = teq_minister_native_base_value
-  min = 0
- }
-}
-teq_minister_scale = { value = 0 if = { limit = { has_variable = teq_minister_weight } value = var:teq_minister_weight } }
-teq_minister_dev_wealth_scale = { value = 0 if = { limit = { has_variable = teq_minister_dev_wealth } value = var:teq_minister_dev_wealth } }
-teq_minister_mil_wealth_scale = { value = 0 if = { limit = { has_variable = teq_minister_mil_wealth } value = var:teq_minister_mil_wealth } }
-teq_wealth_scale = { value = 0 if = { limit = { has_variable = teq_flow_wealth } value = var:teq_flow_wealth } }
-# Cap development reserve reduction at 50% (effective mult >= 0.5) to prevent quadratic near-zero collapse.
-teq_dev_wealth_scale = { value = teq_wealth_scale multiply = 0.5 min = 0 max = 0.5 }
-teq_military_scale = { value = teq_wealth_scale multiply = 0.5 }
-# Title scope. Target payments use the configured shares of the full public
-# budget. A missing channel never changes another channel's denominator.
-teq_public_pair_budget = {
- value = var:teq_public_budget
- multiply = { value = 1 subtract = holder.teq_control_cardinal_share }
-}
-teq_development_base_rate = {
- value = 0
- if = { limit = { var:teq_native_development_units > 0 }
-  value = teq_public_pair_budget
-  multiply = holder.teq_control_development_share
-  divide = var:teq_native_development_units
- }
-}
-teq_military_base_rate = {
- value = 0
- if = { limit = { var:teq_native_military_units > 0 }
-  value = teq_public_pair_budget
-  multiply = holder.teq_control_military_share
-  divide = var:teq_native_military_units
- }
-}
-teq_cardinal_base_rate = {
- value = 0
- if = { limit = { var:teq_native_cardinal_units > 0 }
-  value = var:teq_public_budget
-  multiply = holder.teq_control_cardinal_share
-  divide = var:teq_native_cardinal_units
- }
-}
-# Each county is counted only for its direct holder, never again for higher administrators.
-teq_admin_counties_value = { value = 1 if = { limit = { has_variable = teq_admin_counties } value = var:teq_admin_counties } }
+﻿# Treasury Equalization (TEQ) v1.0.0 — Script Values
+# Dynamic thresholds, continuous 4-tier progressive stock levy, shortfall calculation,
+# and analytical 1-step modifier_value() calibration for landed vassal 100% tax-to-treasury conversion.
 
-# Net-after-expenses treasury split (Plan A):
-# Private gold split p% is applied pre-treasury by the engine as before.
-# From the resulting treasury income, deduct all central non-budget expenses
-# (unraised/raised Men-at-Arms, court positions, mercenaries, etc.) to get:
-# NetSpendable = max(character_treasury_new_budget_capacity, 0).
-# Central treasury reserve = NetSpendable * r (default 5%),
-# Distributed vassal budget = NetSpendable * (1 - r).
-teq_retained_income_fraction = {
- value = 0.05
- if = { limit = { primary_title = { has_variable = teq_retained_fraction } }
-  value = primary_title.var:teq_retained_fraction
- }
- min = 0 max = 1
+teq_month_key = {
+	value = current_year
+	multiply = 12
+	add = current_month
 }
-teq_treasury_share_of_gross = { value = 1 subtract = teq_private_income_fraction min = 0 max = 1 }
-teq_budget_share_of_treasury = {
- value = 1
- subtract = teq_retained_income_fraction
- min = 0
- max = 1
-}
-teq_net_spendable_treasury = {
- value = character_treasury_new_budget_capacity
- if = {
-  limit = { exists = primary_title primary_title = { has_variable = teq_available_flow } }
-  value = primary_title.var:teq_available_flow
- }
- min = 0
-}
-teq_budget_ceiling = { value = teq_net_spendable_treasury multiply = teq_budget_share_of_treasury min = 0 }
-teq_native_budget_total = { value = treasury_budget_allocation_ministries add = treasury_budget_allocation_military add = treasury_budget_allocation_salaries add = treasury_budget_allocation_cardinal multiply = character_treasury_budget_capacity min = 0 }
 
-# National salary standard per native office/rank unit, not per coin of revenue.
-teq_salary_cost_cap = 0.10
-teq_salary_offset_value = { value = 0 if = { limit = { has_variable = teq_salary_offset } value = var:teq_salary_offset } }
-teq_previous_quarter_key = { value = teq_quarter_key subtract = 1 }
-teq_native_salary_units = { value = character_treasury_budget_capacity multiply = treasury_budget_allocation_salaries divide = treasury_budget_base_rate_salaries }
-teq_salary_factor_value = {
- value = 0.5
- if = { limit = { has_variable = teq_salary_curve_factor } value = var:teq_salary_curve_factor }
- if = { limit = { has_variable = teq_salary_manual_offset } add = var:teq_salary_manual_offset }
- min = 0 max = 2
+teq_era_mult = {
+	value = 0.8
+	if = {
+		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_late_medieval } }
+		value = 1.5
+	}
+	else_if = {
+		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_high_medieval } }
+		value = 1.25
+	}
+	else_if = {
+		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_early_medieval } }
+		value = 1.0
+	}
 }
-# Keep the legacy character-scope getter name; it now returns the actual factor.
-teq_salary_tier_value = {
- value = 0.5
- if = { limit = { primary_title = { has_variable = teq_salary_curve_factor } } value = primary_title.var:teq_salary_curve_factor }
- min = 0.5 max = 2
+
+teq_reserve_rule_mult = {
+	value = 1.0
+	if = {
+		limit = { has_game_rule = teq_reserve_compact }
+		value = 0.65
+	}
+	else_if = {
+		limit = { has_game_rule = teq_reserve_generous }
+		value = 1.5
+	}
 }
-# Title scope. Equivalent to 0.5 + 1.5*s/(s+20), where s = E/N.
-# Scale E down before adding N; avoid E/N or multiplying a large E by 1.5.
-# The bounded N/denominator ratio and all subsequent operations use native precision.
-teq_salary_curve_target_value = {
- value = 0.5
- if = { limit = { var:teq_salary_units > 0 }
-  value = 2
-  subtract = {
-   value = var:teq_salary_units
-   divide = { value = var:teq_total_budget min = 0 multiply = 0.05 add = var:teq_salary_units }
-   multiply = 1.5
-  }
- }
- min = 0.5 max = 2
+
+teq_held_counties_value = {
+	value = 0
+	every_held_title = {
+		limit = { tier = tier_county }
+		add = 1
+	}
+	min = 1
+}
+
+# Dynamic threshold T0:
+# - Landed vassal: min(5000, 300 + 150 * counties) * (1.25 if military province) * era_mult * rule_mult, floor 250
+# - Unlanded court minister: 3000 * era_mult * rule_mult, floor 1500
+teq_threshold_value = {
+	if = {
+		limit = { is_landed = no }
+		value = 3000
+		multiply = teq_era_mult
+		multiply = teq_reserve_rule_mult
+		min = 1500
+	}
+	else = {
+		value = teq_held_counties_value
+		multiply = 150
+		add = 300
+		max = 5000
+		if = {
+			limit = { teq_military_province = yes }
+			multiply = 1.25
+		}
+		multiply = teq_era_mult
+		multiply = teq_reserve_rule_mult
+		min = 250
+	}
+}
+
+teq_threshold_x2 = {
+	value = teq_threshold_value
+	multiply = 2
+}
+
+teq_threshold_x3 = {
+	value = teq_threshold_value
+	multiply = 3
+}
+
+teq_threshold_x4 = {
+	value = teq_threshold_value
+	multiply = 4
+}
+
+teq_threshold_x7 = {
+	value = teq_threshold_value
+	multiply = 7
+}
+
+teq_threshold_x8 = {
+	value = teq_threshold_value
+	multiply = 8
+}
+
+# Excess treasury above T0: E = max(0, treasury - T0)
+teq_excess_treasury = {
+	value = treasury
+	subtract = teq_threshold_value
+	min = 0
+}
+
+# Shortfall below T0 for landed vassals: S = clamp(T0 - treasury, 0, 2 * T0)
+teq_shortfall_value = {
+	value = teq_threshold_value
+	subtract = treasury
+	min = 0
+	max = teq_threshold_x2
+}
+
+# Continuous 4-tier piecewise progressive monthly stock levy:
+# - Slice 1: E in (0, T0]      (W in (1*T0, 2*T0]) -> 1.0% / month
+# - Slice 2: E in (T0, 3*T0]   (W in (2*T0, 4*T0]) -> 2.0% / month
+# - Slice 3: E in (3*T0, 7*T0] (W in (4*T0, 8*T0]) -> 3.5% / month
+# - Slice 4: E > 7*T0          (W > 8*T0)          -> 5.0% / month
+# Strictly clamped to [0, E] so no contributor is ever reduced below T0.
+teq_monthly_levy_value = {
+	value = 0
+	if = {
+		limit = { teq_excess_treasury > 0 }
+		add = {
+			value = teq_excess_treasury
+			max = teq_threshold_value
+			multiply = 0.01
+		}
+		if = {
+			limit = { teq_excess_treasury > teq_threshold_value }
+			add = {
+				value = teq_excess_treasury
+				subtract = teq_threshold_value
+				max = teq_threshold_x2
+				multiply = 0.02
+			}
+		}
+		if = {
+			limit = { teq_excess_treasury > teq_threshold_x3 }
+			add = {
+				value = teq_excess_treasury
+				subtract = teq_threshold_x3
+				max = teq_threshold_x4
+				multiply = 0.035
+			}
+		}
+		if = {
+			limit = { teq_excess_treasury > teq_threshold_x7 }
+			add = {
+				value = teq_excess_treasury
+				subtract = teq_threshold_x7
+				multiply = 0.05
+			}
+		}
+	}
+	min = 0
+	max = teq_excess_treasury
+}
+
+# Analytical 1-step modifier_value() getters for landed vassals' 100% public-tax-to-local-treasury conversion.
+teq_private_offset_value = {
+	value = 0
+	if = {
+		limit = { has_variable = teq_private_offset }
+		value = var:teq_private_offset
+	}
+}
+
+teq_private_positive_scale = {
+	value = teq_private_offset_value
+	min = 0
+}
+
+teq_private_negative_scale = {
+	value = teq_private_offset_value
+	multiply = -1
+	min = 0
+}
+
+teq_private_nv_offset_value = {
+	value = 0
+	if = {
+		limit = { has_variable = teq_private_nv_offset }
+		value = var:teq_private_nv_offset
+	}
+}
+
+teq_private_nv_positive_scale = {
+	value = teq_private_nv_offset_value
+	min = 0
+}
+
+teq_private_nv_negative_scale = {
+	value = teq_private_nv_offset_value
+	multiply = -1
+	min = 0
+}
+
+teq_live_vassal_treasury_base = { value = "modifier_value(monthly_treasury_from_vassals)" }
+teq_live_vassal_treasury_denom = { value = 1 add = "modifier_value(monthly_treasury_from_vassals_mult)" }
+teq_live_vassal_treasury_share = {
+	value = teq_live_vassal_treasury_base
+	multiply = teq_live_vassal_treasury_denom
+	min = 0
+	max = 1
+}
+
+teq_live_non_vassal_treasury_base = { value = "modifier_value(monthly_treasury_from_non_vassals)" }
+teq_live_non_vassal_treasury_denom = { value = 1 add = "modifier_value(monthly_treasury_from_non_vassals_mult)" }
+teq_vassal_treasury_error = {
+	value = 1
+	subtract = teq_live_vassal_treasury_share
+	abs = yes
 }

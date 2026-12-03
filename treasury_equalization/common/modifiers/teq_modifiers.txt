@@ -1,27 +1,87 @@
-﻿# Legacy name retained so old saves can remove it cleanly. No new duration-based finance.
-teq_refund_paused = { hide_effects = yes monthly_treasury_from_liege_mult = -1000 }
-teq_development_flow = { monthly_treasury_from_ministry_budget_base = 1 scale = { value = teq_development_scale desc = teq_development_flow display_mode = scaled } }
-teq_minister_development_flow = { monthly_treasury_from_ministry_budget_base = 1 scale = { value = teq_minister_scale desc = teq_minister_development_flow display_mode = scaled } }
-teq_minister_development_wealth = { monthly_treasury_from_ministry_budget_mult = -1 scale = { value = teq_minister_dev_wealth_scale desc = teq_minister_development_wealth display_mode = scaled } }
-teq_minister_military_wealth = { monthly_treasury_from_military_budget_mult = -1 scale = { value = teq_minister_mil_wealth_scale desc = teq_minister_military_wealth display_mode = scaled } }
-teq_minister_development_excluded = { hide_effects = yes monthly_treasury_from_ministry_budget_mult = -1000 }
-teq_development_wealth = { monthly_treasury_from_ministry_budget_mult = -1 scale = { value = teq_dev_wealth_scale desc = teq_development_wealth display_mode = scaled } }
-teq_military_wealth = { monthly_treasury_from_military_budget_mult = -1 scale = { value = teq_military_scale desc = teq_military_wealth display_mode = scaled } }
-teq_allocation_development = { hide_effects = yes }
-teq_allocation_military = { hide_effects = yes }
-teq_allocation_salary = { hide_effects = yes }
+﻿# Treasury Equalization (TEQ) v1.0.0 — Active Modifiers
+# Zero vanilla overrides. All empire budgets (salary, ministry, military, cardinal) remain 100% vanilla.
 
-# Keep the old modifier key inert: the native government controls gold/treasury splitting.
-teq_public_collection = { hide_effects = yes }
-# O(1) active marker toggled strictly together with teq_refund_paused and TEQ flow
-# modifiers only when the full fiscal chain is registered and the center is ready.
-# Contracts check this marker directly without per-tick chain/list traversal.
-teq_public_tax = { hide_effects = yes }
+# Informational status marker on an independent treasury ruler whose realm runs equalization.
+teq_realm_equalization_active = {
+	icon = economy_positive
+}
 
-teq_central_tax = { hide_effects = yes }
+# 100% central tax collection for bureaucratic treasury governments with vanilla vassal allowance (封臣津贴).
+# Applied per matching government so non-treasury vassals (feudal/tribal/city barons) remain 100% vanilla.
+teq_central_tax_celestial = {
+	hide_effects = yes
+	celestial_government_tax_contribution_add = 1.0
+}
 
-# Block the entire native development channel, including other native base contributions.
-teq_military_development_excluded = { hide_effects = yes monthly_treasury_from_ministry_budget_mult = -1000 }
+teq_central_tax_administrative = {
+	hide_effects = yes
+	administrative_government_tax_contribution_add = 1.0
+}
 
-teq_salary_probe = { hide_effects = yes treasury_salary_budget_allocation = 1 }
-teq_fixed_payroll = { hide_effects = yes treasury_salary_budget_allocation = -1 scale = { value = teq_salary_offset_value desc = teq_fixed_payroll display_mode = scaled } }
+teq_central_tax_meritocratic = {
+	hide_effects = yes
+	meritocratic_government_tax_contribution_add = 1.0
+}
+
+teq_central_tax_steppe_admin = {
+	hide_effects = yes
+	steppe_admin_government_tax_contribution_add = 1.0
+}
+
+# Landed vassal below threshold T0: 100% vanilla vassal allowance + eligible for monthly subsidy.
+teq_subsidy_recipient = {
+	icon = economy_positive
+}
+
+# Progressive 4-tier refund reduction on vanilla monthly_treasury_from_liege_mult (landed vassals above T0).
+teq_refund_tier_1 = {
+	icon = stewardship_mixed
+	monthly_treasury_from_liege_mult = -0.15
+}
+
+teq_refund_tier_2 = {
+	icon = stewardship_mixed
+	monthly_treasury_from_liege_mult = -0.35
+}
+
+teq_refund_tier_3 = {
+	icon = stewardship_negative
+	monthly_treasury_from_liege_mult = -0.60
+}
+
+teq_refund_tier_4 = {
+	icon = stewardship_negative
+	monthly_treasury_from_liege_mult = -0.80
+}
+
+# Informational status marker on unlanded court ministers above their separate high threshold (base 3000).
+# Unlanded ministers keep 100% vanilla ministry budget and only contribute progressive stock levy above their high threshold.
+teq_minister_hoarding = {
+	icon = stewardship_mixed
+}
+
+# Analytical 1-step calibration keeping landed vassals' post-liege-tax domain & sub-vassal taxes 100% in local treasury.
+# Private gold remains strictly salary + estate + private misc, preventing wealthy governors from dodging equalization.
+teq_private_v_positive = {
+	hide_effects = yes
+	monthly_treasury_from_vassals = 1
+	scale = teq_private_positive_scale
+}
+
+teq_private_v_negative = {
+	hide_effects = yes
+	monthly_treasury_from_vassals = -1
+	scale = teq_private_negative_scale
+}
+
+teq_private_nv_positive = {
+	hide_effects = yes
+	monthly_treasury_from_non_vassals = 1
+	scale = teq_private_nv_positive_scale
+}
+
+teq_private_nv_negative = {
+	hide_effects = yes
+	monthly_treasury_from_non_vassals = -1
+	scale = teq_private_nv_negative_scale
+}

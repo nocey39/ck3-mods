@@ -1,4 +1,4 @@
-version="0.7.8"
+version="1.0.0"
 name="国库统筹财政"
 tags={
 	"Gameplay"

@@ -1,0 +1,32 @@
+# Inert stubs for legacy v0.7–v0.10.x modifiers so existing saves migrate cleanly to v1.0.0 with zero error.log warnings.
+# Removed automatically on first monthly pulse by teq_purge_legacy_state.
+
+teq_control_development_positive = { hide_effects = yes }
+teq_control_development_negative = { hide_effects = yes }
+teq_control_military_positive = { hide_effects = yes }
+teq_control_military_negative = { hide_effects = yes }
+teq_refund_paused = { hide_effects = yes }
+teq_refund_positive = { hide_effects = yes }
+teq_refund_negative = { hide_effects = yes }
+teq_development_flow = { hide_effects = yes }
+teq_minister_development_flow = { hide_effects = yes }
+teq_minister_development_wealth = { hide_effects = yes }
+teq_minister_military_wealth = { hide_effects = yes }
+teq_minister_development_excluded = { hide_effects = yes }
+teq_development_wealth = { hide_effects = yes }
+teq_military_wealth = { hide_effects = yes }
+teq_military_need_bonus = { hide_effects = yes }
+teq_military_need_reduction = { hide_effects = yes }
+teq_regional_salary_weight = { hide_effects = yes }
+teq_minister_salary_weight = { hide_effects = yes }
+teq_court_raise = { hide_effects = yes }
+teq_court_lower = { hide_effects = yes }
+teq_allocation_development = { hide_effects = yes }
+teq_allocation_military = { hide_effects = yes }
+teq_allocation_salary = { hide_effects = yes }
+teq_public_collection = { hide_effects = yes }
+teq_public_tax = { hide_effects = yes }
+teq_central_tax = { hide_effects = yes }
+teq_military_development_excluded = { hide_effects = yes }
+teq_salary_probe = { hide_effects = yes }
+teq_fixed_payroll = { hide_effects = yes }

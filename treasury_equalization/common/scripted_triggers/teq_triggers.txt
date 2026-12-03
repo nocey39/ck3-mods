@@ -1,241 +1,172 @@
-﻿# Shared native capability; neither government names nor an opt-in flag are required.
-teq_uses_native_budget = { has_treasury = yes realm_uses_treasury_laws_trigger = yes }
-# Adapters can override these character-scope defaults alongside their own definitions.
+﻿# Treasury Equalization (TEQ) v1.0.0 — Scripted Triggers
+# Zero vanilla overrides; supports all treasury-using governments (Celestial, Administrative, Meritocratic, Republic, Ecclesiastical, and modded).
+
+# Optional extension hooks for third-party compatibility patches.
 teq_adapter_excludes_government = { always = no }
 teq_adapter_military_region = { always = no }
-# Native full-tax collection requires a supported treasury contract (all 6 vanilla treasury
-# governments and any custom government reusing their contract groups qualify automatically;
-# custom contract groups can add `flag = teq_public_tax_contract` or override this trigger).
-teq_adapter_supports_full_tax = { vassal_contract_has_flag = teq_public_tax_contract }
-teq_government_valid = { teq_uses_native_budget = yes teq_adapter_excludes_government = no }
-# Save-safe game rule gates: default options remain active as fallbacks on existing 0.6.x saves.
+
+teq_government_valid = {
+	has_treasury = yes
+	teq_adapter_excludes_government = no
+}
+
+# Imperial bureaucratic treasury governments that return treasury to vassals via vanilla vassal allowance (treasury_vassal_development = yes).
+# For these governments, 100% of vassal domain & sub-vassal taxes are levied up to the central treasury,
+# and local treasury comes strictly from tiered vassal allowance + monthly equalization subsidies.
+teq_uses_central_tax_collection = {
+	OR = {
+		has_government = celestial_government
+		has_government = administrative_government
+		has_government = meritocratic_government
+		has_government = steppe_admin_government
+	}
+}
+
+# Fast gate for event hooks & cleanup: skips all non-treasury rulers (feudal/tribal/clan/barons) in O(1).
+teq_has_any_active_modifier = {
+	OR = {
+		has_character_modifier = teq_realm_equalization_active
+		has_character_modifier = teq_subsidy_recipient
+		has_character_modifier = teq_refund_tier_1
+		has_character_modifier = teq_refund_tier_2
+		has_character_modifier = teq_refund_tier_3
+		has_character_modifier = teq_refund_tier_4
+		has_character_modifier = teq_minister_hoarding
+		has_character_modifier = teq_central_tax_celestial
+		has_character_modifier = teq_central_tax_administrative
+		has_character_modifier = teq_central_tax_meritocratic
+		has_character_modifier = teq_central_tax_steppe_admin
+		has_character_modifier = teq_private_v_positive
+		has_character_modifier = teq_private_v_negative
+		has_character_modifier = teq_private_nv_positive
+		has_character_modifier = teq_private_nv_negative
+	}
+}
+
+teq_character_relevant = {
+	is_alive = yes
+	OR = {
+		has_treasury = yes
+		teq_has_any_active_modifier = yes
+	}
+}
+
+# Evaluated on an independent top liege.
+# Ordered cheapest-first so default teq_scope_all never walks any_vassal_or_below.
 teq_scope_rule_allows = {
- OR = {
-  is_ai = no
-  AND = {
-   NOT = { has_game_rule = teq_scope_player_only }
-   trigger_if = {
-    limit = { has_game_rule = teq_scope_major }
-    OR = {
-     highest_held_title_tier >= tier_kingdom
-     sub_realm_size >= 10
-    }
-   }
-  }
- }
+	OR = {
+		is_ai = no
+		AND = {
+			NOT = { has_game_rule = teq_scope_player_only }
+			trigger_if = {
+				limit = { has_game_rule = teq_scope_major }
+				OR = {
+					highest_held_title_tier >= tier_kingdom
+					sub_realm_size >= 10
+				}
+			}
+		}
+		any_vassal_or_below = {
+			is_alive = yes
+			is_ai = no
+			teq_government_valid = yes
+		}
+	}
 }
+
 teq_government_rule_allows = {
- trigger_if = {
-  limit = { has_game_rule = teq_gov_imperial_only }
-  NOT = { government_has_flag = government_is_republic }
-  NOT = { government_has_flag = government_is_ecclesiastical }
- }
- trigger_else_if = {
-  limit = { has_game_rule = teq_gov_no_republic }
-  NOT = { government_has_flag = government_is_republic }
- }
- trigger_else_if = {
-  limit = { has_game_rule = teq_gov_no_ecclesiastical }
-  NOT = { government_has_flag = government_is_ecclesiastical }
- }
- trigger_else = { always = yes }
-}
-# Skip 0-vassal AI treasury realms (e.g. 1-county 1.21 republics) to save monthly CPU; players always qualify.
-teq_ai_has_eligible_vassal = {
- OR = {
-  is_ai = no
-  any_vassal = {
-   is_alive = yes
-   is_landed = yes
-   highest_held_title_tier >= tier_county
-   teq_government_valid = yes
-   teq_adapter_supports_full_tax = yes
-  }
- }
-}
-teq_ruler_valid = {
- is_alive = yes
- is_landed = yes
- teq_government_valid = yes
- # This solver reads native allocation and base-rate getters, which require independence.
- is_independent_ruler = yes
- teq_scope_rule_allows = yes
- teq_government_rule_allows = yes
- teq_ai_has_eligible_vassal = yes
-}
-teq_fiscal_title_valid = { exists = holder holder = { teq_ruler_valid = yes } holder.primary_title = this }
-# Registration checks live capabilities and complete fiscal chain only, never saved flow state.
-# Excludes barons, landless patricians, sub-vassals behind any non-treasury/unadapted middle liege,
-# and unknown custom contract groups that lack full-tax support (preserving native tax + refund).
-teq_fiscal_chain_eligible = {
- is_alive = yes
- is_landed = yes
- # The fiscal center cannot tax or fund itself as a region.
- is_independent_ruler = no
- NOT = { this = top_liege }
- highest_held_title_tier >= tier_county
- teq_government_valid = yes
- teq_adapter_supports_full_tax = yes
- exists = liege
- NOT = {
-  any_liege_or_above = {
-   OR = {
-    teq_government_valid = no
-    AND = {
-     is_independent_ruler = no
-     teq_adapter_supports_full_tax = no
-    }
-   }
-  }
- }
- top_liege = { teq_ruler_valid = yes }
-}
-teq_public_tax_subject = {
- NOT = { this = top_liege }
- teq_fiscal_chain_eligible = yes
-}
-teq_recipient_valid = {
- teq_fiscal_chain_eligible = yes
- NOT = { this = scope:teq_fiscal_title.holder }
- top_liege = scope:teq_fiscal_title.holder
-}
-# Verified registration state: chain-eligible and present in the owner's tracked region list.
-teq_local_flow_registered = {
- teq_fiscal_chain_eligible = yes
- has_variable = teq_fiscal_owner
- var:teq_fiscal_owner = top_liege.primary_title
- has_variable = teq_flow_title
- primary_title = var:teq_flow_title
- primary_title = {
-  has_variable = teq_region_owner
-  var:teq_region_owner = prev.var:teq_fiscal_owner
-  var:teq_region_owner = {
-   is_target_in_variable_list = { name = teq_regions target = prev }
-  }
- }
-}
-teq_fiscal_center_ready = {
- teq_ruler_valid = yes
- has_character_modifier = teq_central_tax
- has_character_modifier = teq_public_collection
- has_variable = teq_policy_title
- primary_title = var:teq_policy_title
- primary_title = {
-  has_variable = teq_total_budget
-  has_variable = teq_policy_version
-  var:teq_policy_version >= 18
- }
-}
-# Landless Celestial court ministers remain outside landed tax/region chains,
-# but receive a dedicated dynamic share of the development budget pool.
-teq_minister_is_grand_marshal = {
- OR = {
-  has_title = title:e_minister_grand_marshal
-  vassal_contract_has_flag = celestial_grand_marshal_obligation
- }
-}
-teq_minister_eligible = {
- is_alive = yes
- is_landed = no
- is_independent_ruler = no
- NOT = { this = top_liege }
- teq_government_valid = yes
- tgp_is_any_minister = yes
- exists = liege
- liege = top_liege
- top_liege = { teq_ruler_valid = yes tgp_has_access_to_ministry_trigger = yes }
-}
-teq_minister_recipient_valid = {
- teq_minister_eligible = yes
- NOT = { this = scope:teq_minister_fiscal_title.holder }
- top_liege = scope:teq_minister_fiscal_title.holder
-}
-# Single source of truth for activating 100% public tax, pausing native refunds,
-# and applying TEQ development/military modifiers. Never depends on positive budget
-# or calculation locks so wartime zero budgets remain stably inside the system.
-teq_public_flow_active = {
- teq_local_flow_registered = yes
- top_liege = { teq_fiscal_center_ready = yes }
- NOT = {
-  any_liege_or_above = {
-   is_independent_ruler = no
-   teq_local_flow_registered = no
-  }
- }
-}
-teq_military_region = {
- OR = {
-  teq_adapter_military_region = yes
-  vassal_contract_has_flag = province_military
-  vassal_contract_has_flag = celestial_grand_marshal_obligation
- }
-}
-teq_region_title_valid = {
- exists = holder holder.primary_title = this has_variable = teq_region_owner
- NOT = { this = var:teq_region_owner }
- exists = var:teq_region_owner.holder var:teq_region_owner = { teq_fiscal_title_valid = yes }
- holder = {
-  teq_fiscal_chain_eligible = yes
-  top_liege = prev.var:teq_region_owner.holder
- }
-}
-teq_world_month_due = { trigger_if = { limit = { has_global_variable = teq_world_month } NOT = { global_var:teq_world_month = teq_month_key } } }
-
-# All budget-capable independent rulers, including custom governments. Native China keeps its ministries.
-teq_development_law_needs_setup = {
- teq_ruler_valid = yes
- NOT = { tgp_has_access_to_ministry_trigger = yes }
- OR = {
-  NOT = { has_realm_law_in_group = budget_allocation_ministry_law }
-  has_realm_law = budget_allocation_ministry_0
-  has_realm_law = budget_allocation_ministry_5
-  has_realm_law = budget_allocation_ministry_10
-  has_realm_law = budget_allocation_ministry_15
-  has_realm_law = budget_allocation_ministry_20
-  has_realm_law = budget_allocation_ministry_25
-  has_realm_law = budget_allocation_ministry_30
-  has_realm_law = budget_allocation_ministry_35
-  has_realm_law = budget_allocation_ministry_40
-  has_realm_law = budget_allocation_ministry_45
-  has_realm_law = budget_allocation_ministry_50
-  has_realm_law = budget_allocation_ministry_55
-  has_realm_law = budget_allocation_ministry_60
-  has_realm_law = budget_allocation_ministry_65
-  has_realm_law = budget_allocation_ministry_70
-  has_realm_law = budget_allocation_ministry_75
-  has_realm_law = budget_allocation_ministry_80
-  has_realm_law = budget_allocation_ministry_85
-  has_realm_law = budget_allocation_ministry_90
-  has_realm_law = budget_allocation_ministry_95
-  has_realm_law = budget_allocation_ministry_100
- }
+	trigger_if = {
+		limit = { has_game_rule = teq_gov_imperial_only }
+		NOT = { government_has_flag = government_is_republic }
+		NOT = { government_has_flag = government_is_ecclesiastical }
+	}
+	trigger_else_if = {
+		limit = { has_game_rule = teq_gov_no_republic }
+		NOT = { government_has_flag = government_is_republic }
+	}
+	trigger_else_if = {
+		limit = { has_game_rule = teq_gov_no_ecclesiastical }
+		NOT = { government_has_flag = government_is_ecclesiastical }
+	}
+	trigger_else = { always = yes }
 }
 
-# Supply a neutral military law where the native budget group is supported.
-teq_military_budget_uses_basis = {
- government_has_flag = government_uses_military_budget
- realm_uses_military_treasury_laws_trigger = no
- teq_ruler_valid = yes
-}
-teq_military_budget_needs_law = {
- teq_military_budget_uses_basis = yes
- NOT = { has_realm_law_in_group = budget_allocation_military_law }
+teq_realm_eligible = {
+	is_alive = yes
+	is_landed = yes
+	is_independent_ruler = yes
+	exists = primary_title
+	teq_government_valid = yes
+	teq_government_rule_allows = yes
+	teq_scope_rule_allows = yes
+	OR = {
+		is_ai = no
+		# Any valid treasury vassal chain requires at least one direct treasury vassal.
+		any_vassal = {
+			is_alive = yes
+			teq_government_valid = yes
+			OR = {
+				AND = {
+					is_landed = yes
+					highest_held_title_tier >= tier_county
+				}
+				tgp_is_any_minister = yes
+			}
+		}
+	}
 }
 
-# UI and manual commit share one predicate. A stale title variable alone cannot enable the system.
-teq_budget_ui_ready = {
- teq_ruler_valid = yes
- primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 9 }
+# Fast chain-only checks used inside teq_process_realm (where top_liege is already verified eligible).
+# Eliminates O(N^2) re-validation of top_liege across every vassal.
+teq_landed_vassal_chain_ok = {
+	is_alive = yes
+	is_landed = yes
+	is_independent_ruler = no
+	highest_held_title_tier >= tier_county
+	exists = primary_title
+	teq_government_valid = yes
+	exists = liege
+	NOT = { any_liege_or_above = { teq_government_valid = no } }
 }
-teq_budget_owner_needs_setup = {
- teq_ruler_valid = yes
- OR = {
-  NOT = { primary_title = { has_variable = teq_total_budget has_variable = teq_policy_version var:teq_policy_version >= 18 } }
-  NOT = { has_variable = teq_policy_title }
-  AND = { has_variable = teq_policy_title NOT = { primary_title = var:teq_policy_title } }
-  NOT = { has_character_modifier = teq_central_tax }
-  NOT = { has_character_modifier = teq_public_collection }
-  teq_development_law_needs_setup = yes
-  teq_military_budget_needs_law = yes
- }
+
+teq_minister_vassal_chain_ok = {
+	is_alive = yes
+	is_landed = no
+	is_independent_ruler = no
+	exists = primary_title
+	teq_government_valid = yes
+	exists = liege
+	NOT = { any_liege_or_above = { teq_government_valid = no } }
+	OR = {
+		tgp_is_any_minister = yes
+		modifier_value = { type = monthly_treasury_from_ministry_budget_base value > 0 }
+	}
+}
+
+# Full standalone checks for character-level hooks (on_title_gain, on_vassal_change, etc.).
+teq_landed_vassal_eligible = {
+	teq_landed_vassal_chain_ok = yes
+	NOT = { this = top_liege }
+	top_liege = { teq_realm_eligible = yes }
+}
+
+teq_minister_vassal_eligible = {
+	teq_minister_vassal_chain_ok = yes
+	NOT = { this = top_liege }
+	top_liege = { teq_realm_eligible = yes }
+}
+
+teq_military_province = {
+	OR = {
+		teq_adapter_military_region = yes
+		vassal_contract_has_flag = province_military
+		vassal_contract_has_flag = celestial_grand_marshal_obligation
+	}
+}
+
+teq_world_month_due = {
+	trigger_if = {
+		limit = { has_global_variable = teq_world_month }
+		NOT = { global_var:teq_world_month = teq_month_key }
+	}
 }
