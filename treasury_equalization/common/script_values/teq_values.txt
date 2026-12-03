@@ -1,6 +1,6 @@
-﻿# Treasury Equalization (TEQ) v1.0.0 — Script Values
-# Dynamic thresholds, continuous 4-tier progressive stock levy, shortfall calculation,
-# and analytical 1-step modifier_value() calibration for landed vassal 100% tax-to-treasury conversion.
+﻿# Treasury Equalization (TEQ) v1.0.1 - Script Values
+# Expense-aware operating & development reserves, continuous 4-tier progressive stock levy,
+# two-stage cash-flow & development shortfalls, and 1-step modifier_value() calibration fallback.
 
 teq_month_key = {
 	value = current_year
@@ -45,9 +45,48 @@ teq_held_counties_value = {
 	min = 1
 }
 
-# Dynamic threshold T0:
-# - Landed vassal: min(5000, 300 + 150 * counties) * (1.25 if military province) * era_mult * rule_mult, floor 250
-# - Unlanded court minister: 3000 * era_mult * rule_mult, floor 1500
+# Development reserve scales uniformly with held counties, cultural era, and reserve game rule.
+teq_development_reserve = {
+	value = teq_held_counties_value
+	multiply = 150
+	add = 300
+	max = 5000
+	multiply = teq_era_mult
+	multiply = teq_reserve_rule_mult
+	min = 250
+}
+
+# Native income less native net balance estimates recurring monthly treasury expenses (MaA, sub-vassal allowances, court).
+teq_expense_reserve = {
+	value = monthly_character_treasury_income
+	subtract = monthly_character_treasury_balance
+	min = 0
+	multiply = 3
+}
+
+teq_operating_reserve = {
+	value = 100
+	multiply = teq_reserve_rule_mult
+	add = teq_expense_reserve
+}
+
+teq_deficit_buffer = {
+	value = 0
+	subtract = monthly_character_treasury_balance
+	min = 0
+}
+
+# Safe floor on the independent top liege before sharing native central monthly surplus for Stage 1 bailouts.
+# Deliberately independent of gross vassal-allowance pass-through so large empires never lock out operating aid.
+teq_central_safe_floor = {
+	value = 500
+	multiply = teq_reserve_rule_mult
+	add = teq_deficit_buffer
+}
+
+# Unified dynamic threshold T0:
+# - Landed vassals: development reserve + 3 months of actual recurring treasury expenses.
+# - Unlanded court ministers: separate high project threshold (base 3000 * era * rule, floor 1500).
 teq_threshold_value = {
 	if = {
 		limit = { is_landed = no }
@@ -57,107 +96,70 @@ teq_threshold_value = {
 		min = 1500
 	}
 	else = {
-		value = teq_held_counties_value
-		multiply = 150
-		add = 300
-		max = 5000
-		if = {
-			limit = { teq_military_province = yes }
-			multiply = 1.25
-		}
-		multiply = teq_era_mult
-		multiply = teq_reserve_rule_mult
-		min = 250
+		value = teq_development_reserve
+		add = teq_expense_reserve
 	}
 }
 
-teq_threshold_x2 = {
-	value = teq_threshold_value
-	multiply = 2
+teq_aid_target = {
+	value = teq_operating_reserve
+	multiply = 0.5
 }
 
-teq_threshold_x3 = {
-	value = teq_threshold_value
-	multiply = 3
-}
-
-teq_threshold_x4 = {
-	value = teq_threshold_value
-	multiply = 4
-}
-
-teq_threshold_x7 = {
-	value = teq_threshold_value
-	multiply = 7
-}
-
-teq_threshold_x8 = {
-	value = teq_threshold_value
-	multiply = 8
-}
-
-# Excess treasury above T0: E = max(0, treasury - T0)
-teq_excess_treasury = {
-	value = treasury
-	subtract = teq_threshold_value
-	min = 0
-}
-
-# Shortfall below T0 for landed vassals: S = clamp(T0 - treasury, 0, 2 * T0)
+# Stage 1 (Operating Cash-Flow Bailout): predicted next-month gap below 50% of operating reserve.
+# Capped at 1x operating reserve per month so wartime deficit spikes stay safely above zero.
 teq_shortfall_value = {
-	value = teq_threshold_value
+	value = teq_aid_target
+	subtract = treasury
+	subtract = monthly_character_treasury_balance
+	min = 0
+	max = teq_operating_reserve
+}
+
+# Stage 2 (Development Equalization): gap below development reserve for poor provinces.
+# Funded strictly from remaining rich-vassal stock levies (never drains top liege native surplus).
+teq_dev_shortfall_value = {
+	value = teq_development_reserve
 	subtract = treasury
 	min = 0
-	max = teq_threshold_x2
+	max = { value = teq_development_reserve multiply = 2 }
 }
 
-# Continuous 4-tier piecewise progressive monthly stock levy:
-# - Slice 1: E in (0, T0]      (W in (1*T0, 2*T0]) -> 1.0% / month
-# - Slice 2: E in (T0, 3*T0]   (W in (2*T0, 4*T0]) -> 2.0% / month
-# - Slice 3: E in (3*T0, 7*T0] (W in (4*T0, 8*T0]) -> 3.5% / month
-# - Slice 4: E > 7*T0          (W > 8*T0)          -> 5.0% / month
-# Strictly clamped to [0, E] so no contributor is ever reduced below T0.
+# Continuous 4-tier piecewise progressive stock levy (snapshotted once per contributor):
+# - Slice 1: (0, T0]      -> 1.0% / month
+# - Slice 2: (T0, 3*T0]   -> 2.0% / month
+# - Slice 3: (3*T0, 7*T0] -> 3.5% / month
+# - Slice 4: > 7*T0       -> 5.0% / month
 teq_monthly_levy_value = {
 	value = 0
-	if = {
-		limit = { teq_excess_treasury > 0 }
-		add = {
-			value = teq_excess_treasury
-			max = teq_threshold_value
-			multiply = 0.01
-		}
-		if = {
-			limit = { teq_excess_treasury > teq_threshold_value }
-			add = {
-				value = teq_excess_treasury
-				subtract = teq_threshold_value
-				max = teq_threshold_x2
-				multiply = 0.02
-			}
-		}
-		if = {
-			limit = { teq_excess_treasury > teq_threshold_x3 }
-			add = {
-				value = teq_excess_treasury
-				subtract = teq_threshold_x3
-				max = teq_threshold_x4
-				multiply = 0.035
-			}
-		}
-		if = {
-			limit = { teq_excess_treasury > teq_threshold_x7 }
-			add = {
-				value = teq_excess_treasury
-				subtract = teq_threshold_x7
-				multiply = 0.05
-			}
-		}
+	add = {
+		value = local_var:teq_taxable_stock
+		max = local_var:teq_levy_threshold
+		multiply = 0.01
 	}
-	min = 0
-	max = teq_excess_treasury
+	add = {
+		value = local_var:teq_taxable_stock
+		subtract = local_var:teq_levy_threshold
+		min = 0
+		max = { value = local_var:teq_levy_threshold multiply = 2 }
+		multiply = 0.02
+	}
+	add = {
+		value = local_var:teq_taxable_stock
+		subtract = { value = local_var:teq_levy_threshold multiply = 3 }
+		min = 0
+		max = { value = local_var:teq_levy_threshold multiply = 4 }
+		multiply = 0.035
+	}
+	add = {
+		value = local_var:teq_taxable_stock
+		subtract = { value = local_var:teq_levy_threshold multiply = 7 }
+		min = 0
+		multiply = 0.05
+	}
 }
 
-# Analytical 1-step modifier_value() getters for landed vassals' 100% public-tax-to-local-treasury conversion.
+# Analytical 1-step modifier_value() getters for non-centralized landed treasury vassals.
 teq_private_offset_value = {
 	value = 0
 	if = {

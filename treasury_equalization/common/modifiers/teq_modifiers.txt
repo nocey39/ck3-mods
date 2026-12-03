@@ -1,4 +1,4 @@
-﻿# Treasury Equalization (TEQ) v1.0.0 — Active Modifiers
+﻿# Treasury Equalization (TEQ) v1.0.1 - Active Modifiers
 # Zero vanilla overrides. All empire budgets (salary, ministry, military, cardinal) remain 100% vanilla.
 
 # Informational status marker on an independent treasury ruler whose realm runs equalization.
@@ -6,7 +6,7 @@ teq_realm_equalization_active = {
 	icon = economy_positive
 }
 
-# 100% central tax collection for bureaucratic treasury governments with vanilla vassal allowance (封臣津贴).
+# 100% central tax collection for bureaucratic treasury governments with vanilla vassal allowance.
 # Applied per matching government so non-treasury vassals (feudal/tribal/city barons) remain 100% vanilla.
 teq_central_tax_celestial = {
 	hide_effects = yes
@@ -28,7 +28,7 @@ teq_central_tax_steppe_admin = {
 	steppe_admin_government_tax_contribution_add = 1.0
 }
 
-# Landed vassal below threshold T0: 100% vanilla vassal allowance + eligible for monthly subsidy.
+# Landed vassal below threshold T0: 100% vanilla vassal allowance + eligible for operating & development aid.
 teq_subsidy_recipient = {
 	icon = economy_positive
 }
@@ -60,8 +60,7 @@ teq_minister_hoarding = {
 	icon = stewardship_mixed
 }
 
-# Analytical 1-step calibration keeping landed vassals' post-liege-tax domain & sub-vassal taxes 100% in local treasury.
-# Private gold remains strictly salary + estate + private misc, preventing wealthy governors from dodging equalization.
+# Analytical 1-step calibration fallback for non-centralized treasury governments (Republic/Ecclesiastical/modded).
 teq_private_v_positive = {
 	hide_effects = yes
 	monthly_treasury_from_vassals = 1

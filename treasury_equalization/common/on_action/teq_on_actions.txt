@@ -1,5 +1,5 @@
-﻿# Treasury Equalization (TEQ) v1.0.0 — Additive On-Actions
-# Purely additive hooks — zero vanilla on_action or event files overridden.
+﻿# Treasury Equalization (TEQ) v1.0.1 - Additive On-Actions
+# Purely additive hooks - zero vanilla on_action or event files overridden.
 # All character hooks short-circuit immediately on non-treasury rulers (feudal/tribal/clan/barons).
 
 on_birthday = {
@@ -40,7 +40,7 @@ teq_calendar_pulse = {
 
 teq_startup_pulse = {
 	effect = {
-		teq_world_step = yes
+		teq_world_startup = yes
 	}
 }
 

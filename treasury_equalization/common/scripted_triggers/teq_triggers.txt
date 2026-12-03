@@ -1,9 +1,8 @@
-﻿# Treasury Equalization (TEQ) v1.0.0 — Scripted Triggers
+﻿# Treasury Equalization (TEQ) v1.0.1 - Scripted Triggers
 # Zero vanilla overrides; supports all treasury-using governments (Celestial, Administrative, Meritocratic, Republic, Ecclesiastical, and modded).
 
-# Optional extension hooks for third-party compatibility patches.
+# Optional extension hook for third-party compatibility patches.
 teq_adapter_excludes_government = { always = no }
-teq_adapter_military_region = { always = no }
 
 teq_government_valid = {
 	has_treasury = yes
@@ -11,8 +10,6 @@ teq_government_valid = {
 }
 
 # Imperial bureaucratic treasury governments that return treasury to vassals via vanilla vassal allowance (treasury_vassal_development = yes).
-# For these governments, 100% of vassal domain & sub-vassal taxes are levied up to the central treasury,
-# and local treasury comes strictly from tiered vassal allowance + monthly equalization subsidies.
 teq_uses_central_tax_collection = {
 	OR = {
 		has_government = celestial_government
@@ -40,6 +37,9 @@ teq_has_any_active_modifier = {
 		has_character_modifier = teq_private_v_negative
 		has_character_modifier = teq_private_nv_positive
 		has_character_modifier = teq_private_nv_negative
+		has_character_modifier = teq_military_subsidy_recipient
+		has_character_modifier = teq_aid_tier_high
+		has_character_modifier = teq_aid_tier_low
 	}
 }
 
@@ -117,7 +117,6 @@ teq_realm_eligible = {
 }
 
 # Fast chain-only checks used inside teq_process_realm (where top_liege is already verified eligible).
-# Eliminates O(N^2) re-validation of top_liege across every vassal.
 teq_landed_vassal_chain_ok = {
 	is_alive = yes
 	is_landed = yes
@@ -156,15 +155,9 @@ teq_minister_vassal_eligible = {
 	top_liege = { teq_realm_eligible = yes }
 }
 
-teq_military_province = {
-	OR = {
-		teq_adapter_military_region = yes
-		vassal_contract_has_flag = province_military
-		vassal_contract_has_flag = celestial_grand_marshal_obligation
-	}
-}
-
 teq_world_month_due = {
+	# The native monthly budget tick runs before this window.
+	current_day >= 5
 	trigger_if = {
 		limit = { has_global_variable = teq_world_month }
 		NOT = { global_var:teq_world_month = teq_month_key }

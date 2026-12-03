@@ -1,5 +1,5 @@
-# Inert stubs for legacy v0.7–v0.10.x modifiers so existing saves migrate cleanly to v1.0.0 with zero error.log warnings.
-# Removed automatically on first monthly pulse by teq_purge_legacy_state.
+# Inert stubs for legacy modifiers so existing saves migrate cleanly to v1.0.1 with zero error.log warnings.
+# Removed automatically on first monthly pulse by teq_purge_legacy_realm_state.
 
 teq_control_development_positive = { hide_effects = yes }
 teq_control_development_negative = { hide_effects = yes }
@@ -30,3 +30,6 @@ teq_central_tax = { hide_effects = yes }
 teq_military_development_excluded = { hide_effects = yes }
 teq_salary_probe = { hide_effects = yes }
 teq_fixed_payroll = { hide_effects = yes }
+teq_military_subsidy_recipient = { hide_effects = yes }
+teq_aid_tier_high = { hide_effects = yes }
+teq_aid_tier_low = { hide_effects = yes }

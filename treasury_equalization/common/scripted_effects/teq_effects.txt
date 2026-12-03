@@ -1,6 +1,8 @@
-﻿# Treasury Equalization (TEQ) v1.0.0 — Scripted Effects
-# 100% vanilla budgets + progressive 4-tier vassal treasury equalization (strictly zero-sum conserved).
-# Performance-hardened: O(N) linear per-realm traversal, baron short-circuiting, and idempotent diff-based modifier updates.
+﻿# Treasury Equalization (TEQ) v1.0.1 - Scripted Effects
+# 100% vanilla budgets + expense-aware two-stage progressive vassal treasury equalization.
+# Stage 1 (Operating Bailout): dedicated stock levies + available central native surplus above safe floor.
+# Stage 2 (Development Equalization): remaining dedicated stock levies distributed to poor landed provinces toward development reserve.
+# All transfers use atomic pay_treasury with measured balance deltas (strictly zero-sum conserved).
 
 teq_flush_modifiers = {
 	hidden_effect = {
@@ -8,7 +10,7 @@ teq_flush_modifiers = {
 	}
 }
 
-# Remove all active v1.0.0 tier/status modifiers on a vassal (only when present).
+# Remove all active tier/status modifiers on a vassal (only when present).
 teq_clear_vassal_tier_modifiers = {
 	hidden_effect = {
 		if = { limit = { has_character_modifier = teq_subsidy_recipient } remove_character_modifier = teq_subsidy_recipient }
@@ -17,6 +19,9 @@ teq_clear_vassal_tier_modifiers = {
 		if = { limit = { has_character_modifier = teq_refund_tier_3 } remove_character_modifier = teq_refund_tier_3 }
 		if = { limit = { has_character_modifier = teq_refund_tier_4 } remove_character_modifier = teq_refund_tier_4 }
 		if = { limit = { has_character_modifier = teq_minister_hoarding } remove_character_modifier = teq_minister_hoarding }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 	}
 }
 
@@ -112,58 +117,43 @@ teq_clear_vassal_treasury_conversion = {
 	}
 }
 
-# Remove all legacy v0.7–v0.10.x modifiers & variables from a character.
+# Remove all legacy modifiers from a character (zero dead variable references -> zero error.log warnings).
 teq_purge_character_legacy_state = {
 	hidden_effect = {
-		remove_character_modifier = teq_control_development_positive
-		remove_character_modifier = teq_control_development_negative
-		remove_character_modifier = teq_control_military_positive
-		remove_character_modifier = teq_control_military_negative
-		remove_character_modifier = teq_refund_paused
-		remove_character_modifier = teq_refund_positive
-		remove_character_modifier = teq_refund_negative
-		remove_character_modifier = teq_development_flow
-		remove_character_modifier = teq_minister_development_flow
-		remove_character_modifier = teq_minister_development_wealth
-		remove_character_modifier = teq_minister_military_wealth
-		remove_character_modifier = teq_minister_development_excluded
-		remove_character_modifier = teq_development_wealth
-		remove_character_modifier = teq_military_wealth
-		remove_character_modifier = teq_military_need_bonus
-		remove_character_modifier = teq_military_need_reduction
-		remove_character_modifier = teq_regional_salary_weight
-		remove_character_modifier = teq_minister_salary_weight
-		remove_character_modifier = teq_court_raise
-		remove_character_modifier = teq_court_lower
-		remove_character_modifier = teq_allocation_development
-		remove_character_modifier = teq_allocation_military
-		remove_character_modifier = teq_allocation_salary
-		remove_character_modifier = teq_public_collection
-		remove_character_modifier = teq_public_tax
-		remove_character_modifier = teq_central_tax
-		remove_character_modifier = teq_military_development_excluded
-		remove_character_modifier = teq_salary_probe
-		remove_character_modifier = teq_fixed_payroll
-		remove_variable = teq_policy_title
-		remove_variable = teq_fiscal_owner
-		remove_variable = teq_flow_title
-		remove_variable = teq_flow_weight
-		remove_variable = teq_minister_owner
-		remove_variable = teq_minister_weight
-		remove_variable = teq_court_unit_delta
-		remove_variable = teq_court_region_suspension_owner
-		remove_variable = teq_monthly_need_month
-		remove_variable = teq_monthly_need
-		remove_variable = teq_refund_offset
-		remove_variable = teq_military_scale_var
-		remove_variable = teq_military_need_scale
-		remove_variable = teq_salary_offset
-		remove_variable = teq_control_dev_offset
-		remove_variable = teq_control_mil_offset
-		remove_variable = teq_private_split_policy
-		remove_variable = teq_private_applied_fraction
-		remove_variable = teq_private_calibration_status
+		if = { limit = { has_character_modifier = teq_control_development_positive } remove_character_modifier = teq_control_development_positive }
+		if = { limit = { has_character_modifier = teq_control_development_negative } remove_character_modifier = teq_control_development_negative }
+		if = { limit = { has_character_modifier = teq_control_military_positive } remove_character_modifier = teq_control_military_positive }
+		if = { limit = { has_character_modifier = teq_control_military_negative } remove_character_modifier = teq_control_military_negative }
+		if = { limit = { has_character_modifier = teq_refund_paused } remove_character_modifier = teq_refund_paused }
+		if = { limit = { has_character_modifier = teq_refund_positive } remove_character_modifier = teq_refund_positive }
+		if = { limit = { has_character_modifier = teq_refund_negative } remove_character_modifier = teq_refund_negative }
+		if = { limit = { has_character_modifier = teq_development_flow } remove_character_modifier = teq_development_flow }
+		if = { limit = { has_character_modifier = teq_minister_development_flow } remove_character_modifier = teq_minister_development_flow }
+		if = { limit = { has_character_modifier = teq_minister_development_wealth } remove_character_modifier = teq_minister_development_wealth }
+		if = { limit = { has_character_modifier = teq_minister_military_wealth } remove_character_modifier = teq_minister_military_wealth }
+		if = { limit = { has_character_modifier = teq_minister_development_excluded } remove_character_modifier = teq_minister_development_excluded }
+		if = { limit = { has_character_modifier = teq_development_wealth } remove_character_modifier = teq_development_wealth }
+		if = { limit = { has_character_modifier = teq_military_wealth } remove_character_modifier = teq_military_wealth }
+		if = { limit = { has_character_modifier = teq_military_need_bonus } remove_character_modifier = teq_military_need_bonus }
+		if = { limit = { has_character_modifier = teq_military_need_reduction } remove_character_modifier = teq_military_need_reduction }
+		if = { limit = { has_character_modifier = teq_regional_salary_weight } remove_character_modifier = teq_regional_salary_weight }
+		if = { limit = { has_character_modifier = teq_minister_salary_weight } remove_character_modifier = teq_minister_salary_weight }
+		if = { limit = { has_character_modifier = teq_court_raise } remove_character_modifier = teq_court_raise }
+		if = { limit = { has_character_modifier = teq_court_lower } remove_character_modifier = teq_court_lower }
+		if = { limit = { has_character_modifier = teq_allocation_development } remove_character_modifier = teq_allocation_development }
+		if = { limit = { has_character_modifier = teq_allocation_military } remove_character_modifier = teq_allocation_military }
+		if = { limit = { has_character_modifier = teq_allocation_salary } remove_character_modifier = teq_allocation_salary }
+		if = { limit = { has_character_modifier = teq_public_collection } remove_character_modifier = teq_public_collection }
+		if = { limit = { has_character_modifier = teq_public_tax } remove_character_modifier = teq_public_tax }
+		if = { limit = { has_character_modifier = teq_central_tax } remove_character_modifier = teq_central_tax }
+		if = { limit = { has_character_modifier = teq_military_development_excluded } remove_character_modifier = teq_military_development_excluded }
+		if = { limit = { has_character_modifier = teq_salary_probe } remove_character_modifier = teq_salary_probe }
+		if = { limit = { has_character_modifier = teq_fixed_payroll } remove_character_modifier = teq_fixed_payroll }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 		remove_variable = teq_cached_shortfall
+		remove_variable = teq_cached_dev_shortfall
 	}
 }
 
@@ -174,6 +164,7 @@ teq_clear_character_state = {
 				OR = {
 					teq_has_any_active_modifier = yes
 					has_variable = teq_cached_shortfall
+					has_variable = teq_cached_dev_shortfall
 					has_variable = teq_private_split_title
 				}
 			}
@@ -182,6 +173,7 @@ teq_clear_character_state = {
 			teq_clear_vassal_tier_modifiers = yes
 			teq_clear_vassal_treasury_conversion = yes
 			remove_variable = teq_cached_shortfall
+			remove_variable = teq_cached_dev_shortfall
 		}
 	}
 }
@@ -359,6 +351,9 @@ teq_set_tier_subsidy = {
 		if = { limit = { has_character_modifier = teq_refund_tier_3 } remove_character_modifier = teq_refund_tier_3 }
 		if = { limit = { has_character_modifier = teq_refund_tier_4 } remove_character_modifier = teq_refund_tier_4 }
 		if = { limit = { has_character_modifier = teq_minister_hoarding } remove_character_modifier = teq_minister_hoarding }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 		if = { limit = { NOT = { has_character_modifier = teq_subsidy_recipient } } add_character_modifier = teq_subsidy_recipient }
 	}
 }
@@ -370,6 +365,9 @@ teq_set_tier_1 = {
 		if = { limit = { has_character_modifier = teq_refund_tier_3 } remove_character_modifier = teq_refund_tier_3 }
 		if = { limit = { has_character_modifier = teq_refund_tier_4 } remove_character_modifier = teq_refund_tier_4 }
 		if = { limit = { has_character_modifier = teq_minister_hoarding } remove_character_modifier = teq_minister_hoarding }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 		if = { limit = { NOT = { has_character_modifier = teq_refund_tier_1 } } add_character_modifier = teq_refund_tier_1 }
 	}
 }
@@ -381,6 +379,9 @@ teq_set_tier_2 = {
 		if = { limit = { has_character_modifier = teq_refund_tier_3 } remove_character_modifier = teq_refund_tier_3 }
 		if = { limit = { has_character_modifier = teq_refund_tier_4 } remove_character_modifier = teq_refund_tier_4 }
 		if = { limit = { has_character_modifier = teq_minister_hoarding } remove_character_modifier = teq_minister_hoarding }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 		if = { limit = { NOT = { has_character_modifier = teq_refund_tier_2 } } add_character_modifier = teq_refund_tier_2 }
 	}
 }
@@ -392,6 +393,9 @@ teq_set_tier_3 = {
 		if = { limit = { has_character_modifier = teq_refund_tier_2 } remove_character_modifier = teq_refund_tier_2 }
 		if = { limit = { has_character_modifier = teq_refund_tier_4 } remove_character_modifier = teq_refund_tier_4 }
 		if = { limit = { has_character_modifier = teq_minister_hoarding } remove_character_modifier = teq_minister_hoarding }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 		if = { limit = { NOT = { has_character_modifier = teq_refund_tier_3 } } add_character_modifier = teq_refund_tier_3 }
 	}
 }
@@ -403,6 +407,9 @@ teq_set_tier_4 = {
 		if = { limit = { has_character_modifier = teq_refund_tier_2 } remove_character_modifier = teq_refund_tier_2 }
 		if = { limit = { has_character_modifier = teq_refund_tier_3 } remove_character_modifier = teq_refund_tier_3 }
 		if = { limit = { has_character_modifier = teq_minister_hoarding } remove_character_modifier = teq_minister_hoarding }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 		if = { limit = { NOT = { has_character_modifier = teq_refund_tier_4 } } add_character_modifier = teq_refund_tier_4 }
 	}
 }
@@ -414,6 +421,9 @@ teq_set_tier_minister_hoarding = {
 		if = { limit = { has_character_modifier = teq_refund_tier_2 } remove_character_modifier = teq_refund_tier_2 }
 		if = { limit = { has_character_modifier = teq_refund_tier_3 } remove_character_modifier = teq_refund_tier_3 }
 		if = { limit = { has_character_modifier = teq_refund_tier_4 } remove_character_modifier = teq_refund_tier_4 }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
 		if = { limit = { NOT = { has_character_modifier = teq_minister_hoarding } } add_character_modifier = teq_minister_hoarding }
 	}
 }
@@ -490,31 +500,18 @@ teq_refresh_vassal_tier_modifier = {
 	}
 }
 
-# Title scope: one-time migration from v0.7–v0.10.x saves back to 100% vanilla budgets + v1.0.0 state.
+# Title scope: one-time migration from older saves back to 100% vanilla budgets + v1.0.1 state.
 teq_purge_legacy_realm_state = {
 	hidden_effect = {
 		save_scope_as = teq_legacy_title
 		set_local_variable = { name = teq_had_legacy value = 0 }
 		if = {
 			limit = {
-				OR = {
-					AND = { has_variable = teq_policy_version var:teq_policy_version < 30 }
-					has_variable = teq_total_budget
-					has_variable = teq_private_fraction
-				}
+				has_variable = teq_policy_version
+				var:teq_policy_version < 30
 			}
 			set_local_variable = { name = teq_had_legacy value = 1 }
 		}
-
-		remove_variable = teq_total_budget
-		remove_variable = teq_private_fraction
-		remove_variable = teq_development_ratio
-		remove_variable = teq_military_ratio
-		remove_variable = teq_salary_ratio
-		remove_variable = teq_ministry_ratio
-		remove_variable = teq_region_owner
-		clear_variable_list = teq_regions
-		clear_variable_list = teq_ministers
 
 		holder ?= {
 			teq_purge_character_legacy_state = yes
@@ -523,9 +520,6 @@ teq_purge_legacy_realm_state = {
 			every_vassal_or_below = {
 				limit = { is_alive = yes }
 				teq_purge_character_legacy_state = yes
-				primary_title ?= {
-					remove_variable = teq_region_owner
-				}
 			}
 			teq_flush_modifiers = yes
 			if = {
@@ -540,9 +534,172 @@ teq_purge_legacy_realm_state = {
 	}
 }
 
-# Title scope: monthly progressive treasury equalization for one independent realm.
-# Strictly zero-sum: sum(levies) = sum(subsidies) + top_liege_surplus.
-# O(N) linear pass skipping all non-treasury vassals & barons.
+# A positive stock levy moves real treasury atomically straight to the central account.
+teq_collect_stock_levy = {
+	if = {
+		limit = { treasury > 250 scope:teq_top_liege = { has_treasury = yes } }
+		set_local_variable = { name = teq_levy_threshold value = teq_threshold_value }
+		set_local_variable = {
+			name = teq_taxable_stock
+			value = {
+				value = treasury
+				subtract = local_var:teq_levy_threshold
+				if = { limit = { is_landed = yes } subtract = teq_deficit_buffer }
+				min = 0
+			}
+		}
+		if = {
+			limit = { local_var:teq_taxable_stock > 0 }
+			set_local_variable = { name = teq_char_levy value = teq_monthly_levy_value }
+			if = {
+				limit = { local_var:teq_char_levy >= 0.1 }
+				pay_treasury = { target = scope:teq_top_liege value = local_var:teq_char_levy }
+			}
+		}
+	}
+}
+
+# Stage 1 payout helper (operating cash-flow bailout).
+teq_pay_cashflow_grant = {
+	if = {
+		limit = {
+			is_alive = yes
+			has_treasury = yes
+			has_variable = teq_cached_shortfall
+			local_var:teq_stage1_left >= 0.05
+		}
+		set_local_variable = {
+			name = teq_grant
+			value = {
+				value = var:teq_cached_shortfall
+				multiply = local_var:teq_payout_ratio
+				max = var:teq_cached_shortfall
+				max = local_var:teq_stage1_left
+				multiply = 100
+				floor = yes
+				divide = 100
+			}
+		}
+		if = {
+			limit = { local_var:teq_grant >= 0.05 }
+			save_temporary_scope_as = teq_grant_recipient
+			scope:teq_top_liege = {
+				if = {
+					limit = { has_treasury = yes treasury >= local_var:teq_grant }
+					set_local_variable = { name = teq_before_grant value = treasury }
+					pay_treasury = { target = scope:teq_grant_recipient value = local_var:teq_grant }
+					set_local_variable = {
+						name = teq_paid_grant
+						value = { value = local_var:teq_before_grant subtract = treasury min = 0 }
+					}
+					change_local_variable = { name = teq_stage1_left subtract = local_var:teq_paid_grant }
+					change_local_variable = { name = teq_stage1_paid add = local_var:teq_paid_grant }
+					scope:teq_realm_title = {
+						change_variable = { name = teq_last_month_subsidy add = local_var:teq_paid_grant }
+					}
+				}
+			}
+		}
+	}
+	remove_variable = teq_cached_shortfall
+}
+
+# Stage 2 payout helper (development equalization funded strictly from remaining stock levies).
+teq_pay_dev_grant = {
+	if = {
+		limit = {
+			is_alive = yes
+			has_treasury = yes
+			has_variable = teq_cached_dev_shortfall
+			local_var:teq_stage2_left >= 0.05
+		}
+		set_local_variable = {
+			name = teq_grant2
+			value = {
+				value = var:teq_cached_dev_shortfall
+				multiply = local_var:teq_dev_ratio
+				max = var:teq_cached_dev_shortfall
+				max = local_var:teq_stage2_left
+				multiply = 100
+				floor = yes
+				divide = 100
+			}
+		}
+		if = {
+			limit = { local_var:teq_grant2 >= 0.05 }
+			save_temporary_scope_as = teq_grant_recipient
+			scope:teq_top_liege = {
+				if = {
+					limit = { has_treasury = yes treasury >= local_var:teq_grant2 }
+					set_local_variable = { name = teq_before_grant value = treasury }
+					pay_treasury = { target = scope:teq_grant_recipient value = local_var:teq_grant2 }
+					set_local_variable = {
+						name = teq_paid_grant
+						value = { value = local_var:teq_before_grant subtract = treasury min = 0 }
+					}
+					change_local_variable = { name = teq_stage2_left subtract = local_var:teq_paid_grant }
+					scope:teq_realm_title = {
+						change_variable = { name = teq_last_month_subsidy add = local_var:teq_paid_grant }
+					}
+				}
+			}
+		}
+	}
+	remove_variable = teq_cached_dev_shortfall
+}
+
+# Title scope: Day-1 static modifier setup (no levy/grant transfers) for bookmarks starting before day 5 (867/1178).
+teq_setup_realm_modifiers_only = {
+	hidden_effect = {
+		if = {
+			limit = {
+				exists = holder
+				holder = { teq_realm_eligible = yes }
+				holder.primary_title = this
+			}
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_variable = teq_policy_version }
+						var:teq_policy_version < 30
+					}
+				}
+				teq_purge_legacy_realm_state = yes
+			}
+			holder = {
+				teq_clear_vassal_tier_modifiers = yes
+				teq_clear_vassal_treasury_conversion = yes
+				teq_apply_central_tax_collection = yes
+				if = {
+					limit = { NOT = { has_character_modifier = teq_realm_equalization_active } }
+					add_character_modifier = teq_realm_equalization_active
+				}
+				every_vassal_or_below = {
+					limit = { teq_character_relevant = yes }
+					if = {
+						limit = { teq_landed_vassal_chain_ok = yes }
+						if = { limit = { has_character_modifier = teq_realm_equalization_active } remove_character_modifier = teq_realm_equalization_active }
+						teq_apply_central_tax_collection = yes
+						teq_ensure_vassal_treasury_conversion = yes
+						teq_refresh_vassal_tier_modifier_fast = yes
+					}
+					else_if = {
+						limit = { teq_minister_vassal_chain_ok = yes }
+						if = { limit = { has_character_modifier = teq_realm_equalization_active } remove_character_modifier = teq_realm_equalization_active }
+						teq_clear_central_tax_collection = yes
+						teq_clear_vassal_treasury_conversion = yes
+						teq_refresh_vassal_tier_modifier_fast = yes
+					}
+					else = { teq_clear_character_state = yes }
+				}
+			}
+		}
+	}
+}
+
+# Title scope: monthly progressive clearing with two-stage payouts.
+# Stage 1: Operating cash-flow bailouts (funded by dedicated stock levies + available central native surplus above safe floor).
+# Stage 2: Development equalization toward development reserve (funded strictly by remaining dedicated stock levies).
 teq_process_realm = {
 	hidden_effect = {
 		if = {
@@ -572,16 +729,31 @@ teq_process_realm = {
 					limit = { NOT = { has_character_modifier = teq_realm_equalization_active } }
 					add_character_modifier = teq_realm_equalization_active
 				}
+				set_local_variable = { name = teq_opening_treasury value = treasury }
+				set_local_variable = { name = teq_central_floor value = teq_central_safe_floor }
+				set_local_variable = {
+					name = teq_central_native_surplus
+					value = { value = monthly_character_treasury_balance min = 0 }
+				}
+				# Central surplus contribution is strictly bounded by central treasury above safe floor.
+				set_local_variable = {
+					name = teq_central_aid_budget
+					value = {
+						value = local_var:teq_opening_treasury
+						subtract = local_var:teq_central_floor
+						min = 0
+						max = local_var:teq_central_native_surplus
+					}
+				}
 			}
 
-			set_variable = { name = teq_pool value = 0 }
 			set_variable = { name = teq_shortfall_sum value = 0 }
-			set_variable = { name = teq_last_month_levy value = 0 }
+			set_variable = { name = teq_dev_shortfall_sum value = 0 }
 			set_variable = { name = teq_last_month_subsidy value = 0 }
-			set_variable = { name = teq_last_month_surplus value = 0 }
 			clear_variable_list = teq_poor_recipients
+			clear_variable_list = teq_dev_recipients
 
-			# Pass 1: Only visit treasury vassals or characters holding stale TEQ modifiers (skips all barons & feudal vassals).
+			# Pass 1: Collect stock levies into top liege, record Stage 1 operating claims and Stage 2 dev candidates.
 			scope:teq_top_liege = {
 				every_vassal_or_below = {
 					limit = { teq_character_relevant = yes }
@@ -590,30 +762,21 @@ teq_process_realm = {
 						if = { limit = { has_character_modifier = teq_realm_equalization_active } remove_character_modifier = teq_realm_equalization_active }
 						teq_apply_central_tax_collection = yes
 						teq_ensure_vassal_treasury_conversion = yes
+						set_local_variable = { name = teq_char_shortfall value = teq_shortfall_value }
 						if = {
-							limit = { treasury > 250 }
-							set_local_variable = { name = teq_char_levy value = teq_monthly_levy_value }
-						}
-						else = {
-							set_local_variable = { name = teq_char_levy value = 0 }
-						}
-						if = {
-							limit = { local_var:teq_char_levy >= 0.1 }
-							remove_treasury = local_var:teq_char_levy
+							limit = { local_var:teq_char_shortfall >= 0.1 }
+							set_variable = { name = teq_cached_shortfall value = local_var:teq_char_shortfall days = 1 }
 							scope:teq_realm_title = {
-								change_variable = { name = teq_pool add = local_var:teq_char_levy }
-								change_variable = { name = teq_last_month_levy add = local_var:teq_char_levy }
+								change_variable = { name = teq_shortfall_sum add = local_var:teq_char_shortfall }
+								add_to_variable_list = { name = teq_poor_recipients target = prev }
 							}
 						}
-						else = {
-							set_local_variable = { name = teq_char_shortfall value = teq_shortfall_value }
-							if = {
-								limit = { local_var:teq_char_shortfall >= 0.1 }
-								set_variable = { name = teq_cached_shortfall value = local_var:teq_char_shortfall }
-								scope:teq_realm_title = {
-									change_variable = { name = teq_shortfall_sum add = prev.var:teq_cached_shortfall }
-									add_to_variable_list = { name = teq_poor_recipients target = prev }
-								}
+						else = { teq_collect_stock_levy = yes }
+						# Record landed vassals below development reserve as Stage 2 candidates (only funded if levies remain).
+						if = {
+							limit = { treasury < teq_development_reserve }
+							scope:teq_realm_title = {
+								add_to_variable_list = { name = teq_dev_recipients target = prev }
 							}
 						}
 					}
@@ -622,78 +785,38 @@ teq_process_realm = {
 						if = { limit = { has_character_modifier = teq_realm_equalization_active } remove_character_modifier = teq_realm_equalization_active }
 						teq_clear_central_tax_collection = yes
 						teq_clear_vassal_treasury_conversion = yes
-						if = {
-							limit = { treasury > 1500 }
-							set_local_variable = { name = teq_char_levy value = teq_monthly_levy_value }
-							if = {
-								limit = { local_var:teq_char_levy >= 0.1 }
-								remove_treasury = local_var:teq_char_levy
-								scope:teq_realm_title = {
-									change_variable = { name = teq_pool add = local_var:teq_char_levy }
-									change_variable = { name = teq_last_month_levy add = local_var:teq_char_levy }
-								}
-							}
-						}
+						teq_collect_stock_levy = yes
 					}
-					else = {
-						teq_clear_character_state = yes
+					else = { teq_clear_character_state = yes }
+				}
+				set_local_variable = {
+					name = teq_collected_stock
+					value = { value = treasury subtract = local_var:teq_opening_treasury min = 0 }
+				}
+				# Dedicated stock levies are ALWAYS 100% available for equalization (never locked behind central floor).
+				set_local_variable = {
+					name = teq_stage1_left
+					value = {
+						value = local_var:teq_collected_stock
+						add = local_var:teq_central_aid_budget
+						max = { value = treasury min = 0 }
+						min = 0
 					}
 				}
+				set_local_variable = { name = teq_stage1_paid value = 0 }
 			}
+			set_variable = { name = teq_last_month_levy value = local_var:teq_collected_stock }
 
-			# Pass 2: Distribute equalization pool proportionally to poor landed provinces (capped at each shortfall).
+			# Stage 1: Pay operating cash-flow bailouts proportionally (protects military & deficit provinces first).
 			if = {
-				limit = { var:teq_pool >= 0.1 }
-				if = {
-					limit = { var:teq_shortfall_sum > 0 }
-					set_local_variable = {
-						name = teq_payout_ratio
-						value = {
-							value = var:teq_pool
-							divide = var:teq_shortfall_sum
-							min = 0
-							max = 1
-						}
-					}
-					every_in_list = {
-						variable = teq_poor_recipients
-						if = {
-							limit = {
-								is_alive = yes
-								has_variable = teq_cached_shortfall
-								scope:teq_realm_title.var:teq_pool >= 0.05
-							}
-							set_local_variable = {
-								name = teq_grant
-								value = {
-									value = var:teq_cached_shortfall
-									multiply = local_var:teq_payout_ratio
-									max = var:teq_cached_shortfall
-									max = scope:teq_realm_title.var:teq_pool
-									min = 0
-								}
-							}
-							if = {
-								limit = { local_var:teq_grant >= 0.05 }
-								add_treasury = local_var:teq_grant
-								scope:teq_realm_title = {
-									change_variable = { name = teq_pool subtract = local_var:teq_grant }
-									change_variable = { name = teq_last_month_subsidy add = local_var:teq_grant }
-								}
-							}
-						}
-						remove_variable = teq_cached_shortfall
-					}
+				limit = { var:teq_shortfall_sum > 0 local_var:teq_stage1_left >= 0.05 }
+				set_local_variable = {
+					name = teq_payout_ratio
+					value = { value = local_var:teq_stage1_left divide = var:teq_shortfall_sum min = 0 max = 1 }
 				}
-				# Any surplus after every landed province meets T0 flows to the central treasury (zero-sum).
-				if = {
-					limit = { var:teq_pool >= 0.05 }
-					set_local_variable = { name = teq_surplus value = var:teq_pool }
-					scope:teq_top_liege = {
-						add_treasury = local_var:teq_surplus
-					}
-					set_variable = { name = teq_last_month_surplus value = local_var:teq_surplus }
-					set_variable = { name = teq_pool value = 0 }
+				every_in_list = {
+					variable = teq_poor_recipients
+					teq_pay_cashflow_grant = yes
 				}
 			}
 			else = {
@@ -703,11 +826,57 @@ teq_process_realm = {
 				}
 			}
 
-			clear_variable_list = teq_poor_recipients
-			remove_variable = teq_pool
-			remove_variable = teq_shortfall_sum
+			# Stage 2: Distribute remaining rich-vassal stock levies (strictly NOT central surplus) to poor provinces for development.
+			scope:teq_top_liege = {
+				set_local_variable = {
+					name = teq_stage2_left
+					value = {
+						value = local_var:teq_collected_stock
+						subtract = local_var:teq_stage1_paid
+						max = { value = treasury min = 0 }
+						min = 0
+					}
+				}
+			}
+			if = {
+				limit = { local_var:teq_stage2_left >= 0.1 }
+				every_in_list = {
+					variable = teq_dev_recipients
+					if = {
+						limit = { is_alive = yes has_treasury = yes }
+						set_local_variable = { name = teq_char_dev_shortfall value = teq_dev_shortfall_value }
+						if = {
+							limit = { local_var:teq_char_dev_shortfall >= 0.1 }
+							set_variable = { name = teq_cached_dev_shortfall value = local_var:teq_char_dev_shortfall days = 1 }
+							scope:teq_realm_title = {
+								change_variable = { name = teq_dev_shortfall_sum add = local_var:teq_char_dev_shortfall }
+							}
+						}
+					}
+				}
+				if = {
+					limit = { var:teq_dev_shortfall_sum > 0 }
+					set_local_variable = {
+						name = teq_dev_ratio
+						value = { value = local_var:teq_stage2_left divide = var:teq_dev_shortfall_sum min = 0 max = 1 }
+					}
+					every_in_list = {
+						variable = teq_dev_recipients
+						teq_pay_dev_grant = yes
+					}
+				}
+			}
 
-			# Pass 3: Idempotent tier modifier refresh based on post-transfer treasury.
+			set_variable = {
+				name = teq_last_month_surplus
+				value = { value = var:teq_last_month_levy subtract = var:teq_last_month_subsidy min = 0 }
+			}
+			clear_variable_list = teq_poor_recipients
+			clear_variable_list = teq_dev_recipients
+			remove_variable = teq_shortfall_sum
+			remove_variable = teq_dev_shortfall_sum
+
+			# Pass 3: Idempotent tier modifier refresh using post-transfer stocks.
 			scope:teq_top_liege = {
 				every_vassal_or_below = {
 					limit = { is_alive = yes has_treasury = yes }
@@ -734,6 +903,7 @@ teq_disable_realm = {
 			remove_variable = teq_last_month_subsidy
 			remove_variable = teq_last_month_surplus
 			clear_variable_list = teq_poor_recipients
+			clear_variable_list = teq_dev_recipients
 		}
 	}
 }
@@ -781,7 +951,23 @@ teq_reconcile_subtree = {
 	}
 }
 
-# Global monthly scheduler (runs once per game month via global_var:teq_world_month).
+# Day-1 startup handler: applies static modifiers immediately even on bookmarks starting before day 5 (867/1178).
+teq_world_startup = {
+	hidden_effect = {
+		if = {
+			limit = { teq_world_month_due = yes }
+			teq_world_step = yes
+		}
+		else = {
+			every_independent_ruler = {
+				limit = { is_alive = yes is_landed = yes has_treasury = yes teq_realm_eligible = yes }
+				primary_title = { teq_setup_realm_modifiers_only = yes }
+			}
+		}
+	}
+}
+
+# Global monthly scheduler (runs once per game month after day 5 via global_var:teq_world_month).
 teq_world_step = {
 	hidden_effect = {
 		if = {
