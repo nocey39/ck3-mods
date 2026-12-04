@@ -63,11 +63,11 @@ teq_clear_vassal_grant_state = {
 	hidden_effect = {
 		if = { limit = { has_character_modifier = teq_need_grant } remove_character_modifier = teq_need_grant }
 		if = { limit = { has_character_modifier = teq_base_mult_neg } remove_character_modifier = teq_base_mult_neg }
-		remove_variable = teq_grant_add_val
-		remove_variable = teq_base_mult_neg_val
-		remove_variable = teq_eff_mult
-		remove_variable = teq_cal_title
-		remove_variable = teq_last_grant
+		if = { limit = { has_variable = teq_grant_add_val } remove_variable = teq_grant_add_val }
+		if = { limit = { has_variable = teq_base_mult_neg_val } remove_variable = teq_base_mult_neg_val }
+		if = { limit = { has_variable = teq_eff_mult } remove_variable = teq_eff_mult }
+		if = { limit = { has_variable = teq_cal_title } remove_variable = teq_cal_title }
+		if = { limit = { has_variable = teq_last_grant } remove_variable = teq_last_grant }
 	}
 }
 
@@ -131,12 +131,14 @@ teq_clear_character_state = {
 			teq_clear_central_tax_collection = yes
 			teq_clear_vassal_grant_state = yes
 			teq_purge_character_legacy_state = yes
-			remove_variable = teq_last_payout_sum
+			if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 		}
 	}
 }
 
-# Title scope: one-time migration from v0.x / v1.0.1 saves to v2.0.0 (policy version 40).
+# Title scope: one-time migration & clean warmup calibration for v0.x / v1.0.1 / v2.0.0 / new realms (policy version 44 -> 45).
+# Clears stale legacy state and applies base 15% tax calibration first; the first full Pass 2 distribution runs next month (+1)
+# once CK3 refreshes every ruler's monthly_character_treasury_balance, avoiding any stale-cache migration frame.
 teq_purge_legacy_realm_state = {
 	hidden_effect = {
 		set_local_variable = { name = teq_had_v0 value = 0 }
@@ -149,9 +151,14 @@ teq_purge_legacy_realm_state = {
 		}
 		holder ?= {
 			teq_purge_character_legacy_state = yes
+			teq_clear_vassal_grant_state = yes
+			if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 			every_vassal_or_below = {
 				limit = { is_alive = yes }
 				teq_purge_character_legacy_state = yes
+				# Force fresh modifier scale snapshots and clear stale payout caches when migrating.
+				teq_clear_vassal_grant_state = yes
+				if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 			}
 			if = {
 				limit = {
@@ -162,80 +169,83 @@ teq_purge_legacy_realm_state = {
 				enact_treasury_budgets_no_costs_no_opinion_effects = yes
 			}
 		}
-		set_variable = { name = teq_policy_version value = 40 }
+		set_variable = { name = teq_policy_version value = 44 }
 	}
 }
 
-# --- Class A 1-Step Base Incentive Calibration (locks vassal base allowance to 15% default, never raises above vanilla) ---
+# --- Class A Universal 15% Base Incentive Calibration (always remove+add on change -> 0.000 calibration error!) ---
+# Pools ~85% of ALL Class A local taxes into the shared redistribution pool while keeping a 15% development incentive floor.
 
 teq_calibrate_base_mult = {
 	hidden_effect = {
-		set_local_variable = { name = teq_van_f value = teq_vanilla_liege_mult_factor }
+		set_local_variable = { name = teq_old_live value = teq_live_liege_mult_factor }
 		set_local_variable = { name = teq_tgt_b value = teq_base_incentive_rate }
-		set_local_variable = {
-			name = teq_need_neg
-			value = {
-				value = local_var:teq_van_f
-				subtract = local_var:teq_tgt_b
-				min = 0
-				max = 2
-			}
-		}
-		set_local_variable = {
-			name = teq_new_eff
-			value = {
-				value = local_var:teq_van_f
-				subtract = local_var:teq_need_neg
-				min = 0.01
-				max = 10
-			}
-		}
-		set_variable = { name = teq_eff_mult value = local_var:teq_new_eff }
-		set_variable = { name = teq_cal_title value = primary_title }
-
-		set_local_variable = { name = teq_old_neg value = teq_base_mult_neg_scale }
-		set_local_variable = {
-			name = teq_neg_diff
-			value = {
-				value = local_var:teq_need_neg
-				subtract = local_var:teq_old_neg
-				abs = yes
-			}
-		}
+		set_local_variable = { name = teq_hi_b value = { value = local_var:teq_tgt_b add = 0.015 } }
+		set_local_variable = { name = teq_lo_b value = { value = local_var:teq_tgt_b subtract = 0.015 } }
 
 		if = {
-			limit = { local_var:teq_need_neg > 0.005 }
-			if = {
-				limit = {
-					OR = {
-						NOT = { has_character_modifier = teq_base_mult_neg }
-						local_var:teq_neg_diff > 0.01
-					}
-				}
-				set_variable = { name = teq_base_mult_neg_val value = local_var:teq_need_neg }
-				if = {
-					limit = { NOT = { has_character_modifier = teq_base_mult_neg } }
-					add_character_modifier = teq_base_mult_neg
-				}
-				else = {
-					teq_flush_modifiers = yes
-				}
-			}
-		}
-		else_if = {
 			limit = {
 				OR = {
-					has_character_modifier = teq_base_mult_neg
-					has_variable = teq_base_mult_neg_val
+					NOT = { has_variable = teq_cal_title }
+					NOT = { primary_title = var:teq_cal_title }
+					NOT = { has_variable = teq_eff_mult }
+					local_var:teq_old_live > local_var:teq_hi_b
+					AND = {
+						has_character_modifier = teq_base_mult_neg
+						local_var:teq_old_live < local_var:teq_lo_b
+					}
 				}
 			}
-			if = { limit = { has_character_modifier = teq_base_mult_neg } remove_character_modifier = teq_base_mult_neg }
-			remove_variable = teq_base_mult_neg_val
+			# Remove old modifier first so we read the exact vanilla mult with zero drift/spiral!
+			if = {
+				limit = { has_character_modifier = teq_base_mult_neg }
+				remove_character_modifier = teq_base_mult_neg
+				teq_flush_modifiers = yes
+			}
+			set_local_variable = { name = teq_van_f value = teq_live_liege_mult_factor }
+			set_local_variable = {
+				name = teq_need_neg
+				value = {
+					value = local_var:teq_van_f
+					subtract = local_var:teq_tgt_b
+					multiply = 100
+					round = yes
+					divide = 100
+					min = 0
+					max = 2
+				}
+			}
+			if = {
+				limit = { local_var:teq_need_neg > 0.005 }
+				set_variable = { name = teq_base_mult_neg_val value = local_var:teq_need_neg }
+				add_character_modifier = teq_base_mult_neg
+				teq_flush_modifiers = yes
+			}
+			else = {
+				if = { limit = { has_variable = teq_base_mult_neg_val } remove_variable = teq_base_mult_neg_val }
+			}
+			set_variable = {
+				name = teq_eff_mult
+				value = { value = teq_live_liege_mult_factor min = 0.01 max = 10 }
+			}
+			set_variable = { name = teq_cal_title value = primary_title }
+			# Mark fresh mult drop so mid-tier liege does not over-commit stale pre-cut native balance on this frame.
+			if = {
+				limit = { teq_live_liege_mult_factor < local_var:teq_old_live }
+				set_variable = { name = teq_tmp_mult_dropped value = 1 }
+			}
+		}
+		else = {
+			set_variable = {
+				name = teq_eff_mult
+				value = { value = local_var:teq_old_live min = 0.01 max = 10 }
+			}
 		}
 	}
 }
 
-# Dirty-threshold writeback of Class A monthly need grant (zero refresh on unchanged/rich vassals).
+# Dirty-threshold writeback of Class A monthly need grant.
+# CRITICAL: CK3 snapshots modifier scale at add_character_modifier time, so we ALWAYS remove+add when value changes!
 teq_apply_grant_diff = {
 	hidden_effect = {
 		set_local_variable = { name = teq_g_new value = 0 }
@@ -271,8 +281,8 @@ teq_apply_grant_diff = {
 					}
 				}
 				if = { limit = { has_character_modifier = teq_need_grant } remove_character_modifier = teq_need_grant }
-				remove_variable = teq_grant_add_val
-				remove_variable = teq_last_grant
+				if = { limit = { has_variable = teq_grant_add_val } remove_variable = teq_grant_add_val }
+				if = { limit = { has_variable = teq_last_grant } remove_variable = teq_last_grant }
 			}
 		}
 		else = {
@@ -308,54 +318,67 @@ teq_apply_grant_diff = {
 						}
 					}
 				}
+				if = {
+					limit = { has_character_modifier = teq_need_grant }
+					remove_character_modifier = teq_need_grant
+				}
 				set_variable = { name = teq_grant_add_val value = local_var:teq_add_needed }
 				set_variable = { name = teq_last_grant value = local_var:teq_g_new }
-				if = {
-					limit = { NOT = { has_character_modifier = teq_need_grant } }
-					add_character_modifier = teq_need_grant
-				}
-				else = {
-					teq_flush_modifiers = yes
-				}
+				add_character_modifier = teq_need_grant
 			}
 		}
 	}
 }
 
-# --- Class A Hierarchical 2-Round Water-Filling Distributor (runs in liege scope; expects local_var:teq_pool) ---
+# --- Class A Two-Stage Hierarchical Distributor (runs in liege scope; expects local_var:teq_pool and local_var:teq_rescue_pool) ---
+# Stage 1: Operating deficit rescue (plugs active monthly deficits first so military dukes/frontier viceroys never bleed out).
+# Stage 2: Pure need-weighted surplus redistribution (2-round water-filling by W_i = S_i * u_i^alpha, capped at Cap_i).
 
 teq_distribute_from_liege_a = {
 	hidden_effect = {
+		set_local_variable = { name = teq_def_sum value = 0 }
 		set_local_variable = { name = teq_w_sum value = 0 }
 		every_vassal = {
-			limit = {
-				has_variable = teq_tmp_eligible
-				has_variable = teq_tmp_total_w
-				var:teq_tmp_total_w > 0
+			limit = { has_variable = teq_tmp_eligible }
+			set_variable = { name = teq_tmp_new_grant value = 0 }
+			if = {
+				limit = { has_variable = teq_tmp_total_def var:teq_tmp_total_def > 0 }
+				change_local_variable = { name = teq_def_sum add = var:teq_tmp_total_def }
 			}
-			change_local_variable = { name = teq_w_sum add = var:teq_tmp_total_w }
+			if = {
+				limit = { has_variable = teq_tmp_total_w var:teq_tmp_total_w > 0 }
+				change_local_variable = { name = teq_w_sum add = var:teq_tmp_total_w }
+			}
 		}
 
 		set_local_variable = { name = teq_paid_total value = 0 }
+
+		# Stage 1: Cover operating deficits first using up to teq_rescue_pool.
 		if = {
 			limit = {
-				local_var:teq_pool >= 0.1
-				local_var:teq_w_sum > 0
+				local_var:teq_rescue_pool >= 0.1
+				local_var:teq_def_sum > 0
 			}
-			# Round 1: Proportional distribution capped by each direct vassal's subtree Cap.
-			set_local_variable = { name = teq_w_rem value = 0 }
+			set_local_variable = {
+				name = teq_def_ratio
+				value = {
+					value = local_var:teq_rescue_pool
+					divide = local_var:teq_def_sum
+					min = 0
+					max = 1
+				}
+			}
 			every_vassal = {
 				limit = {
 					has_variable = teq_tmp_eligible
-					has_variable = teq_tmp_total_w
-					var:teq_tmp_total_w > 0
+					has_variable = teq_tmp_total_def
+					var:teq_tmp_total_def > 0
 				}
 				set_local_variable = {
-					name = teq_r1
+					name = teq_s1
 					value = {
-						value = local_var:teq_pool
-						multiply = var:teq_tmp_total_w
-						divide = local_var:teq_w_sum
+						value = var:teq_tmp_total_def
+						multiply = local_var:teq_def_ratio
 						max = var:teq_tmp_total_cap
 						multiply = 100
 						floor = yes
@@ -363,27 +386,80 @@ teq_distribute_from_liege_a = {
 						min = 0
 					}
 				}
-				set_variable = { name = teq_tmp_new_grant value = local_var:teq_r1 }
-				change_local_variable = { name = teq_paid_total add = local_var:teq_r1 }
+				set_variable = { name = teq_tmp_new_grant value = local_var:teq_s1 }
+				change_local_variable = { name = teq_paid_total add = local_var:teq_s1 }
+			}
+		}
+
+		# Stage 2: Distribute remaining standard pool (teq_pool - Stage 1 paid) purely by need weight W_i.
+		set_local_variable = {
+			name = teq_s2_pool
+			value = { value = local_var:teq_pool subtract = local_var:teq_paid_total min = 0 }
+		}
+		if = {
+			limit = {
+				local_var:teq_s2_pool >= 0.1
+				local_var:teq_w_sum > 0.0001
+			}
+			# Compute unit rate FIRST (pool / w_sum) before multiplying by W_i -> 100% immune to 32-bit CFixedPoint overflow!
+			set_local_variable = {
+				name = teq_r1_rate
+				value = { value = local_var:teq_s2_pool divide = local_var:teq_w_sum min = 0 }
+			}
+			# Round 1: Proportional distribution capped by remaining headroom (total_cap - Stage 1 grant).
+			set_local_variable = { name = teq_w_rem value = 0 }
+			set_local_variable = { name = teq_s2_paid value = 0 }
+			every_vassal = {
+				limit = {
+					has_variable = teq_tmp_eligible
+					has_variable = teq_tmp_total_w
+					var:teq_tmp_total_w > 0
+				}
 				set_local_variable = {
-					name = teq_headroom
-					value = { value = var:teq_tmp_total_cap subtract = local_var:teq_r1 min = 0 }
+					name = teq_h1
+					value = { value = var:teq_tmp_total_cap subtract = var:teq_tmp_new_grant min = 0 }
 				}
 				if = {
-					limit = { local_var:teq_headroom >= 0.1 }
-					change_local_variable = { name = teq_w_rem add = var:teq_tmp_total_w }
+					limit = { local_var:teq_h1 >= 0.05 }
+					set_local_variable = {
+						name = teq_r1
+						value = {
+							value = var:teq_tmp_total_w
+							multiply = local_var:teq_r1_rate
+							max = local_var:teq_h1
+							multiply = 100
+							floor = yes
+							divide = 100
+							min = 0
+						}
+					}
+					change_variable = { name = teq_tmp_new_grant add = local_var:teq_r1 }
+					change_local_variable = { name = teq_paid_total add = local_var:teq_r1 }
+					change_local_variable = { name = teq_s2_paid add = local_var:teq_r1 }
+					set_local_variable = {
+						name = teq_headroom
+						value = { value = var:teq_tmp_total_cap subtract = var:teq_tmp_new_grant min = 0 }
+					}
+					if = {
+						limit = { local_var:teq_headroom >= 0.1 }
+						change_local_variable = { name = teq_w_rem add = var:teq_tmp_total_w }
+					}
 				}
 			}
 
 			# Round 2: Reallocate pool leftover from capped vassals to remaining uncapped needy vassals.
 			set_local_variable = {
 				name = teq_pool_rem
-				value = { value = local_var:teq_pool subtract = local_var:teq_paid_total min = 0 }
+				value = { value = local_var:teq_s2_pool subtract = local_var:teq_s2_paid min = 0 }
 			}
 			if = {
 				limit = {
 					local_var:teq_pool_rem >= 0.1
-					local_var:teq_w_rem > 0
+					local_var:teq_w_rem > 0.0001
+				}
+				set_local_variable = {
+					name = teq_r2_rate
+					value = { value = local_var:teq_pool_rem divide = local_var:teq_w_rem min = 0 }
 				}
 				every_vassal = {
 					limit = {
@@ -400,9 +476,8 @@ teq_distribute_from_liege_a = {
 						set_local_variable = {
 							name = teq_r2
 							value = {
-								value = local_var:teq_pool_rem
-								multiply = var:teq_tmp_total_w
-								divide = local_var:teq_w_rem
+								value = var:teq_tmp_total_w
+								multiply = local_var:teq_r2_rate
 								max = local_var:teq_headroom
 								multiply = 100
 								floor = yes
@@ -427,8 +502,10 @@ teq_forward_from_mid_liege_a = {
 		if = {
 			limit = {
 				has_variable = teq_tmp_eligible
-				has_variable = teq_tmp_sub_w
-				var:teq_tmp_sub_w > 0
+				OR = {
+					AND = { has_variable = teq_tmp_sub_w var:teq_tmp_sub_w > 0 }
+					AND = { has_variable = teq_tmp_sub_def var:teq_tmp_sub_def > 0 }
+				}
 			}
 			set_local_variable = { name = teq_mid_nat value = teq_native_balance }
 			set_local_variable = { name = teq_mid_in value = 0 }
@@ -441,34 +518,51 @@ teq_forward_from_mid_liege_a = {
 				value = { value = local_var:teq_mid_nat add = local_var:teq_mid_in min = 0 }
 			}
 
-			# Earmarked pass-through share of incoming grant from above.
+			# Earmarked pass-through share of incoming grant from above (respecting own deficit first, then own need weight).
 			set_local_variable = { name = teq_own_keep value = 0 }
 			if = {
+				limit = { var:teq_tmp_own_def > 0 }
+				set_local_variable = {
+					name = teq_own_keep
+					value = { value = var:teq_tmp_own_def max = local_var:teq_mid_in min = 0 }
+				}
+			}
+			set_local_variable = {
+				name = teq_mid_in_after_def
+				value = { value = local_var:teq_mid_in subtract = local_var:teq_own_keep min = 0 }
+			}
+			if = {
 				limit = {
+					local_var:teq_mid_in_after_def > 0
 					var:teq_tmp_own_w > 0
 					var:teq_tmp_total_w > 0
 				}
 				set_local_variable = {
-					name = teq_own_keep
+					name = teq_own_dev_keep
 					value = {
-						value = local_var:teq_mid_in
+						value = local_var:teq_mid_in_after_def
 						multiply = var:teq_tmp_own_w
 						divide = var:teq_tmp_total_w
-						max = var:teq_tmp_own_cap
+						max = { value = var:teq_tmp_own_cap subtract = local_var:teq_own_keep min = 0 }
 						min = 0
 					}
 				}
+				change_local_variable = { name = teq_own_keep add = local_var:teq_own_dev_keep }
 			}
 			set_local_variable = {
 				name = teq_pass_through
 				value = { value = local_var:teq_mid_in subtract = local_var:teq_own_keep min = 0 }
 			}
 
-			# Middle-tier liege also shares own positive native surplus (85% if rich, 50% if still building reserve).
-			set_local_variable = { name = teq_mid_own_share value = 0.50 }
+			# Middle-tier liege also shares own positive native surplus (50% if rich, 25% if developing; 0% on a frame where mult just dropped).
+			set_local_variable = { name = teq_mid_own_share value = 0.25 }
 			if = {
+				limit = { has_variable = teq_tmp_mult_dropped }
+				set_local_variable = { name = teq_mid_own_share value = 0 }
+			}
+			else_if = {
 				limit = { var:teq_tmp_own_w <= 0 }
-				set_local_variable = { name = teq_mid_own_share value = 0.85 }
+				set_local_variable = { name = teq_mid_own_share value = 0.50 }
 			}
 			set_local_variable = {
 				name = teq_mid_own_contrib
@@ -479,16 +573,23 @@ teq_forward_from_mid_liege_a = {
 				}
 			}
 
-			# Strictly bounded by teq_mid_avail so no middle-tier liege is ever pushed into deficit!
+			# Strictly bounded by safe available balance (if mult just dropped, forward ONLY pass_through from above!).
 			set_local_variable = {
 				name = teq_pool
 				value = {
 					value = local_var:teq_pass_through
 					add = local_var:teq_mid_own_contrib
-					max = local_var:teq_mid_avail
 					min = 0
 				}
 			}
+			if = {
+				limit = { NOT = { has_variable = teq_tmp_mult_dropped } }
+				set_local_variable = {
+					name = teq_pool
+					value = { value = local_var:teq_pool max = local_var:teq_mid_avail min = 0 }
+				}
+			}
+			set_local_variable = { name = teq_rescue_pool value = local_var:teq_pool }
 			teq_distribute_from_liege_a = yes
 		}
 		else = {
@@ -497,11 +598,15 @@ teq_forward_from_mid_liege_a = {
 	}
 }
 
-# Roll up child subtree weight & cap into direct liege (Pass 1 helper, runs in vassal scope).
+# Roll up child subtree deficit, weight & cap into direct liege (Pass 1 helper, runs in vassal scope).
 teq_rollup_to_liege_a = {
 	hidden_effect = {
 		if = {
 			limit = { has_variable = teq_tmp_eligible }
+			set_variable = {
+				name = teq_tmp_total_def
+				value = { value = var:teq_tmp_own_def add = var:teq_tmp_sub_def }
+			}
 			set_variable = {
 				name = teq_tmp_total_w
 				value = { value = var:teq_tmp_own_w add = var:teq_tmp_sub_w }
@@ -515,9 +620,11 @@ teq_rollup_to_liege_a = {
 					exists = liege
 					liege = { has_variable = teq_tmp_eligible }
 				}
+				set_local_variable = { name = teq_child_def value = var:teq_tmp_total_def }
 				set_local_variable = { name = teq_child_w value = var:teq_tmp_total_w }
 				set_local_variable = { name = teq_child_cap value = var:teq_tmp_total_cap }
 				liege = {
+					change_variable = { name = teq_tmp_sub_def add = local_var:teq_child_def }
 					change_variable = { name = teq_tmp_sub_w add = local_var:teq_child_w }
 					change_variable = { name = teq_tmp_sub_cap add = local_var:teq_child_cap }
 				}
@@ -528,15 +635,19 @@ teq_rollup_to_liege_a = {
 
 # Cleanup all scratch variables on a character after Pass 3.
 teq_clear_scratch_vars = {
-	remove_variable = teq_tmp_eligible
-	remove_variable = teq_tmp_own_w
-	remove_variable = teq_tmp_own_cap
-	remove_variable = teq_tmp_sub_w
-	remove_variable = teq_tmp_sub_cap
-	remove_variable = teq_tmp_total_w
-	remove_variable = teq_tmp_total_cap
-	remove_variable = teq_tmp_new_grant
-	remove_variable = teq_tmp_new_payout_sum
+	if = { limit = { has_variable = teq_tmp_eligible } remove_variable = teq_tmp_eligible }
+	if = { limit = { has_variable = teq_tmp_mult_dropped } remove_variable = teq_tmp_mult_dropped }
+	if = { limit = { has_variable = teq_tmp_own_def } remove_variable = teq_tmp_own_def }
+	if = { limit = { has_variable = teq_tmp_sub_def } remove_variable = teq_tmp_sub_def }
+	if = { limit = { has_variable = teq_tmp_total_def } remove_variable = teq_tmp_total_def }
+	if = { limit = { has_variable = teq_tmp_own_w } remove_variable = teq_tmp_own_w }
+	if = { limit = { has_variable = teq_tmp_own_cap } remove_variable = teq_tmp_own_cap }
+	if = { limit = { has_variable = teq_tmp_sub_w } remove_variable = teq_tmp_sub_w }
+	if = { limit = { has_variable = teq_tmp_sub_cap } remove_variable = teq_tmp_sub_cap }
+	if = { limit = { has_variable = teq_tmp_total_w } remove_variable = teq_tmp_total_w }
+	if = { limit = { has_variable = teq_tmp_total_cap } remove_variable = teq_tmp_total_cap }
+	if = { limit = { has_variable = teq_tmp_new_grant } remove_variable = teq_tmp_new_grant }
+	if = { limit = { has_variable = teq_tmp_new_payout_sum } remove_variable = teq_tmp_new_payout_sum }
 }
 
 # --- Class A Realm Processor (Native Monthly Treasury Income Channel) ---
@@ -547,14 +658,34 @@ teq_process_realm_a = {
 			teq_clear_vassal_grant_state = yes
 			teq_apply_central_tax_collection = yes
 
-			# Pass 1a: Setup & own composite shortfall math for every landed county+ treasury vassal.
+			# Pass 1a: Setup & own composite shortfall + deficit math for every landed county+ treasury vassal.
+			# Caches eligible county+ vassals into temporary lists (teq_el + tier buckets) so Passes 1b/2/3 never re-scan barons.
 			every_vassal_or_below = {
 				limit = { teq_character_relevant = yes }
 				if = {
 					limit = { teq_landed_vassal_chain_ok = yes }
 					teq_apply_central_tax_collection = yes
 					teq_calibrate_base_mult = yes
+					add_to_temporary_list = teq_el
+					if = {
+						limit = { highest_held_title_tier = tier_county }
+						add_to_temporary_list = teq_el_county
+					}
+					else_if = {
+						limit = { highest_held_title_tier = tier_duchy }
+						add_to_temporary_list = teq_el_duchy
+					}
+					else_if = {
+						limit = { highest_held_title_tier = tier_kingdom }
+						add_to_temporary_list = teq_el_kingdom
+					}
+					else_if = {
+						limit = { highest_held_title_tier = tier_empire }
+						add_to_temporary_list = teq_el_empire
+					}
 					set_variable = { name = teq_tmp_eligible value = 1 }
+					set_variable = { name = teq_tmp_own_def value = teq_own_deficit }
+					set_variable = { name = teq_tmp_sub_def value = 0 }
 					set_variable = { name = teq_tmp_own_w value = teq_need_weight }
 					set_variable = { name = teq_tmp_own_cap value = teq_monthly_cap }
 					set_variable = { name = teq_tmp_sub_w value = 0 }
@@ -567,59 +698,60 @@ teq_process_realm_a = {
 				}
 			}
 
-			# Pass 1b: Fixed-tier bottom-up rollup (County -> Duchy -> Kingdom -> Empire). Strictly O(N), zero recursion!
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_county }
+			# Pass 1b: Fixed-tier bottom-up rollup (County -> Duchy -> Kingdom -> Empire). Strictly O(N), zero recursion, zero baron scans!
+			every_in_list = {
+				list = teq_el_county
 				teq_rollup_to_liege_a = yes
 			}
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_duchy }
+			every_in_list = {
+				list = teq_el_duchy
 				teq_rollup_to_liege_a = yes
 			}
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_kingdom }
+			every_in_list = {
+				list = teq_el_kingdom
 				teq_rollup_to_liege_a = yes
 			}
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_empire }
+			every_in_list = {
+				list = teq_el_empire
 				teq_rollup_to_liege_a = yes
 			}
 
 			# Pass 2: Fixed-tier top-down distribution (Top Liege -> Empire -> Kingdom -> Duchy).
 			set_local_variable = { name = teq_pool value = teq_top_liege_monthly_pool }
+			set_local_variable = { name = teq_rescue_pool value = teq_top_liege_rescue_pool }
 			teq_distribute_from_liege_a = yes
 			if = {
 				limit = { has_variable = teq_tmp_new_payout_sum var:teq_tmp_new_payout_sum > 0 }
 				set_variable = { name = teq_last_payout_sum value = var:teq_tmp_new_payout_sum }
 			}
 			else = {
-				remove_variable = teq_last_payout_sum
+				if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 			}
-			remove_variable = teq_tmp_new_payout_sum
+			if = { limit = { has_variable = teq_tmp_new_payout_sum } remove_variable = teq_tmp_new_payout_sum }
 
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_empire }
+			every_in_list = {
+				list = teq_el_empire
 				teq_forward_from_mid_liege_a = yes
 			}
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_kingdom }
+			every_in_list = {
+				list = teq_el_kingdom
 				teq_forward_from_mid_liege_a = yes
 			}
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_duchy }
+			every_in_list = {
+				list = teq_el_duchy
 				teq_forward_from_mid_liege_a = yes
 			}
 
 			# Pass 3: Dirty-threshold modifier writeback & immediate scratch variable cleanup.
-			every_vassal_or_below = {
-				limit = { has_variable = teq_tmp_eligible }
+			every_in_list = {
+				list = teq_el
 				teq_apply_grant_diff = yes
 				if = {
 					limit = { has_variable = teq_tmp_new_payout_sum var:teq_tmp_new_payout_sum > 0 }
 					set_variable = { name = teq_last_payout_sum value = var:teq_tmp_new_payout_sum }
 				}
 				else = {
-					remove_variable = teq_last_payout_sum
+					if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 				}
 				teq_clear_scratch_vars = yes
 			}
@@ -661,7 +793,7 @@ teq_process_realm_b = {
 			# Class B never alters vassal tax rates (protects Republic landless patricians & Ecclesiastical non-vassal taxes).
 			teq_clear_central_tax_collection = yes
 			teq_clear_vassal_grant_state = yes
-			remove_variable = teq_last_payout_sum
+			if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 
 			# Quarterly distributable pool = min(3 * max(0, monthly_balance) * (1 - retain), max(0, treasury - safe_floor)).
 			set_local_variable = {
@@ -687,10 +819,11 @@ teq_process_realm_b = {
 					limit = { teq_landed_vassal_chain_ok = yes }
 					teq_clear_central_tax_collection = yes
 					teq_clear_vassal_grant_state = yes
-					remove_variable = teq_last_payout_sum
+					if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 					set_local_variable = { name = teq_bw value = teq_need_weight }
 					if = {
 						limit = { local_var:teq_bw > 0 }
+						add_to_temporary_list = teq_el_b
 						set_variable = { name = teq_tmp_own_w value = local_var:teq_bw }
 						set_variable = { name = teq_tmp_own_cap value = { value = teq_monthly_cap multiply = 3 } }
 						set_variable = { name = teq_tmp_new_grant value = 0 }
@@ -705,21 +838,24 @@ teq_process_realm_b = {
 			if = {
 				limit = {
 					local_var:teq_b_pool >= 0.5
-					local_var:teq_b_w_sum > 0
+					local_var:teq_b_w_sum > 0.0001
 				}
 				set_local_variable = { name = teq_b_pool_left value = local_var:teq_b_pool }
 				set_local_variable = { name = teq_b_w_rem value = 0 }
 				set_local_variable = { name = teq_b_r1_sum value = 0 }
+				set_local_variable = {
+					name = teq_b_r1_rate
+					value = { value = local_var:teq_b_pool divide = local_var:teq_b_w_sum min = 0 }
+				}
 
-				# Round 1 allocation (capped at 3 * monthly_cap per vassal).
-				every_vassal_or_below = {
-					limit = { has_variable = teq_tmp_own_w }
+				# Round 1 allocation (capped at 3 * monthly_cap per vassal; rate-first prevents CFixedPoint overflow).
+				every_in_list = {
+					list = teq_el_b
 					set_local_variable = {
 						name = teq_b_r1
 						value = {
-							value = local_var:teq_b_pool
-							multiply = var:teq_tmp_own_w
-							divide = local_var:teq_b_w_sum
+							value = var:teq_tmp_own_w
+							multiply = local_var:teq_b_r1_rate
 							max = var:teq_tmp_own_cap
 							multiply = 100
 							floor = yes
@@ -747,10 +883,14 @@ teq_process_realm_b = {
 				if = {
 					limit = {
 						local_var:teq_b_rem_pool >= 0.5
-						local_var:teq_b_w_rem > 0
+						local_var:teq_b_w_rem > 0.0001
 					}
-					every_vassal_or_below = {
-						limit = { has_variable = teq_tmp_own_w }
+					set_local_variable = {
+						name = teq_b_r2_rate
+						value = { value = local_var:teq_b_rem_pool divide = local_var:teq_b_w_rem min = 0 }
+					}
+					every_in_list = {
+						list = teq_el_b
 						set_local_variable = {
 							name = teq_b_headroom
 							value = { value = var:teq_tmp_own_cap subtract = var:teq_tmp_new_grant min = 0 }
@@ -760,9 +900,8 @@ teq_process_realm_b = {
 							set_local_variable = {
 								name = teq_b_r2
 								value = {
-									value = local_var:teq_b_rem_pool
-									multiply = var:teq_tmp_own_w
-									divide = local_var:teq_b_w_rem
+									value = var:teq_tmp_own_w
+									multiply = local_var:teq_b_r2_rate
 									max = local_var:teq_b_headroom
 									multiply = 100
 									floor = yes
@@ -776,24 +915,24 @@ teq_process_realm_b = {
 				}
 
 				# Execute atomic pay_treasury transfers & clean scratch vars.
-				every_vassal_or_below = {
-					limit = { has_variable = teq_tmp_own_w }
+				every_in_list = {
+					list = teq_el_b
 					set_local_variable = {
 						name = teq_b_grant
 						value = { value = var:teq_tmp_new_grant max = local_var:teq_b_pool_left min = 0 }
 					}
 					teq_pay_quarterly_grant_b = yes
-					remove_variable = teq_tmp_own_w
-					remove_variable = teq_tmp_own_cap
-					remove_variable = teq_tmp_new_grant
+					if = { limit = { has_variable = teq_tmp_own_w } remove_variable = teq_tmp_own_w }
+					if = { limit = { has_variable = teq_tmp_own_cap } remove_variable = teq_tmp_own_cap }
+					if = { limit = { has_variable = teq_tmp_new_grant } remove_variable = teq_tmp_new_grant }
 				}
 			}
 			else = {
-				every_vassal_or_below = {
-					limit = { has_variable = teq_tmp_own_w }
-					remove_variable = teq_tmp_own_w
-					remove_variable = teq_tmp_own_cap
-					remove_variable = teq_tmp_new_grant
+				every_in_list = {
+					list = teq_el_b
+					if = { limit = { has_variable = teq_tmp_own_w } remove_variable = teq_tmp_own_w }
+					if = { limit = { has_variable = teq_tmp_own_cap } remove_variable = teq_tmp_own_cap }
+					if = { limit = { has_variable = teq_tmp_new_grant } remove_variable = teq_tmp_new_grant }
 				}
 			}
 		}
@@ -802,37 +941,16 @@ teq_process_realm_b = {
 
 # --- Title-Scope Realm Orchestrator & Staggered Quarterly Scheduler ---
 
-# Assigns next quarterly due month using global 3-bucket round-robin on first run, then strictly +3 months forever.
+# Marks steady-state policy version and sets a 2-month cooldown so native 90-day quarterly_playable_pulse never skips a quarter or double-fires after warmup.
 teq_schedule_next_quarter = {
 	hidden_effect = {
-		if = {
-			limit = { NOT = { has_variable = teq_next_quarter_month } }
-			if = {
-				limit = { NOT = { has_global_variable = teq_bucket_rr } }
-				set_global_variable = { name = teq_bucket_rr value = 0 }
-			}
-			if = {
-				limit = { global_var:teq_bucket_rr = 0 }
-				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 2 } }
-				set_global_variable = { name = teq_bucket_rr value = 1 }
-			}
-			else_if = {
-				limit = { global_var:teq_bucket_rr = 1 }
-				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 3 } }
-				set_global_variable = { name = teq_bucket_rr value = 2 }
-			}
-			else = {
-				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 4 } }
-				set_global_variable = { name = teq_bucket_rr value = 0 }
-			}
-		}
-		else = {
-			set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 3 } }
-		}
+		set_variable = { name = teq_policy_version value = 45 }
+		set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 2 } }
 	}
 }
 
 # Day-1 startup static calibration (sets Class A central tax + 15% base mult immediately on bookmarks starting before day 5).
+# Schedules first full Pass 2 redistribution for +1 month so CK3 refreshes all monthly_character_treasury_balance caches cleanly.
 teq_setup_realm_day1 = {
 	hidden_effect = {
 		if = {
@@ -845,10 +963,14 @@ teq_setup_realm_day1 = {
 				limit = {
 					OR = {
 						NOT = { has_variable = teq_policy_version }
-						var:teq_policy_version < 40
+						var:teq_policy_version < 44
 					}
 				}
 				teq_purge_legacy_realm_state = yes
+				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 1 } }
+				holder = {
+					trigger_event = { on_action = teq_warmup_followup days = 32 }
+				}
 			}
 			holder = {
 				if = {
@@ -887,21 +1009,43 @@ teq_process_realm = {
 				limit = {
 					OR = {
 						NOT = { has_variable = teq_policy_version }
-						var:teq_policy_version < 40
+						var:teq_policy_version < 44
 					}
 				}
 				teq_purge_legacy_realm_state = yes
-			}
-
-			if = {
-				limit = { scope:teq_top_liege = { teq_uses_vassal_allowance_channel = yes } }
-				teq_process_realm_a = yes
+				if = {
+					limit = { scope:teq_top_liege = { teq_uses_vassal_allowance_channel = yes } }
+					scope:teq_top_liege = {
+						teq_clear_vassal_grant_state = yes
+						teq_apply_central_tax_collection = yes
+						every_vassal_or_below = {
+							limit = { teq_character_relevant = yes }
+							if = {
+								limit = { teq_landed_vassal_chain_ok = yes }
+								teq_apply_central_tax_collection = yes
+								teq_calibrate_base_mult = yes
+							}
+							else = { teq_clear_character_state = yes }
+						}
+					}
+				}
+				# Wait 1 clean monthly economic tick for fresh caches before running the first full Pass 2 redistribution.
+				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 1 } }
+				scope:teq_top_liege = {
+					trigger_event = { on_action = teq_warmup_followup days = 32 }
+				}
 			}
 			else = {
-				teq_process_realm_b = yes
-			}
+				if = {
+					limit = { scope:teq_top_liege = { teq_uses_vassal_allowance_channel = yes } }
+					teq_process_realm_a = yes
+				}
+				else = {
+					teq_process_realm_b = yes
+				}
 
-			teq_schedule_next_quarter = yes
+				teq_schedule_next_quarter = yes
+			}
 		}
 	}
 }
@@ -915,8 +1059,8 @@ teq_disable_realm = {
 			teq_clear_character_state = yes
 		}
 		primary_title ?= {
-			remove_variable = teq_policy_version
-			remove_variable = teq_next_quarter_month
+			if = { limit = { has_variable = teq_policy_version } remove_variable = teq_policy_version }
+			if = { limit = { has_variable = teq_next_quarter_month } remove_variable = teq_next_quarter_month }
 		}
 	}
 }
@@ -962,7 +1106,7 @@ teq_reconcile_character = {
 			else = {
 				teq_clear_central_tax_collection = yes
 				teq_clear_vassal_grant_state = yes
-				remove_variable = teq_last_payout_sum
+				if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 			}
 		}
 		else_if = {
@@ -974,7 +1118,7 @@ teq_reconcile_character = {
 			}
 			else = {
 				teq_clear_central_tax_collection = yes
-				remove_variable = teq_last_payout_sum
+				if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum }
 			}
 		}
 		else = {
@@ -993,53 +1137,32 @@ teq_reconcile_subtree = {
 	}
 }
 
-# --- Global Entrypoints ---
+# --- Entrypoints (One-Time Startup + Per-Ruler Native Quarterly Pulse) ---
 
 teq_world_startup = {
 	hidden_effect = {
-		if = {
-			limit = { teq_world_month_due = yes }
-			teq_world_step = yes
-		}
-		else = {
-			every_independent_ruler = {
-				limit = { is_alive = yes is_landed = yes has_treasury = yes teq_realm_eligible = yes }
-				primary_title = { teq_setup_realm_day1 = yes }
-			}
+		every_independent_ruler = {
+			limit = { is_alive = yes is_landed = yes has_treasury = yes teq_realm_eligible = yes }
+			primary_title = { teq_setup_realm_day1 = yes }
 		}
 	}
 }
 
-teq_world_step = {
+teq_ruler_quarterly_step = {
 	hidden_effect = {
 		if = {
-			limit = { teq_world_month_due = yes }
-			set_global_variable = { name = teq_world_month value = teq_month_key }
-			every_independent_ruler = {
-				limit = {
-					is_alive = yes
-					is_landed = yes
-					OR = {
-						has_treasury = yes
-						teq_has_any_active_modifier = yes
-						teq_has_any_active_var = yes
-					}
-				}
-				if = {
-					limit = { teq_realm_eligible = yes }
-					primary_title = { teq_process_realm = yes }
-				}
-				else_if = {
-					limit = {
-						OR = {
-							teq_has_any_active_modifier = yes
-							teq_has_any_active_var = yes
-							primary_title ?= { has_variable = teq_policy_version }
-						}
-					}
-					teq_disable_realm = yes
+			limit = { teq_realm_eligible = yes }
+			primary_title = { teq_process_realm = yes }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					teq_has_any_active_modifier = yes
+					teq_has_any_active_var = yes
+					primary_title ?= { has_variable = teq_policy_version }
 				}
 			}
+			teq_disable_realm = yes
 		}
 	}
 }
@@ -1112,5 +1235,69 @@ teq_debug_audit = {
 			teq_debug_audit_one_realm = yes
 		}
 		debug_log = "TEQ_V2_AUDIT: ========== END WORLD TREASURY AUDIT =========="
+	}
+}
+
+# Detailed per-vassal economic snapshot for numerical balance diagnosis (run: effect teq_debug_dump = yes).
+# Zero gameplay impact; dumps current realm (or China & Byzantium if player is non-treasury) to debug.log.
+teq_debug_dump_realm = {
+	hidden_effect = {
+		save_scope_as = d_top
+		save_scope_value_as = { name = top_treasury value = treasury }
+		save_scope_value_as = { name = top_inc value = monthly_character_treasury_income }
+		save_scope_value_as = { name = top_bal value = monthly_character_treasury_balance }
+		save_scope_value_as = { name = top_native_bal value = teq_native_balance }
+		save_scope_value_as = { name = top_pool value = teq_top_liege_monthly_pool }
+		save_scope_value_as = { name = top_payout value = teq_last_payout_sum_val }
+		debug_log = "TEQ_DUMP_TOP:"
+		debug_log_scopes = yes
+
+		every_vassal_or_below = {
+			limit = { teq_landed_vassal_chain_ok = yes }
+			save_scope_as = d_v
+			liege = { save_scope_as = d_l }
+			save_scope_value_as = { name = v_tier value = highest_held_title_tier }
+			save_scope_value_as = { name = v_counties value = teq_held_counties_value }
+			save_scope_value_as = { name = v_treasury value = treasury }
+			save_scope_value_as = { name = v_inc value = monthly_character_treasury_income }
+			save_scope_value_as = { name = v_bal value = monthly_character_treasury_balance }
+			save_scope_value_as = { name = v_own_exp value = teq_own_expense }
+			save_scope_value_as = { name = v_target_r value = teq_target_reserve }
+			save_scope_value_as = { name = v_shortfall value = teq_shortfall_value }
+			save_scope_value_as = { name = v_urgency value = teq_urgency_ratio }
+			save_scope_value_as = { name = v_weight value = teq_need_weight }
+			save_scope_value_as = { name = v_cap value = teq_monthly_cap }
+			save_scope_value_as = { name = v_grant_in value = teq_last_grant_val }
+			save_scope_value_as = { name = v_payout_out value = teq_last_payout_sum_val }
+			save_scope_value_as = { name = v_eff_mult value = teq_eff_mult_val }
+			save_scope_value_as = { name = v_live_mult value = teq_live_liege_mult_factor }
+			save_scope_value_as = { name = v_add_scale value = teq_grant_add_scale }
+			debug_log = "TEQ_DUMP_V:"
+			debug_log_scopes = yes
+		}
+	}
+}
+
+teq_debug_dump = {
+	hidden_effect = {
+		debug_log = "TEQ_DUMP: ========== START =========="
+		if = {
+			limit = { top_liege = { teq_realm_eligible = yes } }
+			top_liege = { teq_debug_dump_realm = yes }
+		}
+		else = {
+			every_independent_ruler = {
+				limit = {
+					teq_realm_eligible = yes
+					OR = {
+						primary_title = title:h_china
+						primary_title = title:e_byzantium
+						primary_title = title:e_goryeo
+					}
+				}
+				teq_debug_dump_realm = yes
+			}
+		}
+		debug_log = "TEQ_DUMP: ========== END =========="
 	}
 }

@@ -1,9 +1,10 @@
-﻿# Treasury Equalization (TEQ) v2.0.0 - Additive On-Actions
+﻿# Treasury Equalization (TEQ) v2.0.1 - Additive On-Actions
 # Purely additive hooks; zero vanilla on_action or event files overridden.
+# Uses CK3 1.21 native quarterly_playable_pulse for engine-staggered per-ruler scheduling (zero on_birthday storms, zero global monthly scans).
 # All character hooks short-circuit immediately on non-treasury rulers (feudal/tribal/clan/barons).
 
-on_birthday = {
-	on_actions = { teq_calendar_pulse }
+quarterly_playable_pulse = {
+	on_actions = { teq_quarterly_pulse }
 }
 
 on_game_start_after_lobby = {
@@ -30,15 +31,38 @@ on_death = {
 	on_actions = { teq_on_death_cleanup }
 }
 
-teq_calendar_pulse = {
-	trigger = { teq_world_month_due = yes }
-	effect = {
-		hidden_effect = {
-			if = {
-				limit = { teq_world_month_due = yes }
-				teq_world_step = yes
-			}
+teq_quarterly_pulse = {
+	trigger = {
+		is_alive = yes
+		is_landed = yes
+		is_independent_ruler = yes
+		OR = {
+			has_treasury = yes
+			teq_has_any_active_modifier = yes
+			teq_has_any_active_var = yes
+			primary_title ?= { has_variable = teq_policy_version }
 		}
+	}
+	effect = {
+		teq_ruler_quarterly_step = yes
+	}
+}
+
+# Fired 32 days after day-1 startup or save migration calibration so CK3 refreshes clean monthly economic caches first.
+teq_warmup_followup = {
+	trigger = {
+		is_alive = yes
+		is_landed = yes
+		is_independent_ruler = yes
+		OR = {
+			has_treasury = yes
+			teq_has_any_active_modifier = yes
+			teq_has_any_active_var = yes
+			primary_title ?= { has_variable = teq_policy_version }
+		}
+	}
+	effect = {
+		teq_ruler_quarterly_step = yes
 	}
 }
 
@@ -66,7 +90,7 @@ teq_on_government_refresh = {
 	trigger = { teq_character_relevant = yes }
 	effect = {
 		hidden_effect = {
-			remove_variable = teq_cal_title
+			if = { limit = { has_variable = teq_cal_title } remove_variable = teq_cal_title }
 			teq_reconcile_subtree = yes
 		}
 	}
@@ -79,6 +103,7 @@ teq_on_death_cleanup = {
 	}
 }
 
-# Retire legacy v0.1 saved tickets cleanly.
+# Retire legacy saved tickets cleanly (zero error.log warnings on existing saves).
 teq_monthly = { trigger = { always = no } }
-teq_world_pulse = { trigger = { teq_world_month_due = yes } effect = { teq_world_step = yes } }
+teq_world_pulse = { trigger = { always = no } }
+teq_calendar_pulse = { trigger = { always = no } }

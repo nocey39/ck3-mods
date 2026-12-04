@@ -65,8 +65,12 @@ teq_cap_shortfall_rate = {
 }
 
 # Safe treasury floor for independent top liege before sharing central monthly surplus.
+# Scales with top liege's own monthly treasury income (6 months), clamped to [100, 500] so smaller kingdoms participate smoothly.
 teq_central_safe_floor = {
-	value = 500
+	value = monthly_character_treasury_income
+	multiply = 6
+	min = 100
+	max = 500
 }
 
 # Dirty-threshold guards to avoid unnecessary modifier updates on stable/rich vassals.

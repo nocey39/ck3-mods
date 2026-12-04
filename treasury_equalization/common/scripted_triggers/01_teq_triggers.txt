@@ -140,15 +140,6 @@ teq_landed_vassal_eligible = {
 	top_liege = { teq_realm_eligible = yes }
 }
 
-# Global monthly scheduler gate (fires once per calendar month on/after day 5).
-teq_world_month_due = {
-	current_day >= 5
-	trigger_if = {
-		limit = { has_global_variable = teq_world_month }
-		NOT = { global_var:teq_world_month = teq_month_key }
-	}
-}
-
 # Title scope: whether this realm is due for its staggered quarterly recalculation.
 teq_realm_quarter_due = {
 	OR = {
