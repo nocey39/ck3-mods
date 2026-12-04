@@ -1,9 +1,9 @@
-version="1.0.1"
+version="2.0.0"
 name="国库统筹财政"
 tags={
 	"Gameplay"
 	"Utilities"
 }
 picture="thumbnail.png"
-supported_version="1.21.0.3"
+supported_version="1.21.*"
 remote_file_id="3839551460"

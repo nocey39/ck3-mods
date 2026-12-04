@@ -1,6 +1,20 @@
-# Inert stubs for legacy modifiers so existing saves migrate cleanly to v1.0.1 with zero error.log warnings.
-# Removed automatically on first monthly pulse by teq_purge_legacy_realm_state.
+﻿# Inert stubs for legacy v0.x and v1.0.1 modifiers so existing saves migrate cleanly to v2.0.0 with zero error.log warnings.
+# Removed automatically on first quarterly pulse by teq_purge_legacy_realm_state.
 
+# v1.0.1 retired modifiers
+teq_realm_equalization_active = { hide_effects = yes }
+teq_subsidy_recipient = { hide_effects = yes }
+teq_refund_tier_1 = { hide_effects = yes }
+teq_refund_tier_2 = { hide_effects = yes }
+teq_refund_tier_3 = { hide_effects = yes }
+teq_refund_tier_4 = { hide_effects = yes }
+teq_minister_hoarding = { hide_effects = yes }
+teq_private_v_positive = { hide_effects = yes }
+teq_private_v_negative = { hide_effects = yes }
+teq_private_nv_positive = { hide_effects = yes }
+teq_private_nv_negative = { hide_effects = yes }
+
+# v0.x retired modifiers
 teq_control_development_positive = { hide_effects = yes }
 teq_control_development_negative = { hide_effects = yes }
 teq_control_military_positive = { hide_effects = yes }

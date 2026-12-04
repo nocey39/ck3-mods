@@ -1,0 +1,175 @@
+﻿# Treasury Equalization (TEQ) v2.0.0 - Pure Read-Only Composite Shortfall Math
+# All script values here are side-effect-free and shared identically by Class A and Class B realms.
+
+# --- Persisted isolation variable safe getters ---
+
+teq_last_grant_val = {
+	value = 0
+	if = {
+		limit = { has_variable = teq_last_grant }
+		value = var:teq_last_grant
+	}
+}
+
+teq_last_payout_sum_val = {
+	value = 0
+	if = {
+		limit = { has_variable = teq_last_payout_sum }
+		value = var:teq_last_payout_sum
+	}
+}
+
+teq_base_mult_neg_scale = {
+	value = 0
+	if = {
+		limit = { has_variable = teq_base_mult_neg_val }
+		value = var:teq_base_mult_neg_val
+		min = 0
+		max = 2
+	}
+}
+
+teq_grant_add_scale = {
+	value = 0
+	if = {
+		limit = { has_variable = teq_grant_add_val }
+		value = var:teq_grant_add_val
+		min = 0
+		max = teq_max_add_scale
+	}
+}
+
+teq_eff_mult_val = {
+	value = teq_base_incentive_rate
+	if = {
+		limit = { has_variable = teq_eff_mult }
+		value = var:teq_eff_mult
+	}
+	min = 0.01
+	max = 10
+}
+
+# --- Composite Target Reserve R_i = D_i + O_i ---
+
+teq_held_counties_value = {
+	value = 0
+	every_held_title = {
+		limit = { tier = tier_county }
+		add = 1
+	}
+	min = 1
+}
+
+# Development reserve D_i = clamp(250 + 150 * counties, 250, 3000) * era_mult.
+teq_dev_reserve = {
+	value = teq_held_counties_value
+	multiply = 150
+	add = 250
+	max = 3000
+	multiply = teq_era_mult
+	min = 200
+}
+
+# Own recurring monthly treasury expense X_i^own (strips mod pass-through payouts to prevent feedback loops).
+teq_own_expense = {
+	value = monthly_character_treasury_income
+	subtract = monthly_character_treasury_balance
+	subtract = teq_last_payout_sum_val
+	min = 0
+}
+
+# Operating reserve O_i = 3 months of own recurring expenses (covers MaA, court, military provinces naturally).
+teq_operating_reserve = {
+	value = teq_own_expense
+	multiply = 3
+}
+
+# Composite target reserve R_i = D_i + O_i.
+teq_target_reserve = {
+	value = teq_dev_reserve
+	add = teq_operating_reserve
+	min = 200
+}
+
+# --- Need-Based Weight W_i = S_i * u_i^alpha ---
+
+# Absolute shortfall S_i = max(0, R_i - treasury). Negative treasury (debt) naturally enlarges S_i.
+teq_shortfall_value = {
+	value = teq_target_reserve
+	subtract = treasury
+	min = 0
+}
+
+# Relative urgency ratio u_i = clamp((R_i - treasury) / R_i, 0, 2.0).
+teq_urgency_ratio = {
+	value = teq_shortfall_value
+	divide = teq_target_reserve
+	min = 0
+	max = 2.0
+}
+
+# Need weight W_i = S_i * u_i^alpha (alpha = 1 standard, alpha = 2 strong anti-poverty/debt focus).
+teq_need_weight = {
+	value = teq_shortfall_value
+	multiply = teq_urgency_ratio
+	if = {
+		limit = { has_game_rule = teq_urgency_strong }
+		multiply = teq_urgency_ratio
+	}
+	min = 0
+}
+
+# Critically damped monthly cap Cap_i = X_i^own + beta * S_i (beta = 0.20 => max 60% shortfall fill per quarter).
+# If already at/above target reserve (S_i = 0), Cap_i = 0 so rich provinces receive 0 new redistribution grant.
+teq_monthly_cap = {
+	value = 0
+	if = {
+		limit = { teq_shortfall_value > 0.1 }
+		value = teq_shortfall_value
+		multiply = teq_cap_shortfall_rate
+		add = teq_own_expense
+		min = 0
+	}
+}
+
+# --- Native pre-mod monthly balance recovery (breaks feedback loops cleanly) ---
+
+teq_native_balance = {
+	value = monthly_character_treasury_balance
+	add = teq_last_payout_sum_val
+	subtract = teq_last_grant_val
+}
+
+# Safety scaling factor for independent top liege: 1.0 when treasury >= 500, linearly tapers to 0 at treasury <= 0.
+teq_central_safety_factor = {
+	value = treasury
+	divide = teq_central_safe_floor
+	min = 0
+	max = 1
+}
+
+# Independent top liege monthly distributable pool P_top.
+teq_top_liege_monthly_pool = {
+	value = teq_native_balance
+	min = 0
+	multiply = teq_central_distribute_rate
+	multiply = teq_central_safety_factor
+	min = 0
+}
+
+# --- Calibration helper for Class A base incentive multiplier ---
+
+# Current effective (1 + monthly_treasury_from_liege_mult) as seen by the engine.
+teq_live_liege_mult_factor = {
+	value = 1
+	add = "modifier_value(monthly_treasury_from_liege_mult)"
+}
+
+# Vanilla (1 + mult) recovered analytically by adding back our own negative reduction magnitude.
+teq_vanilla_liege_mult_factor = {
+	value = teq_live_liege_mult_factor
+	if = {
+		limit = { has_character_modifier = teq_base_mult_neg }
+		add = teq_base_mult_neg_scale
+	}
+}

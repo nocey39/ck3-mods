@@ -1,0 +1,84 @@
+﻿# Treasury Equalization (TEQ) v2.0.0 - Central Configuration & Tunable Constants
+# Single source of truth for all balance parameters and game rule multipliers.
+
+# Global month index (year * 12 + month).
+teq_month_key = {
+	value = current_year
+	multiply = 12
+	add = current_month
+}
+
+# Cultural era scaling for development reserve.
+teq_era_mult = {
+	value = 0.8
+	if = {
+		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_late_medieval } }
+		value = 1.5
+	}
+	else_if = {
+		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_high_medieval } }
+		value = 1.25
+	}
+	else_if = {
+		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_early_medieval } }
+		value = 1.0
+	}
+}
+
+# Top-liege central surplus retention share (game rule: 15% / 30% default / 50%).
+teq_central_retain_rate = {
+	value = 0.30
+	if = {
+		limit = { has_game_rule = teq_retain_low }
+		value = 0.15
+	}
+	else_if = {
+		limit = { has_game_rule = teq_retain_high }
+		value = 0.50
+	}
+}
+
+# Share of top-liege native net monthly surplus eligible for need-based redistribution (1 - retain).
+teq_central_distribute_rate = {
+	value = 1
+	subtract = teq_central_retain_rate
+}
+
+# Target base vassal allowance incentive for A-class (treasury_vassal_development) realms.
+# Note: Engine formula is (tax + add) * (1 + mult). Extreme mode uses a 0.02 technical floor
+# so monthly_treasury_from_liege_add remains exact without multiplying to zero.
+teq_base_incentive_rate = {
+	value = 0.15
+	if = {
+		limit = { has_game_rule = teq_incentive_extreme }
+		value = 0.02
+	}
+	else_if = {
+		limit = { has_game_rule = teq_incentive_mild }
+		value = 0.25
+	}
+}
+
+# Monthly shortfall fill cap beta (critically damped for 3-month quarterly cycles: 3 * 0.20 = 60% max/quarter).
+teq_cap_shortfall_rate = {
+	value = 0.20
+}
+
+# Safe treasury floor for independent top liege before sharing central monthly surplus.
+teq_central_safe_floor = {
+	value = 500
+}
+
+# Dirty-threshold guards to avoid unnecessary modifier updates on stable/rich vassals.
+teq_diff_abs_threshold = {
+	value = 0.20
+}
+
+teq_diff_rel_threshold = {
+	value = 0.05
+}
+
+# Maximum raw monthly_treasury_from_liege_add scale safety clamp (prevents fixed-point overflow).
+teq_max_add_scale = {
+	value = 50000
+}

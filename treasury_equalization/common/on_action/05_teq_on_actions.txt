@@ -1,5 +1,5 @@
-﻿# Treasury Equalization (TEQ) v1.0.1 - Additive On-Actions
-# Purely additive hooks - zero vanilla on_action or event files overridden.
+﻿# Treasury Equalization (TEQ) v2.0.0 - Additive On-Actions
+# Purely additive hooks; zero vanilla on_action or event files overridden.
 # All character hooks short-circuit immediately on non-treasury rulers (feudal/tribal/clan/barons).
 
 on_birthday = {
@@ -24,6 +24,10 @@ on_vassal_change = {
 
 on_government_change = {
 	on_actions = { teq_on_government_refresh }
+}
+
+on_death = {
+	on_actions = { teq_on_death_cleanup }
 }
 
 teq_calendar_pulse = {
@@ -62,9 +66,16 @@ teq_on_government_refresh = {
 	trigger = { teq_character_relevant = yes }
 	effect = {
 		hidden_effect = {
-			remove_variable = teq_private_split_month
+			remove_variable = teq_cal_title
 			teq_reconcile_subtree = yes
 		}
+	}
+}
+
+teq_on_death_cleanup = {
+	trigger = { has_variable = teq_last_grant }
+	effect = {
+		teq_on_vassal_death_cleanup = yes
 	}
 }
 

@@ -1,0 +1,1116 @@
+﻿# Treasury Equalization (TEQ) v2.0.0 - Need-Based Tax Redistribution Pipeline
+# Pure flow redistribution (never seizes existing vassal treasury stock).
+# - Class A (treasury_vassal_development): 3-pass O(N) hierarchical transfer via native zero-sum monthly_treasury_from_liege_add.
+# - Class B (Republic / Ecclesiastical / non-allowance treasury govs): quarterly strictly zero-sum pay_treasury adapter.
+# All temporary scratch variables are deleted before return -> zero save bloat.
+
+teq_flush_modifiers = {
+	hidden_effect = {
+		scriptedtests_recalculate_character_modifier = yes
+	}
+}
+
+# --- Central Tax Collection (Class A only; preserves Republic landless merchant patricians & Ecclesiastical non-vassal taxes) ---
+
+teq_clear_central_tax_collection = {
+	hidden_effect = {
+		if = { limit = { has_character_modifier = teq_central_tax_celestial } remove_character_modifier = teq_central_tax_celestial }
+		if = { limit = { has_character_modifier = teq_central_tax_administrative } remove_character_modifier = teq_central_tax_administrative }
+		if = { limit = { has_character_modifier = teq_central_tax_meritocratic } remove_character_modifier = teq_central_tax_meritocratic }
+		if = { limit = { has_character_modifier = teq_central_tax_steppe_admin } remove_character_modifier = teq_central_tax_steppe_admin }
+	}
+}
+
+teq_apply_central_tax_collection = {
+	hidden_effect = {
+		if = {
+			limit = { has_government = celestial_government }
+			if = { limit = { has_character_modifier = teq_central_tax_administrative } remove_character_modifier = teq_central_tax_administrative }
+			if = { limit = { has_character_modifier = teq_central_tax_meritocratic } remove_character_modifier = teq_central_tax_meritocratic }
+			if = { limit = { has_character_modifier = teq_central_tax_steppe_admin } remove_character_modifier = teq_central_tax_steppe_admin }
+			if = { limit = { NOT = { has_character_modifier = teq_central_tax_celestial } } add_character_modifier = teq_central_tax_celestial }
+		}
+		else_if = {
+			limit = { has_government = administrative_government }
+			if = { limit = { has_character_modifier = teq_central_tax_celestial } remove_character_modifier = teq_central_tax_celestial }
+			if = { limit = { has_character_modifier = teq_central_tax_meritocratic } remove_character_modifier = teq_central_tax_meritocratic }
+			if = { limit = { has_character_modifier = teq_central_tax_steppe_admin } remove_character_modifier = teq_central_tax_steppe_admin }
+			if = { limit = { NOT = { has_character_modifier = teq_central_tax_administrative } } add_character_modifier = teq_central_tax_administrative }
+		}
+		else_if = {
+			limit = { has_government = meritocratic_government }
+			if = { limit = { has_character_modifier = teq_central_tax_celestial } remove_character_modifier = teq_central_tax_celestial }
+			if = { limit = { has_character_modifier = teq_central_tax_administrative } remove_character_modifier = teq_central_tax_administrative }
+			if = { limit = { has_character_modifier = teq_central_tax_steppe_admin } remove_character_modifier = teq_central_tax_steppe_admin }
+			if = { limit = { NOT = { has_character_modifier = teq_central_tax_meritocratic } } add_character_modifier = teq_central_tax_meritocratic }
+		}
+		else_if = {
+			limit = { has_government = steppe_admin_government }
+			if = { limit = { has_character_modifier = teq_central_tax_celestial } remove_character_modifier = teq_central_tax_celestial }
+			if = { limit = { has_character_modifier = teq_central_tax_administrative } remove_character_modifier = teq_central_tax_administrative }
+			if = { limit = { has_character_modifier = teq_central_tax_meritocratic } remove_character_modifier = teq_central_tax_meritocratic }
+			if = { limit = { NOT = { has_character_modifier = teq_central_tax_steppe_admin } } add_character_modifier = teq_central_tax_steppe_admin }
+		}
+		else = {
+			teq_clear_central_tax_collection = yes
+		}
+	}
+}
+
+# --- Clean State & Legacy Migration ---
+
+teq_clear_vassal_grant_state = {
+	hidden_effect = {
+		if = { limit = { has_character_modifier = teq_need_grant } remove_character_modifier = teq_need_grant }
+		if = { limit = { has_character_modifier = teq_base_mult_neg } remove_character_modifier = teq_base_mult_neg }
+		remove_variable = teq_grant_add_val
+		remove_variable = teq_base_mult_neg_val
+		remove_variable = teq_eff_mult
+		remove_variable = teq_cal_title
+		remove_variable = teq_last_grant
+	}
+}
+
+teq_purge_character_legacy_state = {
+	hidden_effect = {
+		if = { limit = { has_character_modifier = teq_realm_equalization_active } remove_character_modifier = teq_realm_equalization_active }
+		if = { limit = { has_character_modifier = teq_subsidy_recipient } remove_character_modifier = teq_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_refund_tier_1 } remove_character_modifier = teq_refund_tier_1 }
+		if = { limit = { has_character_modifier = teq_refund_tier_2 } remove_character_modifier = teq_refund_tier_2 }
+		if = { limit = { has_character_modifier = teq_refund_tier_3 } remove_character_modifier = teq_refund_tier_3 }
+		if = { limit = { has_character_modifier = teq_refund_tier_4 } remove_character_modifier = teq_refund_tier_4 }
+		if = { limit = { has_character_modifier = teq_minister_hoarding } remove_character_modifier = teq_minister_hoarding }
+		if = { limit = { has_character_modifier = teq_private_v_positive } remove_character_modifier = teq_private_v_positive }
+		if = { limit = { has_character_modifier = teq_private_v_negative } remove_character_modifier = teq_private_v_negative }
+		if = { limit = { has_character_modifier = teq_private_nv_positive } remove_character_modifier = teq_private_nv_positive }
+		if = { limit = { has_character_modifier = teq_private_nv_negative } remove_character_modifier = teq_private_nv_negative }
+		if = { limit = { has_character_modifier = teq_control_development_positive } remove_character_modifier = teq_control_development_positive }
+		if = { limit = { has_character_modifier = teq_control_development_negative } remove_character_modifier = teq_control_development_negative }
+		if = { limit = { has_character_modifier = teq_control_military_positive } remove_character_modifier = teq_control_military_positive }
+		if = { limit = { has_character_modifier = teq_control_military_negative } remove_character_modifier = teq_control_military_negative }
+		if = { limit = { has_character_modifier = teq_refund_paused } remove_character_modifier = teq_refund_paused }
+		if = { limit = { has_character_modifier = teq_refund_positive } remove_character_modifier = teq_refund_positive }
+		if = { limit = { has_character_modifier = teq_refund_negative } remove_character_modifier = teq_refund_negative }
+		if = { limit = { has_character_modifier = teq_development_flow } remove_character_modifier = teq_development_flow }
+		if = { limit = { has_character_modifier = teq_minister_development_flow } remove_character_modifier = teq_minister_development_flow }
+		if = { limit = { has_character_modifier = teq_minister_development_wealth } remove_character_modifier = teq_minister_development_wealth }
+		if = { limit = { has_character_modifier = teq_minister_military_wealth } remove_character_modifier = teq_minister_military_wealth }
+		if = { limit = { has_character_modifier = teq_minister_development_excluded } remove_character_modifier = teq_minister_development_excluded }
+		if = { limit = { has_character_modifier = teq_development_wealth } remove_character_modifier = teq_development_wealth }
+		if = { limit = { has_character_modifier = teq_military_wealth } remove_character_modifier = teq_military_wealth }
+		if = { limit = { has_character_modifier = teq_military_need_bonus } remove_character_modifier = teq_military_need_bonus }
+		if = { limit = { has_character_modifier = teq_military_need_reduction } remove_character_modifier = teq_military_need_reduction }
+		if = { limit = { has_character_modifier = teq_regional_salary_weight } remove_character_modifier = teq_regional_salary_weight }
+		if = { limit = { has_character_modifier = teq_minister_salary_weight } remove_character_modifier = teq_minister_salary_weight }
+		if = { limit = { has_character_modifier = teq_court_raise } remove_character_modifier = teq_court_raise }
+		if = { limit = { has_character_modifier = teq_court_lower } remove_character_modifier = teq_court_lower }
+		if = { limit = { has_character_modifier = teq_allocation_development } remove_character_modifier = teq_allocation_development }
+		if = { limit = { has_character_modifier = teq_allocation_military } remove_character_modifier = teq_allocation_military }
+		if = { limit = { has_character_modifier = teq_allocation_salary } remove_character_modifier = teq_allocation_salary }
+		if = { limit = { has_character_modifier = teq_public_collection } remove_character_modifier = teq_public_collection }
+		if = { limit = { has_character_modifier = teq_public_tax } remove_character_modifier = teq_public_tax }
+		if = { limit = { has_character_modifier = teq_central_tax } remove_character_modifier = teq_central_tax }
+		if = { limit = { has_character_modifier = teq_military_development_excluded } remove_character_modifier = teq_military_development_excluded }
+		if = { limit = { has_character_modifier = teq_salary_probe } remove_character_modifier = teq_salary_probe }
+		if = { limit = { has_character_modifier = teq_fixed_payroll } remove_character_modifier = teq_fixed_payroll }
+		if = { limit = { has_character_modifier = teq_military_subsidy_recipient } remove_character_modifier = teq_military_subsidy_recipient }
+		if = { limit = { has_character_modifier = teq_aid_tier_high } remove_character_modifier = teq_aid_tier_high }
+		if = { limit = { has_character_modifier = teq_aid_tier_low } remove_character_modifier = teq_aid_tier_low }
+	}
+}
+
+teq_clear_character_state = {
+	hidden_effect = {
+		if = {
+			limit = {
+				OR = {
+					teq_has_any_active_modifier = yes
+					teq_has_any_active_var = yes
+				}
+			}
+			teq_clear_central_tax_collection = yes
+			teq_clear_vassal_grant_state = yes
+			teq_purge_character_legacy_state = yes
+			remove_variable = teq_last_payout_sum
+		}
+	}
+}
+
+# Title scope: one-time migration from v0.x / v1.0.1 saves to v2.0.0 (policy version 40).
+teq_purge_legacy_realm_state = {
+	hidden_effect = {
+		set_local_variable = { name = teq_had_v0 value = 0 }
+		if = {
+			limit = {
+				has_variable = teq_policy_version
+				var:teq_policy_version < 30
+			}
+			set_local_variable = { name = teq_had_v0 value = 1 }
+		}
+		holder ?= {
+			teq_purge_character_legacy_state = yes
+			every_vassal_or_below = {
+				limit = { is_alive = yes }
+				teq_purge_character_legacy_state = yes
+			}
+			if = {
+				limit = {
+					local_var:teq_had_v0 > 0
+					realm_uses_treasury_laws_trigger = yes
+				}
+				teq_flush_modifiers = yes
+				enact_treasury_budgets_no_costs_no_opinion_effects = yes
+			}
+		}
+		set_variable = { name = teq_policy_version value = 40 }
+	}
+}
+
+# --- Class A 1-Step Base Incentive Calibration (locks vassal base allowance to 15% default, never raises above vanilla) ---
+
+teq_calibrate_base_mult = {
+	hidden_effect = {
+		set_local_variable = { name = teq_van_f value = teq_vanilla_liege_mult_factor }
+		set_local_variable = { name = teq_tgt_b value = teq_base_incentive_rate }
+		set_local_variable = {
+			name = teq_need_neg
+			value = {
+				value = local_var:teq_van_f
+				subtract = local_var:teq_tgt_b
+				min = 0
+				max = 2
+			}
+		}
+		set_local_variable = {
+			name = teq_new_eff
+			value = {
+				value = local_var:teq_van_f
+				subtract = local_var:teq_need_neg
+				min = 0.01
+				max = 10
+			}
+		}
+		set_variable = { name = teq_eff_mult value = local_var:teq_new_eff }
+		set_variable = { name = teq_cal_title value = primary_title }
+
+		set_local_variable = { name = teq_old_neg value = teq_base_mult_neg_scale }
+		set_local_variable = {
+			name = teq_neg_diff
+			value = {
+				value = local_var:teq_need_neg
+				subtract = local_var:teq_old_neg
+				abs = yes
+			}
+		}
+
+		if = {
+			limit = { local_var:teq_need_neg > 0.005 }
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_character_modifier = teq_base_mult_neg }
+						local_var:teq_neg_diff > 0.01
+					}
+				}
+				set_variable = { name = teq_base_mult_neg_val value = local_var:teq_need_neg }
+				if = {
+					limit = { NOT = { has_character_modifier = teq_base_mult_neg } }
+					add_character_modifier = teq_base_mult_neg
+				}
+				else = {
+					teq_flush_modifiers = yes
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					has_character_modifier = teq_base_mult_neg
+					has_variable = teq_base_mult_neg_val
+				}
+			}
+			if = { limit = { has_character_modifier = teq_base_mult_neg } remove_character_modifier = teq_base_mult_neg }
+			remove_variable = teq_base_mult_neg_val
+		}
+	}
+}
+
+# Dirty-threshold writeback of Class A monthly need grant (zero refresh on unchanged/rich vassals).
+teq_apply_grant_diff = {
+	hidden_effect = {
+		set_local_variable = { name = teq_g_new value = 0 }
+		if = {
+			limit = { has_variable = teq_tmp_new_grant }
+			set_local_variable = { name = teq_g_new value = var:teq_tmp_new_grant }
+		}
+		set_local_variable = { name = teq_g_old value = teq_last_grant_val }
+		set_local_variable = {
+			name = teq_g_abs_diff
+			value = {
+				value = local_var:teq_g_new
+				subtract = local_var:teq_g_old
+				abs = yes
+			}
+		}
+		set_local_variable = {
+			name = teq_g_rel_thresh
+			value = {
+				value = local_var:teq_g_old
+				multiply = teq_diff_rel_threshold
+			}
+		}
+
+		if = {
+			limit = { local_var:teq_g_new < 0.05 }
+			if = {
+				limit = {
+					OR = {
+						has_character_modifier = teq_need_grant
+						has_variable = teq_grant_add_val
+						has_variable = teq_last_grant
+					}
+				}
+				if = { limit = { has_character_modifier = teq_need_grant } remove_character_modifier = teq_need_grant }
+				remove_variable = teq_grant_add_val
+				remove_variable = teq_last_grant
+			}
+		}
+		else = {
+			# PoC-2 verified formula: effective_grant = add * (1 + mult) => add = target_grant / teq_eff_mult_val
+			set_local_variable = {
+				name = teq_add_needed
+				value = {
+					value = local_var:teq_g_new
+					divide = teq_eff_mult_val
+					multiply = 100
+					round = yes
+					divide = 100
+					min = 0
+					max = teq_max_add_scale
+				}
+			}
+			set_local_variable = {
+				name = teq_add_diff
+				value = {
+					value = local_var:teq_add_needed
+					subtract = teq_grant_add_scale
+					abs = yes
+				}
+			}
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_character_modifier = teq_need_grant }
+						local_var:teq_add_diff >= 1.0
+						AND = {
+							local_var:teq_g_abs_diff >= teq_diff_abs_threshold
+							local_var:teq_g_abs_diff >= local_var:teq_g_rel_thresh
+						}
+					}
+				}
+				set_variable = { name = teq_grant_add_val value = local_var:teq_add_needed }
+				set_variable = { name = teq_last_grant value = local_var:teq_g_new }
+				if = {
+					limit = { NOT = { has_character_modifier = teq_need_grant } }
+					add_character_modifier = teq_need_grant
+				}
+				else = {
+					teq_flush_modifiers = yes
+				}
+			}
+		}
+	}
+}
+
+# --- Class A Hierarchical 2-Round Water-Filling Distributor (runs in liege scope; expects local_var:teq_pool) ---
+
+teq_distribute_from_liege_a = {
+	hidden_effect = {
+		set_local_variable = { name = teq_w_sum value = 0 }
+		every_vassal = {
+			limit = {
+				has_variable = teq_tmp_eligible
+				has_variable = teq_tmp_total_w
+				var:teq_tmp_total_w > 0
+			}
+			change_local_variable = { name = teq_w_sum add = var:teq_tmp_total_w }
+		}
+
+		set_local_variable = { name = teq_paid_total value = 0 }
+		if = {
+			limit = {
+				local_var:teq_pool >= 0.1
+				local_var:teq_w_sum > 0
+			}
+			# Round 1: Proportional distribution capped by each direct vassal's subtree Cap.
+			set_local_variable = { name = teq_w_rem value = 0 }
+			every_vassal = {
+				limit = {
+					has_variable = teq_tmp_eligible
+					has_variable = teq_tmp_total_w
+					var:teq_tmp_total_w > 0
+				}
+				set_local_variable = {
+					name = teq_r1
+					value = {
+						value = local_var:teq_pool
+						multiply = var:teq_tmp_total_w
+						divide = local_var:teq_w_sum
+						max = var:teq_tmp_total_cap
+						multiply = 100
+						floor = yes
+						divide = 100
+						min = 0
+					}
+				}
+				set_variable = { name = teq_tmp_new_grant value = local_var:teq_r1 }
+				change_local_variable = { name = teq_paid_total add = local_var:teq_r1 }
+				set_local_variable = {
+					name = teq_headroom
+					value = { value = var:teq_tmp_total_cap subtract = local_var:teq_r1 min = 0 }
+				}
+				if = {
+					limit = { local_var:teq_headroom >= 0.1 }
+					change_local_variable = { name = teq_w_rem add = var:teq_tmp_total_w }
+				}
+			}
+
+			# Round 2: Reallocate pool leftover from capped vassals to remaining uncapped needy vassals.
+			set_local_variable = {
+				name = teq_pool_rem
+				value = { value = local_var:teq_pool subtract = local_var:teq_paid_total min = 0 }
+			}
+			if = {
+				limit = {
+					local_var:teq_pool_rem >= 0.1
+					local_var:teq_w_rem > 0
+				}
+				every_vassal = {
+					limit = {
+						has_variable = teq_tmp_eligible
+						has_variable = teq_tmp_total_w
+						var:teq_tmp_total_w > 0
+					}
+					set_local_variable = {
+						name = teq_headroom
+						value = { value = var:teq_tmp_total_cap subtract = var:teq_tmp_new_grant min = 0 }
+					}
+					if = {
+						limit = { local_var:teq_headroom >= 0.1 }
+						set_local_variable = {
+							name = teq_r2
+							value = {
+								value = local_var:teq_pool_rem
+								multiply = var:teq_tmp_total_w
+								divide = local_var:teq_w_rem
+								max = local_var:teq_headroom
+								multiply = 100
+								floor = yes
+								divide = 100
+								min = 0
+							}
+						}
+						change_variable = { name = teq_tmp_new_grant add = local_var:teq_r2 }
+						change_local_variable = { name = teq_paid_total add = local_var:teq_r2 }
+					}
+				}
+			}
+		}
+
+		set_variable = { name = teq_tmp_new_payout_sum value = local_var:teq_paid_total }
+	}
+}
+
+# Middle-tier liege helper: computes safe pass-through + own excess surplus pool, then distributes to direct vassals.
+teq_forward_from_mid_liege_a = {
+	hidden_effect = {
+		if = {
+			limit = {
+				has_variable = teq_tmp_eligible
+				has_variable = teq_tmp_sub_w
+				var:teq_tmp_sub_w > 0
+			}
+			set_local_variable = { name = teq_mid_nat value = teq_native_balance }
+			set_local_variable = { name = teq_mid_in value = 0 }
+			if = {
+				limit = { has_variable = teq_tmp_new_grant }
+				set_local_variable = { name = teq_mid_in value = var:teq_tmp_new_grant }
+			}
+			set_local_variable = {
+				name = teq_mid_avail
+				value = { value = local_var:teq_mid_nat add = local_var:teq_mid_in min = 0 }
+			}
+
+			# Earmarked pass-through share of incoming grant from above.
+			set_local_variable = { name = teq_own_keep value = 0 }
+			if = {
+				limit = {
+					var:teq_tmp_own_w > 0
+					var:teq_tmp_total_w > 0
+				}
+				set_local_variable = {
+					name = teq_own_keep
+					value = {
+						value = local_var:teq_mid_in
+						multiply = var:teq_tmp_own_w
+						divide = var:teq_tmp_total_w
+						max = var:teq_tmp_own_cap
+						min = 0
+					}
+				}
+			}
+			set_local_variable = {
+				name = teq_pass_through
+				value = { value = local_var:teq_mid_in subtract = local_var:teq_own_keep min = 0 }
+			}
+
+			# Middle-tier liege also shares own positive native surplus (85% if rich, 50% if still building reserve).
+			set_local_variable = { name = teq_mid_own_share value = 0.50 }
+			if = {
+				limit = { var:teq_tmp_own_w <= 0 }
+				set_local_variable = { name = teq_mid_own_share value = 0.85 }
+			}
+			set_local_variable = {
+				name = teq_mid_own_contrib
+				value = {
+					value = local_var:teq_mid_nat
+					min = 0
+					multiply = local_var:teq_mid_own_share
+				}
+			}
+
+			# Strictly bounded by teq_mid_avail so no middle-tier liege is ever pushed into deficit!
+			set_local_variable = {
+				name = teq_pool
+				value = {
+					value = local_var:teq_pass_through
+					add = local_var:teq_mid_own_contrib
+					max = local_var:teq_mid_avail
+					min = 0
+				}
+			}
+			teq_distribute_from_liege_a = yes
+		}
+		else = {
+			set_variable = { name = teq_tmp_new_payout_sum value = 0 }
+		}
+	}
+}
+
+# Roll up child subtree weight & cap into direct liege (Pass 1 helper, runs in vassal scope).
+teq_rollup_to_liege_a = {
+	hidden_effect = {
+		if = {
+			limit = { has_variable = teq_tmp_eligible }
+			set_variable = {
+				name = teq_tmp_total_w
+				value = { value = var:teq_tmp_own_w add = var:teq_tmp_sub_w }
+			}
+			set_variable = {
+				name = teq_tmp_total_cap
+				value = { value = var:teq_tmp_own_cap add = var:teq_tmp_sub_cap }
+			}
+			if = {
+				limit = {
+					exists = liege
+					liege = { has_variable = teq_tmp_eligible }
+				}
+				set_local_variable = { name = teq_child_w value = var:teq_tmp_total_w }
+				set_local_variable = { name = teq_child_cap value = var:teq_tmp_total_cap }
+				liege = {
+					change_variable = { name = teq_tmp_sub_w add = local_var:teq_child_w }
+					change_variable = { name = teq_tmp_sub_cap add = local_var:teq_child_cap }
+				}
+			}
+		}
+	}
+}
+
+# Cleanup all scratch variables on a character after Pass 3.
+teq_clear_scratch_vars = {
+	remove_variable = teq_tmp_eligible
+	remove_variable = teq_tmp_own_w
+	remove_variable = teq_tmp_own_cap
+	remove_variable = teq_tmp_sub_w
+	remove_variable = teq_tmp_sub_cap
+	remove_variable = teq_tmp_total_w
+	remove_variable = teq_tmp_total_cap
+	remove_variable = teq_tmp_new_grant
+	remove_variable = teq_tmp_new_payout_sum
+}
+
+# --- Class A Realm Processor (Native Monthly Treasury Income Channel) ---
+
+teq_process_realm_a = {
+	hidden_effect = {
+		scope:teq_top_liege = {
+			teq_clear_vassal_grant_state = yes
+			teq_apply_central_tax_collection = yes
+
+			# Pass 1a: Setup & own composite shortfall math for every landed county+ treasury vassal.
+			every_vassal_or_below = {
+				limit = { teq_character_relevant = yes }
+				if = {
+					limit = { teq_landed_vassal_chain_ok = yes }
+					teq_apply_central_tax_collection = yes
+					teq_calibrate_base_mult = yes
+					set_variable = { name = teq_tmp_eligible value = 1 }
+					set_variable = { name = teq_tmp_own_w value = teq_need_weight }
+					set_variable = { name = teq_tmp_own_cap value = teq_monthly_cap }
+					set_variable = { name = teq_tmp_sub_w value = 0 }
+					set_variable = { name = teq_tmp_sub_cap value = 0 }
+					set_variable = { name = teq_tmp_new_grant value = 0 }
+					set_variable = { name = teq_tmp_new_payout_sum value = 0 }
+				}
+				else = {
+					teq_clear_character_state = yes
+				}
+			}
+
+			# Pass 1b: Fixed-tier bottom-up rollup (County -> Duchy -> Kingdom -> Empire). Strictly O(N), zero recursion!
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_county }
+				teq_rollup_to_liege_a = yes
+			}
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_duchy }
+				teq_rollup_to_liege_a = yes
+			}
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_kingdom }
+				teq_rollup_to_liege_a = yes
+			}
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_empire }
+				teq_rollup_to_liege_a = yes
+			}
+
+			# Pass 2: Fixed-tier top-down distribution (Top Liege -> Empire -> Kingdom -> Duchy).
+			set_local_variable = { name = teq_pool value = teq_top_liege_monthly_pool }
+			teq_distribute_from_liege_a = yes
+			if = {
+				limit = { has_variable = teq_tmp_new_payout_sum var:teq_tmp_new_payout_sum > 0 }
+				set_variable = { name = teq_last_payout_sum value = var:teq_tmp_new_payout_sum }
+			}
+			else = {
+				remove_variable = teq_last_payout_sum
+			}
+			remove_variable = teq_tmp_new_payout_sum
+
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_empire }
+				teq_forward_from_mid_liege_a = yes
+			}
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_kingdom }
+				teq_forward_from_mid_liege_a = yes
+			}
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible highest_held_title_tier = tier_duchy }
+				teq_forward_from_mid_liege_a = yes
+			}
+
+			# Pass 3: Dirty-threshold modifier writeback & immediate scratch variable cleanup.
+			every_vassal_or_below = {
+				limit = { has_variable = teq_tmp_eligible }
+				teq_apply_grant_diff = yes
+				if = {
+					limit = { has_variable = teq_tmp_new_payout_sum var:teq_tmp_new_payout_sum > 0 }
+					set_variable = { name = teq_last_payout_sum value = var:teq_tmp_new_payout_sum }
+				}
+				else = {
+					remove_variable = teq_last_payout_sum
+				}
+				teq_clear_scratch_vars = yes
+			}
+		}
+	}
+}
+
+# --- Class B Realm Processor (Quarterly Zero-Sum pay_treasury Adapter for Republic / Ecclesiastical / Modded) ---
+
+teq_pay_quarterly_grant_b = {
+	if = {
+		limit = {
+			is_alive = yes
+			has_treasury = yes
+			local_var:teq_b_grant >= 0.1
+		}
+		save_temporary_scope_as = teq_b_recipient
+		scope:teq_top_liege = {
+			if = {
+				limit = {
+					has_treasury = yes
+					treasury >= local_var:teq_b_grant
+				}
+				set_local_variable = { name = teq_b_before value = treasury }
+				pay_treasury = { target = scope:teq_b_recipient value = local_var:teq_b_grant }
+				set_local_variable = {
+					name = teq_b_paid
+					value = { value = local_var:teq_b_before subtract = treasury min = 0 }
+				}
+				change_local_variable = { name = teq_b_pool_left subtract = local_var:teq_b_paid }
+			}
+		}
+	}
+}
+
+teq_process_realm_b = {
+	hidden_effect = {
+		scope:teq_top_liege = {
+			# Class B never alters vassal tax rates (protects Republic landless patricians & Ecclesiastical non-vassal taxes).
+			teq_clear_central_tax_collection = yes
+			teq_clear_vassal_grant_state = yes
+			remove_variable = teq_last_payout_sum
+
+			# Quarterly distributable pool = min(3 * max(0, monthly_balance) * (1 - retain), max(0, treasury - safe_floor)).
+			set_local_variable = {
+				name = teq_b_avail_stock
+				value = { value = treasury subtract = teq_central_safe_floor min = 0 }
+			}
+			set_local_variable = {
+				name = teq_b_pool
+				value = {
+					value = monthly_character_treasury_balance
+					min = 0
+					multiply = 3
+					multiply = teq_central_distribute_rate
+					max = local_var:teq_b_avail_stock
+					min = 0
+				}
+			}
+
+			set_local_variable = { name = teq_b_w_sum value = 0 }
+			every_vassal_or_below = {
+				limit = { teq_character_relevant = yes }
+				if = {
+					limit = { teq_landed_vassal_chain_ok = yes }
+					teq_clear_central_tax_collection = yes
+					teq_clear_vassal_grant_state = yes
+					remove_variable = teq_last_payout_sum
+					set_local_variable = { name = teq_bw value = teq_need_weight }
+					if = {
+						limit = { local_var:teq_bw > 0 }
+						set_variable = { name = teq_tmp_own_w value = local_var:teq_bw }
+						set_variable = { name = teq_tmp_own_cap value = { value = teq_monthly_cap multiply = 3 } }
+						set_variable = { name = teq_tmp_new_grant value = 0 }
+						change_local_variable = { name = teq_b_w_sum add = local_var:teq_bw }
+					}
+				}
+				else = {
+					teq_clear_character_state = yes
+				}
+			}
+
+			if = {
+				limit = {
+					local_var:teq_b_pool >= 0.5
+					local_var:teq_b_w_sum > 0
+				}
+				set_local_variable = { name = teq_b_pool_left value = local_var:teq_b_pool }
+				set_local_variable = { name = teq_b_w_rem value = 0 }
+				set_local_variable = { name = teq_b_r1_sum value = 0 }
+
+				# Round 1 allocation (capped at 3 * monthly_cap per vassal).
+				every_vassal_or_below = {
+					limit = { has_variable = teq_tmp_own_w }
+					set_local_variable = {
+						name = teq_b_r1
+						value = {
+							value = local_var:teq_b_pool
+							multiply = var:teq_tmp_own_w
+							divide = local_var:teq_b_w_sum
+							max = var:teq_tmp_own_cap
+							multiply = 100
+							floor = yes
+							divide = 100
+							min = 0
+						}
+					}
+					set_variable = { name = teq_tmp_new_grant value = local_var:teq_b_r1 }
+					change_local_variable = { name = teq_b_r1_sum add = local_var:teq_b_r1 }
+					set_local_variable = {
+						name = teq_b_headroom
+						value = { value = var:teq_tmp_own_cap subtract = local_var:teq_b_r1 min = 0 }
+					}
+					if = {
+						limit = { local_var:teq_b_headroom >= 0.2 }
+						change_local_variable = { name = teq_b_w_rem add = var:teq_tmp_own_w }
+					}
+				}
+
+				# Round 2 water-filling of capped leftover.
+				set_local_variable = {
+					name = teq_b_rem_pool
+					value = { value = local_var:teq_b_pool subtract = local_var:teq_b_r1_sum min = 0 }
+				}
+				if = {
+					limit = {
+						local_var:teq_b_rem_pool >= 0.5
+						local_var:teq_b_w_rem > 0
+					}
+					every_vassal_or_below = {
+						limit = { has_variable = teq_tmp_own_w }
+						set_local_variable = {
+							name = teq_b_headroom
+							value = { value = var:teq_tmp_own_cap subtract = var:teq_tmp_new_grant min = 0 }
+						}
+						if = {
+							limit = { local_var:teq_b_headroom >= 0.2 }
+							set_local_variable = {
+								name = teq_b_r2
+								value = {
+									value = local_var:teq_b_rem_pool
+									multiply = var:teq_tmp_own_w
+									divide = local_var:teq_b_w_rem
+									max = local_var:teq_b_headroom
+									multiply = 100
+									floor = yes
+									divide = 100
+									min = 0
+								}
+							}
+							change_variable = { name = teq_tmp_new_grant add = local_var:teq_b_r2 }
+						}
+					}
+				}
+
+				# Execute atomic pay_treasury transfers & clean scratch vars.
+				every_vassal_or_below = {
+					limit = { has_variable = teq_tmp_own_w }
+					set_local_variable = {
+						name = teq_b_grant
+						value = { value = var:teq_tmp_new_grant max = local_var:teq_b_pool_left min = 0 }
+					}
+					teq_pay_quarterly_grant_b = yes
+					remove_variable = teq_tmp_own_w
+					remove_variable = teq_tmp_own_cap
+					remove_variable = teq_tmp_new_grant
+				}
+			}
+			else = {
+				every_vassal_or_below = {
+					limit = { has_variable = teq_tmp_own_w }
+					remove_variable = teq_tmp_own_w
+					remove_variable = teq_tmp_own_cap
+					remove_variable = teq_tmp_new_grant
+				}
+			}
+		}
+	}
+}
+
+# --- Title-Scope Realm Orchestrator & Staggered Quarterly Scheduler ---
+
+# Assigns next quarterly due month using global 3-bucket round-robin on first run, then strictly +3 months forever.
+teq_schedule_next_quarter = {
+	hidden_effect = {
+		if = {
+			limit = { NOT = { has_variable = teq_next_quarter_month } }
+			if = {
+				limit = { NOT = { has_global_variable = teq_bucket_rr } }
+				set_global_variable = { name = teq_bucket_rr value = 0 }
+			}
+			if = {
+				limit = { global_var:teq_bucket_rr = 0 }
+				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 2 } }
+				set_global_variable = { name = teq_bucket_rr value = 1 }
+			}
+			else_if = {
+				limit = { global_var:teq_bucket_rr = 1 }
+				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 3 } }
+				set_global_variable = { name = teq_bucket_rr value = 2 }
+			}
+			else = {
+				set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 4 } }
+				set_global_variable = { name = teq_bucket_rr value = 0 }
+			}
+		}
+		else = {
+			set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 3 } }
+		}
+	}
+}
+
+# Day-1 startup static calibration (sets Class A central tax + 15% base mult immediately on bookmarks starting before day 5).
+teq_setup_realm_day1 = {
+	hidden_effect = {
+		if = {
+			limit = {
+				exists = holder
+				holder = { teq_realm_eligible = yes }
+				holder.primary_title = this
+			}
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_variable = teq_policy_version }
+						var:teq_policy_version < 40
+					}
+				}
+				teq_purge_legacy_realm_state = yes
+			}
+			holder = {
+				if = {
+					limit = { teq_uses_vassal_allowance_channel = yes }
+					teq_clear_vassal_grant_state = yes
+					teq_apply_central_tax_collection = yes
+					every_vassal_or_below = {
+						limit = { teq_character_relevant = yes }
+						if = {
+							limit = { teq_landed_vassal_chain_ok = yes }
+							teq_apply_central_tax_collection = yes
+							teq_calibrate_base_mult = yes
+						}
+						else = { teq_clear_character_state = yes }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Title scope: runs quarterly need-based redistribution when due.
+teq_process_realm = {
+	hidden_effect = {
+		if = {
+			limit = {
+				exists = holder
+				holder = { teq_realm_eligible = yes }
+				holder.primary_title = this
+				teq_realm_quarter_due = yes
+			}
+			save_scope_as = teq_realm_title
+			holder = { save_scope_as = teq_top_liege }
+
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_variable = teq_policy_version }
+						var:teq_policy_version < 40
+					}
+				}
+				teq_purge_legacy_realm_state = yes
+			}
+
+			if = {
+				limit = { scope:teq_top_liege = { teq_uses_vassal_allowance_channel = yes } }
+				teq_process_realm_a = yes
+			}
+			else = {
+				teq_process_realm_b = yes
+			}
+
+			teq_schedule_next_quarter = yes
+		}
+	}
+}
+
+# Clean teardown when an independent ruler is no longer eligible (government/rule change).
+teq_disable_realm = {
+	hidden_effect = {
+		teq_clear_character_state = yes
+		every_vassal_or_below = {
+			limit = { is_alive = yes }
+			teq_clear_character_state = yes
+		}
+		primary_title ?= {
+			remove_variable = teq_policy_version
+			remove_variable = teq_next_quarter_month
+		}
+	}
+}
+
+# Keep direct liege's payout isolation variable accurate when a subsidized vassal dies.
+teq_on_vassal_death_cleanup = {
+	hidden_effect = {
+		if = {
+			limit = {
+				has_variable = teq_last_grant
+				exists = liege
+				liege = { has_variable = teq_last_payout_sum }
+			}
+			set_local_variable = { name = teq_dead_grant value = var:teq_last_grant }
+			liege = {
+				set_variable = {
+					name = teq_last_payout_sum
+					value = { value = var:teq_last_payout_sum subtract = local_var:teq_dead_grant min = 0 }
+				}
+			}
+		}
+	}
+}
+
+# Instant lifecycle reconciliation on title/vassal/government/death change (prevents stale grants after independence or gov switch).
+teq_reconcile_character = {
+	hidden_effect = {
+		if = {
+			limit = { teq_landed_vassal_eligible = yes }
+			if = {
+				limit = { top_liege = { teq_uses_vassal_allowance_channel = yes } }
+				teq_apply_central_tax_collection = yes
+				if = {
+					limit = {
+						OR = {
+							NOT = { has_variable = teq_cal_title }
+							NOT = { primary_title = var:teq_cal_title }
+						}
+					}
+					teq_calibrate_base_mult = yes
+				}
+			}
+			else = {
+				teq_clear_central_tax_collection = yes
+				teq_clear_vassal_grant_state = yes
+				remove_variable = teq_last_payout_sum
+			}
+		}
+		else_if = {
+			limit = { teq_realm_eligible = yes }
+			teq_clear_vassal_grant_state = yes
+			if = {
+				limit = { teq_uses_vassal_allowance_channel = yes }
+				teq_apply_central_tax_collection = yes
+			}
+			else = {
+				teq_clear_central_tax_collection = yes
+				remove_variable = teq_last_payout_sum
+			}
+		}
+		else = {
+			teq_clear_character_state = yes
+		}
+	}
+}
+
+teq_reconcile_subtree = {
+	hidden_effect = {
+		teq_reconcile_character = yes
+		every_vassal_or_below = {
+			limit = { teq_character_relevant = yes }
+			teq_reconcile_character = yes
+		}
+	}
+}
+
+# --- Global Entrypoints ---
+
+teq_world_startup = {
+	hidden_effect = {
+		if = {
+			limit = { teq_world_month_due = yes }
+			teq_world_step = yes
+		}
+		else = {
+			every_independent_ruler = {
+				limit = { is_alive = yes is_landed = yes has_treasury = yes teq_realm_eligible = yes }
+				primary_title = { teq_setup_realm_day1 = yes }
+			}
+		}
+	}
+}
+
+teq_world_step = {
+	hidden_effect = {
+		if = {
+			limit = { teq_world_month_due = yes }
+			set_global_variable = { name = teq_world_month value = teq_month_key }
+			every_independent_ruler = {
+				limit = {
+					is_alive = yes
+					is_landed = yes
+					OR = {
+						has_treasury = yes
+						teq_has_any_active_modifier = yes
+						teq_has_any_active_var = yes
+					}
+				}
+				if = {
+					limit = { teq_realm_eligible = yes }
+					primary_title = { teq_process_realm = yes }
+				}
+				else_if = {
+					limit = {
+						OR = {
+							teq_has_any_active_modifier = yes
+							teq_has_any_active_var = yes
+							primary_title ?= { has_variable = teq_policy_version }
+						}
+					}
+					teq_disable_realm = yes
+				}
+			}
+		}
+	}
+}
+
+# --- Built-in Console Debug Audit Tool (run: effect teq_debug_audit = yes) ---
+
+teq_debug_audit_one_realm = {
+	hidden_effect = {
+		save_scope_as = audit_top
+		save_scope_value_as = { name = audit_top_treasury value = treasury }
+		save_scope_value_as = { name = audit_top_bal value = monthly_character_treasury_balance }
+		save_scope_value_as = { name = audit_top_native_bal value = teq_native_balance }
+		save_scope_value_as = { name = audit_top_pool value = teq_top_liege_monthly_pool }
+		save_scope_value_as = { name = audit_top_payout value = teq_last_payout_sum_val }
+		set_local_variable = { name = cnt_aided value = 0 }
+		set_local_variable = { name = cnt_rich value = 0 }
+		set_local_variable = { name = sum_grants value = 0 }
+		set_local_variable = { name = max_grant value = 0 }
+		set_local_variable = { name = max_grant_treas value = 0 }
+		set_local_variable = { name = richest_treas value = -99999 }
+		set_local_variable = { name = richest_grant value = 0 }
+		every_vassal_or_below = {
+			limit = { teq_landed_vassal_chain_ok = yes }
+			if = {
+				limit = { teq_last_grant_val >= 0.05 }
+				change_local_variable = { name = cnt_aided add = 1 }
+				change_local_variable = { name = sum_grants add = teq_last_grant_val }
+				if = {
+					limit = { teq_last_grant_val > local_var:max_grant }
+					set_local_variable = { name = max_grant value = teq_last_grant_val }
+					set_local_variable = { name = max_grant_treas value = treasury }
+				}
+			}
+			else = {
+				change_local_variable = { name = cnt_rich add = 1 }
+			}
+			if = {
+				limit = { treasury > local_var:richest_treas }
+				set_local_variable = { name = richest_treas value = treasury }
+				set_local_variable = { name = richest_grant value = teq_last_grant_val }
+			}
+		}
+		if = {
+			limit = { has_local_variable = cnt_aided }
+			save_scope_value_as = { name = audit_vassals_aided value = local_var:cnt_aided }
+			save_scope_value_as = { name = audit_vassals_rich_zero value = local_var:cnt_rich }
+			save_scope_value_as = { name = audit_sum_all_tier_grants value = local_var:sum_grants }
+			save_scope_value_as = { name = audit_top_aided_grant value = local_var:max_grant }
+			save_scope_value_as = { name = audit_top_aided_treasury value = local_var:max_grant_treas }
+			save_scope_value_as = { name = audit_richest_vassal_treasury value = local_var:richest_treas }
+			save_scope_value_as = { name = audit_richest_vassal_grant value = local_var:richest_grant }
+		}
+		debug_log = "TEQ_V2_AUDIT_REALM:"
+		debug_log_scopes = yes
+	}
+}
+
+teq_debug_audit = {
+	hidden_effect = {
+		debug_log = "TEQ_V2_AUDIT: ========== START WORLD TREASURY AUDIT =========="
+		every_independent_ruler = {
+			limit = {
+				teq_realm_eligible = yes
+				OR = {
+					highest_held_title_tier >= tier_kingdom
+					government_has_flag = government_is_republic
+					is_ai = no
+				}
+			}
+			teq_debug_audit_one_realm = yes
+		}
+		debug_log = "TEQ_V2_AUDIT: ========== END WORLD TREASURY AUDIT =========="
+	}
+}

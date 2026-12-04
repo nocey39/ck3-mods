@@ -1,0 +1,40 @@
+﻿# Treasury Equalization (TEQ) v2.0.0 - Active Modifiers
+# Zero vanilla overrides. Zero cosmetic status badges on character sheets.
+# All empire budgets (salary, ministry, military, cardinal) remain 100% vanilla.
+
+# 100% central tax collection for Class A bureaucratic treasury governments.
+# Applied per matching government so non-treasury vassals (feudal/tribal/city barons) remain 100% vanilla.
+teq_central_tax_celestial = {
+	hide_effects = yes
+	celestial_government_tax_contribution_add = 1.0
+}
+
+teq_central_tax_administrative = {
+	hide_effects = yes
+	administrative_government_tax_contribution_add = 1.0
+}
+
+teq_central_tax_meritocratic = {
+	hide_effects = yes
+	meritocratic_government_tax_contribution_add = 1.0
+}
+
+teq_central_tax_steppe_admin = {
+	hide_effects = yes
+	steppe_admin_government_tax_contribution_add = 1.0
+}
+
+# 1-step calibrated base incentive lock on Class A landed vassals (default 15% retention of own tax base).
+teq_base_mult_neg = {
+	hide_effects = yes
+	monthly_treasury_from_liege_mult = -1
+	scale = teq_base_mult_neg_scale
+}
+
+# Native zero-sum monthly treasury grant from direct liege (PoC-1..3 engine verified).
+# Engine pays (tax + add) * (1 + mult) directly from direct liege to vassal each month.
+teq_need_grant = {
+	hide_effects = yes
+	monthly_treasury_from_liege_add = 1
+	scale = teq_grant_add_scale
+}
