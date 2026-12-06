@@ -201,15 +201,96 @@ dejure_auto_subject_trigger = {
     is_alive = yes is_ai = yes is_landed = yes
     liege = scope:dejure_auto_owner
     highest_held_title_tier > tier_barony
-    NAND = {
-        has_variable = dejure_auto_keep_for
-        var:dejure_auto_keep_for = scope:dejure_auto_owner
-    }
     exists = primary_title.de_jure_liege.holder
     primary_title.de_jure_liege.holder = {
         is_alive = yes is_ai = yes is_landed = yes
         liege = scope:dejure_auto_owner
         NOT = { this = scope:dejure_auto_subject }
         highest_held_title_tier > scope:dejure_auto_subject.highest_held_title_tier
+    }
+}
+
+# Evaluated in the vassal's scope during Unify Government; verifies the vassal's
+# capital holding type is either natively valid under scope:dejure_auto_owner's
+# government or safely auto-convertible (tribal/nomad/herder -> castle/temple citadel/tribal)
+# so we never break vassal tax/levies with a "Wrong Holding Type" mismatch.
+dejure_auto_unify_gov_holding_compatible_trigger = {
+    exists = capital_province
+    trigger_if = {
+        limit = { capital_province = { has_holding_type = city_holding } }
+        scope:dejure_auto_owner = {
+            OR = {
+                government_has_flag = government_is_republic
+                government_has_flag = government_is_merchant
+                government_has_flag = government_is_administrative
+                government_has_flag = government_is_celestial
+                government_has_flag = government_is_steppe_admin
+                government_has_flag = government_is_meritocratic
+                government_has_flag = government_is_japan_administrative
+                government_has_flag = government_is_wanua
+            }
+        }
+    }
+    trigger_else_if = {
+        limit = { capital_province = { has_holding_type = church_holding } }
+        scope:dejure_auto_owner = {
+            OR = {
+                government_has_flag = government_is_theocracy
+                government_has_flag = government_is_mandala
+                government_has_flag = government_is_merchant
+                rite = { rite_has_doctrine = doctrine_theocracy_lay_clergy }
+            }
+        }
+    }
+    trigger_else_if = {
+        limit = {
+            capital_province = {
+                OR = {
+                    has_holding_type = tribal_holding
+                    has_holding_type = nomad_holding
+                    has_holding_type = herder_holding
+                }
+            }
+        }
+        # Handled cleanly: either natively valid or auto-converted by
+        # dejure_auto_unify_convert_holdings_effect before changing government.
+        always = yes
+    }
+    trigger_else_if = {
+        limit = { capital_province = { has_holding_type = temple_citadel_holding } }
+        scope:dejure_auto_owner = {
+            NOT = { government_has_flag = government_is_herder }
+        }
+    }
+    trigger_else = {
+        # castle_holding and any third-party modded holding types pass safely.
+        always = yes
+    }
+}
+
+# Evaluated in scope:dejure_auto_owner (the liege): whether this government can
+# natively hold tribal_holding without Wrong Holding Type penalties.
+dejure_auto_gov_allows_tribal_holding_trigger = {
+    OR = {
+        government_has_flag = government_is_tribal
+        government_has_flag = government_is_nomadic
+        government_has_flag = government_is_herder
+        government_has_flag = government_is_celestial
+        government_has_flag = government_is_steppe_admin
+        government_has_flag = government_is_meritocratic
+        government_has_flag = government_is_japan_administrative
+        government_has_flag = government_is_japan_feudal
+        government_has_flag = government_is_merchant
+        government_has_flag = government_is_theocracy
+    }
+}
+
+# Evaluated in scope:dejure_auto_owner (the liege): whether this government can
+# natively hold nomad_holding / herder_holding without penalties.
+dejure_auto_gov_allows_nomad_holding_trigger = {
+    OR = {
+        government_has_flag = government_is_nomadic
+        government_has_flag = government_is_herder
+        government_has_flag = government_is_theocracy
     }
 }

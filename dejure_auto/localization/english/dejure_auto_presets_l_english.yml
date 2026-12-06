@@ -36,7 +36,7 @@
  setting_dejure_auto_preset_distribute_domain_1:0 "On"
  setting_dejure_auto_preset_distribute_domain_1_desc:0 "Grants domain counties to nearby de jure lieges; capital and primary titles are kept."
  dejure_auto_preset_apply_label:0 "Apply this game's rules"
- dejure_auto_preset_apply_help:0 "Overwrites the master switch, mode, four vassal tiers and county distribution with this save's rules, and restarts the timer without organising. Keeps protection and the last report. Does not read other presets; unavailable if a rule is missing."
+ dejure_auto_preset_apply_help:0 "Overwrites the master switch, mode, four vassal tiers, county distribution and domain retention with this save's rules, and restarts the timer without organising. Keeps the last report. Does not read other presets; unavailable if a rule is missing."
 
 
 

@@ -1,6 +1,5 @@
 ﻿dejure_auto_feedback_reset_effect = {
     remove_variable = dejure_auto_feedback_checked
-    remove_variable = dejure_auto_feedback_bundle_limit
     set_variable = { name = dejure_auto_feedback_created value = 0 }
     set_variable = { name = dejure_auto_feedback_granted value = 0 }
     set_variable = { name = dejure_auto_feedback_organized value = 0 }

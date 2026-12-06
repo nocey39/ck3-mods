@@ -442,8 +442,7 @@
         limit = { NOT = { has_variable = dejure_auto_unify_government_done } }
         set_variable = { name = dejure_auto_unify_government_done value = 0 }
     }
-    dejure_auto_manual_migrate_effect = yes
-    dejure_auto_manual_prune_effect = yes
+    dejure_auto_retention_validate_effect = yes
 }
 dejure_auto_preferences_inherit_effect = {
     set_variable = {
@@ -839,7 +838,7 @@ dejure_auto_preferences_inherit_effect = {
         value = 1
     }
     remove_variable = dejure_auto_core_duchy
-    remove_variable = dejure_auto_extra_duchy
+    remove_variable = dejure_auto_core_kingdom
     if = {
         limit = {
             scope:previous_player_character = {
@@ -849,18 +848,6 @@ dejure_auto_preferences_inherit_effect = {
         set_variable = {
             name = dejure_auto_domain_keep
             value = scope:previous_player_character.var:dejure_auto_domain_keep
-        }
-    }
-    if = {
-        limit = {
-            var:dejure_auto_domain_keep = 2
-            scope:previous_player_character = {
-                exists = var:dejure_auto_extra_duchy
-            }
-        }
-        set_variable = {
-            name = dejure_auto_extra_duchy
-            value = scope:previous_player_character.var:dejure_auto_extra_duchy
         }
     }
     set_variable = { name = dejure_auto_unify_government value = 0 }
@@ -896,7 +883,7 @@ dejure_auto_preferences_inherit_effect = {
         }
         set_variable = { name = dejure_auto_unify_force_culture value = 1 }
     }
-    dejure_auto_manual_inherit_effect = yes
+    dejure_auto_retention_validate_effect = yes
 }
 dejure_auto_force_check_effect = {
     set_variable = {

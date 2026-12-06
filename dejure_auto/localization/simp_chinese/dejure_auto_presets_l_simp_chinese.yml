@@ -36,7 +36,7 @@
  setting_dejure_auto_preset_distribute_domain_1:0 "开启"
  setting_dejure_auto_preset_distribute_domain_1_desc:0 "把直辖伯爵领分封给境内法理领主；首都与主头衔保留。"
  dejure_auto_preset_apply_label:0 "应用本局游戏规则"
- dejure_auto_preset_apply_help:0 "用本存档规则覆盖总开关、模式、四个封臣层级与直辖分配设置，并重新计时，不立即整理。保留保护对象与上次明细。不读主菜单其他预设，缺规则时不可用。"
+ dejure_auto_preset_apply_help:0 "用本存档规则覆盖总开关、模式、四个封臣层级、直辖分配与保留范围设置，并重新计时，不立即整理。保留上次明细。不读主菜单其他预设，缺规则时不可用。"
 
 
 

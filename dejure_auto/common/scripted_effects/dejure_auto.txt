@@ -87,18 +87,6 @@ dejure_auto_check_effect = {
                     add = 1
                 }
             }
-            if = {
-                limit = {
-                    has_variable = dejure_auto_keep_for
-                    var:dejure_auto_keep_for = scope:dejure_auto_owner
-                }
-                scope:dejure_auto_owner = {
-                    change_variable = {
-                        name = dejure_auto_last_kept
-                        add = 1
-                    }
-                }
-            }
         }
         if = {
             limit = {
@@ -329,10 +317,5 @@ dejure_auto_inherit_effect = {
     }
 }
 dejure_auto_retire_keep_effect = {
-    every_vassal_or_below = {
-        limit = {
-            has_variable = dejure_auto_keep_for
-        }
-        remove_variable = dejure_auto_keep_for
-    }
+    # Legacy vassal-level keep variable retired in v0.12+; kept as no-op for compatibility.
 }

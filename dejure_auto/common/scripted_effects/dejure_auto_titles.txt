@@ -83,6 +83,23 @@
             }
             dejure_auto_create_duchy_effect = yes
         }
+        ordered_alert_usurpable_title = {
+            order_by = tier
+            check_range_bounds = no
+            limit = {
+                tier = tier_duchy
+                dejure_auto_usurp_source_trigger = yes
+                scope:dejure_auto_owner = {
+                    var:dejure_auto_create_duchy = 1
+                    var:dejure_auto_title_used < 20
+                    var:dejure_auto_title_created < 5
+                }
+            }
+            dejure_auto_usurp_title_effect = {
+                TIER_VAR = dejure_auto_create_duchy
+                COST = dejure_auto_create_duchy_cost_value
+            }
+        }
     }
     if = {
         limit = { var:dejure_auto_create_kingdom = 1 }
@@ -100,6 +117,23 @@
             }
             dejure_auto_create_kingdom_effect = yes
         }
+        ordered_alert_usurpable_title = {
+            order_by = tier
+            check_range_bounds = no
+            limit = {
+                tier = tier_kingdom
+                dejure_auto_usurp_source_trigger = yes
+                scope:dejure_auto_owner = {
+                    var:dejure_auto_create_kingdom = 1
+                    var:dejure_auto_title_used < 20
+                    var:dejure_auto_title_created < 5
+                }
+            }
+            dejure_auto_usurp_title_effect = {
+                TIER_VAR = dejure_auto_create_kingdom
+                COST = dejure_auto_create_kingdom_cost_value
+            }
+        }
     }
     if = {
         limit = { var:dejure_auto_create_empire = 1 }
@@ -116,6 +150,23 @@
                 }
             }
             dejure_auto_create_empire_effect = yes
+        }
+        ordered_alert_usurpable_title = {
+            order_by = tier
+            check_range_bounds = no
+            limit = {
+                tier = tier_empire
+                dejure_auto_usurp_source_trigger = yes
+                scope:dejure_auto_owner = {
+                    var:dejure_auto_create_empire = 1
+                    var:dejure_auto_title_used < 20
+                    var:dejure_auto_title_created < 5
+                }
+            }
+            dejure_auto_usurp_title_effect = {
+                TIER_VAR = dejure_auto_create_empire
+                COST = dejure_auto_create_empire_cost_value
+            }
         }
     }
     if = {
@@ -942,6 +993,106 @@ dejure_auto_create_empire_effect = {
             type = created
             save_scope_as = dejure_auto_title_change
             add_claim_on_loss = no
+        }
+        change_title_holder = {
+            holder = scope:dejure_auto_owner
+            change = scope:dejure_auto_title_change
+            take_baronies = no
+        }
+        resolve_title_and_vassal_change = scope:dejure_auto_title_change
+        clear_saved_scope = dejure_auto_title_change
+        if = {
+            limit = {
+                holder = scope:dejure_auto_owner
+            }
+            scope:dejure_auto_owner = {
+                if = {
+                    limit = { scope:dejure_auto_creation_treasury = 1 }
+                    remove_treasury = scope:dejure_auto_creation_charge
+                }
+                else = {
+                    add_gold = { value = scope:dejure_auto_creation_charge multiply = -1 }
+                }
+                change_variable = {
+                    name = dejure_auto_title_paid
+                    add = scope:dejure_auto_creation_charge
+                }
+                change_variable = {
+                    name = dejure_auto_title_created
+                    add = 1
+                }
+                change_variable = {
+                    name = dejure_auto_title_used
+                    add = 1
+                }
+                add_to_variable_list = {
+                    name = dejure_auto_title_created_list
+                    target = scope:dejure_auto_title_target
+                }
+            }
+        }
+        else = {
+            dejure_auto_feedback_record_unconfirmed_effect = yes
+        }
+    }
+    clear_saved_scope = dejure_auto_creation_charge
+    clear_saved_scope = dejure_auto_creation_treasury
+    clear_saved_scope = dejure_auto_title_target
+}
+dejure_auto_usurp_title_effect = {
+    save_scope_as = dejure_auto_title_target
+    if = {
+        limit = {
+            dejure_auto_usurp_source_trigger = yes
+            scope:dejure_auto_owner = {
+                var:$TIER_VAR$ = 1
+                var:dejure_auto_title_used < 20
+                var:dejure_auto_title_created < 5
+                NOT = {
+                    treasury_or_gold >= $COST$
+                    treasury_or_gold >= {
+                        value = $COST$
+                        add = var:dejure_auto_title_reserve
+                    }
+                }
+            }
+        }
+        dejure_auto_feedback_record_funds_effect = yes
+    }
+    if = {
+        limit = {
+            dejure_auto_usurp_source_trigger = yes
+            scope:dejure_auto_owner = {
+                var:$TIER_VAR$ = 1
+                var:dejure_auto_title_used < 20
+                var:dejure_auto_title_created < 5
+                treasury_or_gold >= $COST$
+                treasury_or_gold >= {
+                    value = $COST$
+                    add = var:dejure_auto_title_reserve
+                }
+            }
+        }
+        scope:dejure_auto_owner = {
+            save_scope_value_as = {
+                name = dejure_auto_creation_charge
+                value = $COST$
+            }
+            save_scope_value_as = {
+                name = dejure_auto_creation_treasury
+                value = {
+                    value = 0
+                    if = {
+                        limit = { has_treasury = yes government_allows = replace_gold_cost_by_treasury }
+                        value = 1
+                    }
+                }
+            }
+        }
+        create_title_and_vassal_change = {
+            type = usurped
+            save_scope_as = dejure_auto_title_change
+            add_claim_on_loss = yes
         }
         change_title_holder = {
             holder = scope:dejure_auto_owner

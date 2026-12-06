@@ -16,6 +16,89 @@
     }
 }
 
+dejure_auto_unify_convert_holdings_effect = {
+    save_scope_value_as = { name = feudalize_without_opinion value = yes }
+    scope:dejure_auto_owner = { save_scope_as = actor }
+    if = {
+        limit = {
+            scope:dejure_auto_owner = {
+                dejure_auto_gov_allows_tribal_holding_trigger = no
+            }
+        }
+        every_directly_owned_province = {
+            limit = { has_holding_type = tribal_holding }
+            set_variable = {
+                name = dejure_auto_feudalize_lvl
+                value = combined_building_level
+                days = 1
+            }
+            add_to_temporary_list = dejure_auto_converted_holdings
+            hidden_effect = {
+                holding_pre_feudalize_effect = yes
+                if = {
+                    limit = { scope:dejure_auto_owner = { government_has_flag = government_is_mandala } }
+                    set_holding_type = temple_citadel_holding
+                }
+                else = {
+                    set_holding_type = castle_holding
+                }
+            }
+        }
+    }
+    if = {
+        limit = {
+            scope:dejure_auto_owner = {
+                dejure_auto_gov_allows_nomad_holding_trigger = no
+            }
+        }
+        every_directly_owned_province = {
+            limit = {
+                OR = {
+                    has_holding_type = nomad_holding
+                    has_holding_type = herder_holding
+                }
+            }
+            hidden_effect = {
+                if = {
+                    limit = { scope:dejure_auto_owner = { government_has_flag = government_is_tribal } }
+                    holding_pre_tribalize_effect = yes
+                    set_holding_type = tribal_holding
+                }
+                else_if = {
+                    limit = { scope:dejure_auto_owner = { government_has_flag = government_is_mandala } }
+                    holding_pre_feudalize_effect = yes
+                    set_holding_type = temple_citadel_holding
+                }
+                else = {
+                    holding_pre_feudalize_effect = yes
+                    set_holding_type = castle_holding
+                }
+            }
+        }
+    }
+    clear_saved_scope = actor
+    clear_saved_scope = feudalize_without_opinion
+}
+
+dejure_auto_unify_regenerate_buildings_effect = {
+    every_in_list = {
+        list = dejure_auto_converted_holdings
+        while = {
+            limit = {
+                has_variable = dejure_auto_feudalize_lvl
+                var:dejure_auto_feudalize_lvl > 1
+            }
+            generate_building = yes
+            change_variable = {
+                name = dejure_auto_feudalize_lvl
+                subtract = 1
+            }
+        }
+        remove_variable = dejure_auto_feudalize_lvl
+        remove_from_list = dejure_auto_converted_holdings
+    }
+}
+
 dejure_auto_unify_government_pass_effect = {
     every_vassal_or_below = {
         limit = {
@@ -23,12 +106,45 @@ dejure_auto_unify_government_pass_effect = {
             is_ai = yes
             is_landed = yes
             highest_held_title_tier > tier_barony
-            NOT = { government_has_flag = government_is_theocracy }
+            NOR = {
+                government_has_flag = government_is_theocracy
+                government_has_flag = government_is_holy_order
+                government_has_flag = government_is_mercenary
+                government_has_flag = government_is_landless_adventurer
+                faith.religious_head ?= this
+                rite.head_of_rite ?= this
+            }
             government_type != scope:dejure_auto_owner.government_type
+            dejure_auto_unify_gov_holding_compatible_trigger = yes
             dejure_auto_force_protected_trigger = no
             dejure_auto_force_player_branch_trigger = no
         }
-        change_government = scope:dejure_auto_owner.government_type
+        # Convert incompatible tribal/nomad/herder holdings BEFORE changing government
+        # so the new government never invalidates or suffers Wrong Holding Type.
+        dejure_auto_unify_convert_holdings_effect = yes
+        if = {
+            limit = {
+                scope:dejure_auto_owner = {
+                    government_has_mechanic = administrative
+                }
+            }
+            scope:dejure_auto_owner = { save_scope_as = new_liege }
+            change_to_administrative_effect = yes
+            clear_saved_scope = new_liege
+            clear_saved_scope = governor
+            clear_saved_scope = governor_liege
+            clear_saved_scope = new_admin
+            # Fallback for modded administrative governments not branched in vanilla change_to_administrative_effect.
+            if = {
+                limit = { government_type != scope:dejure_auto_owner.government_type }
+                change_government = scope:dejure_auto_owner.government_type
+            }
+        }
+        else = {
+            change_government = scope:dejure_auto_owner.government_type
+        }
+        # Generate equivalent buildings AFTER government change so new-government buildings are valid.
+        dejure_auto_unify_regenerate_buildings_effect = yes
         if = {
             limit = { government_type = scope:dejure_auto_owner.government_type }
             scope:dejure_auto_owner = {

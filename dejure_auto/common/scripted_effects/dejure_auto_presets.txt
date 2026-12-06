@@ -1,4 +1,4 @@
-dejure_auto_preset_apply_effect = {
+﻿dejure_auto_preset_apply_effect = {
     if = {
         limit = {
             is_ai = no
@@ -549,6 +549,7 @@ dejure_auto_preset_apply_effect = {
                 value = 0
             }
             remove_variable = dejure_auto_core_duchy
+            remove_variable = dejure_auto_core_kingdom
         }
         if = {
             limit = {
@@ -559,6 +560,18 @@ dejure_auto_preset_apply_effect = {
                 value = 1
             }
             remove_variable = dejure_auto_core_duchy
+            remove_variable = dejure_auto_core_kingdom
+        }
+        if = {
+            limit = {
+                has_game_rule = dejure_auto_preset_domain_keep_2
+            }
+            set_variable = {
+                name = dejure_auto_domain_keep
+                value = 2
+            }
+            remove_variable = dejure_auto_core_duchy
+            remove_variable = dejure_auto_core_kingdom
         }
         dejure_auto_restart_effect = yes
     }

@@ -1,4 +1,4 @@
-dejure_auto_grant_native_can_send_trigger = {
+﻿dejure_auto_grant_native_can_send_trigger = {
     trigger_if = {
         limit = {
             scope:puppet_or_actor = {
@@ -546,6 +546,40 @@ dejure_auto_create_source_trigger = {
     dejure_auto_map_title_trigger = yes
     is_noble_family_title = no
     is_head_of_faith = no
+    any_de_jure_county = {
+        dejure_auto_map_county_trigger = yes
+        exists = holder
+        holder = {
+            OR = {
+                this = scope:dejure_auto_owner
+                is_vassal_or_below_of = scope:dejure_auto_owner
+            }
+        }
+    }
+}
+dejure_auto_usurp_source_trigger = {
+    scope:dejure_auto_owner = {
+        var:dejure_auto_title_fee >= 0
+        var:dejure_auto_title_fee <= 200
+        var:dejure_auto_title_reserve >= 0
+    }
+    tier >= tier_duchy
+    tier <= tier_empire
+    tier < scope:dejure_auto_owner.highest_held_title_tier
+    trigger_if = {
+        limit = { scope:dejure_auto_owner = { government_has_flag = government_is_republic } }
+        tier < scope:dejure_auto_owner.primary_title.tier
+    }
+    exists = holder
+    holder = {
+        NOT = { this = scope:dejure_auto_owner }
+        NOT = { is_vassal_or_below_of = scope:dejure_auto_owner }
+        NOT = { scope:dejure_auto_owner = { target_is_liege_or_above = prev } }
+    }
+    dejure_auto_map_title_trigger = yes
+    is_noble_family_title = no
+    is_head_of_faith = no
+    is_leased_out = no
     any_de_jure_county = {
         dejure_auto_map_county_trigger = yes
         exists = holder
