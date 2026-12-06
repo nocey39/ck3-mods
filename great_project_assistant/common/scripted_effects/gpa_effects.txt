@@ -1,0 +1,1588 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.2.1 - Core Scripted Effects
+# 100% additive: ZERO vanilla great_project types or script_values overridden.
+# - 8 pure build-time acceleration tiers (100% -> 0% / -100% native speed).
+# - Independent AI & Player cost multipliers (100/75/50/25/10/0% FREE) for
+#   both Starting AND Contribution/Assistance Funding:
+#     * 0% (FREE): uses atomic same-frame no-experience bridge + exact restore
+#       (and native cost = no for contributions), bypassing reserve floors so
+#       even 0-balance rulers can start/assist while honoring all vanilla rules.
+#     * 10-75%: exact before/after 5-currency snapshot refund (no XP exploit).
+# - NEVER auto-cancels projects (cancel_great_project gives no refunds).
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Initialization, Mid-Save Migration & Player Var Inheritance
+# ------------------------------------------------------------------------------
+gpa_ensure_v2_globals_effect = {
+	if = { limit = { NOT = { has_global_variable = gpa_frequency } } set_global_variable = { name = gpa_frequency value = 1 } }
+	if = { limit = { NOT = { has_global_variable = gpa_location_mode } } set_global_variable = { name = gpa_location_mode value = 3 } }
+	if = { limit = { NOT = { has_global_variable = gpa_start_cd_months } } set_global_variable = { name = gpa_start_cd_months value = 36 } }
+	if = { limit = { NOT = { has_global_variable = gpa_start_batch } } set_global_variable = { name = gpa_start_batch value = 1 } }
+	if = { limit = { NOT = { has_global_variable = gpa_fund_cap } } set_global_variable = { name = gpa_fund_cap value = 4 } }
+	if = { limit = { NOT = { has_global_variable = gpa_cat_border } } set_global_variable = { name = gpa_cat_border value = 0 } }
+	if = { limit = { NOT = { has_global_variable = gpa_ai_allow_religion } } set_global_variable = { name = gpa_ai_allow_religion value = 1 } }
+	if = { limit = { NOT = { has_global_variable = gpa_ai_allow_culture } } set_global_variable = { name = gpa_ai_allow_culture value = 1 } }
+	if = { limit = { NOT = { has_global_variable = gpa_stat_p_started } } set_global_variable = { name = gpa_stat_p_started value = 0 } }
+	if = { limit = { NOT = { has_global_variable = gpa_stat_total_p_started } } set_global_variable = { name = gpa_stat_total_p_started value = 0 } }
+	if = { limit = { NOT = { has_global_variable = gpa_ai_start_cost } } set_global_variable = { name = gpa_ai_start_cost value = 100 } }
+	if = { limit = { NOT = { has_global_variable = gpa_ai_fund_cost } } set_global_variable = { name = gpa_ai_fund_cost value = 100 } }
+	# Normalize legacy >100% slow modes from v0.1/v0.2.0 back to 100% vanilla.
+	if = { limit = { gpa_speed_mode_val > 100 } set_global_variable = { name = gpa_speed_mode value = 100 } }
+}
+
+gpa_initialize_effect = {
+	if = {
+		limit = { NOT = { has_global_variable = gpa_initialized } }
+		set_global_variable = { name = gpa_initialized value = 1 }
+		set_global_variable = { name = gpa_stat_started value = 0 }
+		set_global_variable = { name = gpa_stat_p_started value = 0 }
+		set_global_variable = { name = gpa_stat_ai_funded value = 0 }
+		set_global_variable = { name = gpa_stat_player_funded value = 0 }
+		set_global_variable = { name = gpa_stat_total_started value = 0 }
+		set_global_variable = { name = gpa_stat_total_p_started value = 0 }
+		set_global_variable = { name = gpa_stat_total_ai_funded value = 0 }
+		set_global_variable = { name = gpa_stat_total_player_funded value = 0 }
+		gpa_apply_game_rules_effect = yes
+	}
+	else = {
+		gpa_ensure_v2_globals_effect = yes
+	}
+}
+
+gpa_init_player_vars_effect = {
+	# Per-player cost multipliers (default 100% = vanilla cost)
+	if = { limit = { NOT = { has_variable = gpa_p_start_cost } } set_variable = { name = gpa_p_start_cost value = 100 } }
+	if = { limit = { NOT = { has_variable = gpa_p_fund_cost } } set_variable = { name = gpa_p_fund_cost value = 100 } }
+
+	# Player Auto-Fund (default OFF)
+	if = { limit = { NOT = { has_variable = gpa_player_autofund } } set_variable = { name = gpa_player_autofund value = 0 } }
+	if = { limit = { NOT = { has_variable = gpa_player_reserve } } set_variable = { name = gpa_player_reserve value = 2000 } }
+	if = { limit = { NOT = { has_variable = gpa_player_fund_cap } } set_variable = { name = gpa_player_fund_cap value = 4 } }
+	if = { limit = { NOT = { has_variable = gpa_player_disaster_prio } } set_variable = { name = gpa_player_disaster_prio value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_player_optional } } set_variable = { name = gpa_player_optional value = 0 } }
+
+	# Player Auto-Start (default OFF, independent reserve & concurrency cap)
+	if = { limit = { NOT = { has_variable = gpa_p_start_on } } set_variable = { name = gpa_p_start_on value = 0 } }
+	if = { limit = { NOT = { has_variable = gpa_p_start_reserve } } set_variable = { name = gpa_p_start_reserve value = 3000 } }
+	if = { limit = { NOT = { has_variable = gpa_p_start_max_conc } } set_variable = { name = gpa_p_start_max_conc value = 2 } }
+	if = { limit = { NOT = { has_variable = gpa_p_start_batch } } set_variable = { name = gpa_p_start_batch value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_start_war } } set_variable = { name = gpa_p_start_war value = 0 } }
+	if = { limit = { NOT = { has_variable = gpa_p_start_prio } } set_variable = { name = gpa_p_start_prio value = 2 } }
+	if = { limit = { NOT = { has_variable = gpa_p_start_chain_fund } } set_variable = { name = gpa_p_start_chain_fund value = 1 } }
+
+	# Player category toggles (border OFF by default)
+	if = { limit = { NOT = { has_variable = gpa_p_cat_ministry } } set_variable = { name = gpa_p_cat_ministry value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_cat_wonder } } set_variable = { name = gpa_p_cat_wonder value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_cat_republic } } set_variable = { name = gpa_p_cat_republic value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_cat_church } } set_variable = { name = gpa_p_cat_church value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_cat_border } } set_variable = { name = gpa_p_cat_border value = 0 } }
+
+	# Player granular sub-item allow toggles (sensitive religion/culture OFF by default)
+	if = { limit = { NOT = { has_variable = gpa_p_allow_religion } } set_variable = { name = gpa_p_allow_religion value = 0 } }
+	if = { limit = { NOT = { has_variable = gpa_p_allow_culture } } set_variable = { name = gpa_p_allow_culture value = 0 } }
+	if = { limit = { NOT = { has_variable = gpa_p_allow_barracks } } set_variable = { name = gpa_p_allow_barracks value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_allow_capital } } set_variable = { name = gpa_p_allow_capital value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_allow_wall } } set_variable = { name = gpa_p_allow_wall value = 1 } }
+	if = { limit = { NOT = { has_variable = gpa_p_allow_canal } } set_variable = { name = gpa_p_allow_canal value = 1 } }
+
+	# Overview counters
+	if = { limit = { NOT = { has_variable = gpa_cnt_planned } } set_variable = { name = gpa_cnt_planned value = 0 } }
+	if = { limit = { NOT = { has_variable = gpa_cnt_building } } set_variable = { name = gpa_cnt_building value = 0 } }
+}
+
+gpa_inherit_player_vars_effect = {
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_cost } } set_variable = { name = gpa_p_start_cost value = scope:previous_player_character.var:gpa_p_start_cost } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_fund_cost } } set_variable = { name = gpa_p_fund_cost value = scope:previous_player_character.var:gpa_p_fund_cost } }
+
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_player_autofund } } set_variable = { name = gpa_player_autofund value = scope:previous_player_character.var:gpa_player_autofund } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_player_reserve } } set_variable = { name = gpa_player_reserve value = scope:previous_player_character.var:gpa_player_reserve } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_player_fund_cap } } set_variable = { name = gpa_player_fund_cap value = scope:previous_player_character.var:gpa_player_fund_cap } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_player_disaster_prio } } set_variable = { name = gpa_player_disaster_prio value = scope:previous_player_character.var:gpa_player_disaster_prio } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_player_optional } } set_variable = { name = gpa_player_optional value = scope:previous_player_character.var:gpa_player_optional } }
+
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_on } } set_variable = { name = gpa_p_start_on value = scope:previous_player_character.var:gpa_p_start_on } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_reserve } } set_variable = { name = gpa_p_start_reserve value = scope:previous_player_character.var:gpa_p_start_reserve } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_max_conc } } set_variable = { name = gpa_p_start_max_conc value = scope:previous_player_character.var:gpa_p_start_max_conc } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_batch } } set_variable = { name = gpa_p_start_batch value = scope:previous_player_character.var:gpa_p_start_batch } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_war } } set_variable = { name = gpa_p_start_war value = scope:previous_player_character.var:gpa_p_start_war } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_prio } } set_variable = { name = gpa_p_start_prio value = scope:previous_player_character.var:gpa_p_start_prio } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_start_chain_fund } } set_variable = { name = gpa_p_start_chain_fund value = scope:previous_player_character.var:gpa_p_start_chain_fund } }
+
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_cat_ministry } } set_variable = { name = gpa_p_cat_ministry value = scope:previous_player_character.var:gpa_p_cat_ministry } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_cat_wonder } } set_variable = { name = gpa_p_cat_wonder value = scope:previous_player_character.var:gpa_p_cat_wonder } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_cat_republic } } set_variable = { name = gpa_p_cat_republic value = scope:previous_player_character.var:gpa_p_cat_republic } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_cat_church } } set_variable = { name = gpa_p_cat_church value = scope:previous_player_character.var:gpa_p_cat_church } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_cat_border } } set_variable = { name = gpa_p_cat_border value = scope:previous_player_character.var:gpa_p_cat_border } }
+
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_allow_religion } } set_variable = { name = gpa_p_allow_religion value = scope:previous_player_character.var:gpa_p_allow_religion } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_allow_culture } } set_variable = { name = gpa_p_allow_culture value = scope:previous_player_character.var:gpa_p_allow_culture } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_allow_barracks } } set_variable = { name = gpa_p_allow_barracks value = scope:previous_player_character.var:gpa_p_allow_barracks } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_allow_capital } } set_variable = { name = gpa_p_allow_capital value = scope:previous_player_character.var:gpa_p_allow_capital } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_allow_wall } } set_variable = { name = gpa_p_allow_wall value = scope:previous_player_character.var:gpa_p_allow_wall } }
+	if = { limit = { scope:previous_player_character = { has_variable = gpa_p_allow_canal } } set_variable = { name = gpa_p_allow_canal value = scope:previous_player_character.var:gpa_p_allow_canal } }
+}
+
+gpa_apply_game_rules_effect = {
+	if = { limit = { has_game_rule = gpa_rule_enabled_off } set_global_variable = { name = gpa_enabled value = 0 } }
+	else = { set_global_variable = { name = gpa_enabled value = 1 } }
+
+	if = { limit = { has_game_rule = gpa_rule_scope_player_realm } set_global_variable = { name = gpa_scope value = 1 } }
+	else_if = { limit = { has_game_rule = gpa_rule_scope_all } set_global_variable = { name = gpa_scope value = 3 } }
+	else = { set_global_variable = { name = gpa_scope value = 2 } }
+
+	set_global_variable = { name = gpa_location_mode value = 3 }
+	set_global_variable = { name = gpa_frequency value = 1 }
+	set_global_variable = { name = gpa_ai_start_cost value = 100 }
+	set_global_variable = { name = gpa_ai_fund_cost value = 100 }
+
+	if = {
+		limit = { has_game_rule = gpa_rule_ai_start_off }
+		set_global_variable = { name = gpa_ai_start_on value = 0 }
+		set_global_variable = { name = gpa_start_cd_months value = 36 }
+		set_global_variable = { name = gpa_start_batch value = 1 }
+		set_global_variable = { name = gpa_start_chance value = 50 }
+		set_global_variable = { name = gpa_start_reserve value = 3000 }
+		set_global_variable = { name = gpa_max_concurrent value = 2 }
+	}
+	else_if = {
+		limit = { has_game_rule = gpa_rule_ai_start_conservative }
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_start_cd_months value = 60 }
+		set_global_variable = { name = gpa_start_batch value = 1 }
+		set_global_variable = { name = gpa_start_chance value = 25 }
+		set_global_variable = { name = gpa_start_reserve value = 6000 }
+		set_global_variable = { name = gpa_max_concurrent value = 1 }
+	}
+	else_if = {
+		limit = { has_game_rule = gpa_rule_ai_start_active }
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_start_cd_months value = 6 }
+		set_global_variable = { name = gpa_start_batch value = 2 }
+		set_global_variable = { name = gpa_start_chance value = 75 }
+		set_global_variable = { name = gpa_start_reserve value = 1500 }
+		set_global_variable = { name = gpa_max_concurrent value = 5 }
+	}
+	else_if = {
+		limit = { has_game_rule = gpa_rule_ai_start_frenzy }
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_frequency value = 2 }
+		set_global_variable = { name = gpa_start_cd_months value = 0 }
+		set_global_variable = { name = gpa_start_batch value = 0 }
+		set_global_variable = { name = gpa_start_chance value = 100 }
+		set_global_variable = { name = gpa_start_reserve value = 500 }
+		set_global_variable = { name = gpa_max_concurrent value = 0 }
+	}
+	else = {
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_start_cd_months value = 36 }
+		set_global_variable = { name = gpa_start_batch value = 1 }
+		set_global_variable = { name = gpa_start_chance value = 50 }
+		set_global_variable = { name = gpa_start_reserve value = 3000 }
+		set_global_variable = { name = gpa_max_concurrent value = 2 }
+	}
+
+	set_global_variable = { name = gpa_start_at_war value = 0 }
+	set_global_variable = { name = gpa_cat_ministry value = 1 }
+	set_global_variable = { name = gpa_cat_wonder value = 1 }
+	set_global_variable = { name = gpa_cat_republic value = 1 }
+	set_global_variable = { name = gpa_cat_church value = 1 }
+	set_global_variable = { name = gpa_cat_border value = 0 }
+	set_global_variable = { name = gpa_ai_allow_religion value = 1 }
+	set_global_variable = { name = gpa_ai_allow_culture value = 1 }
+
+	if = {
+		limit = { has_game_rule = gpa_rule_ai_fund_off }
+		set_global_variable = { name = gpa_ai_fund_on value = 0 }
+		set_global_variable = { name = gpa_fund_chance value = 60 }
+		set_global_variable = { name = gpa_fund_reserve value = 800 }
+		set_global_variable = { name = gpa_fund_cap value = 4 }
+		set_global_variable = { name = gpa_fund_optional value = 0 }
+	}
+	else_if = {
+		limit = { has_game_rule = gpa_rule_ai_fund_conservative }
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 30 }
+		set_global_variable = { name = gpa_fund_reserve value = 1500 }
+		set_global_variable = { name = gpa_fund_cap value = 4 }
+		set_global_variable = { name = gpa_fund_optional value = 0 }
+	}
+	else_if = {
+		limit = { has_game_rule = gpa_rule_ai_fund_active }
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 100 }
+		set_global_variable = { name = gpa_fund_reserve value = 300 }
+		set_global_variable = { name = gpa_fund_cap value = 12 }
+		set_global_variable = { name = gpa_fund_optional value = 1 }
+	}
+	else_if = {
+		limit = { has_game_rule = gpa_rule_ai_fund_frenzy }
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 100 }
+		set_global_variable = { name = gpa_fund_reserve value = 300 }
+		set_global_variable = { name = gpa_fund_cap value = 32 }
+		set_global_variable = { name = gpa_fund_optional value = 1 }
+	}
+	else = {
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 60 }
+		set_global_variable = { name = gpa_fund_reserve value = 800 }
+		set_global_variable = { name = gpa_fund_cap value = 4 }
+		set_global_variable = { name = gpa_fund_optional value = 0 }
+	}
+
+	set_global_variable = { name = gpa_fund_at_war value = 0 }
+	set_global_variable = { name = gpa_fund_player_prio value = 1 }
+
+	# Pure acceleration build speed presets (100% -> 0% / -100%)
+	if = { limit = { has_game_rule = gpa_rule_build_speed_75 } set_global_variable = { name = gpa_speed_mode value = 75 } }
+	else_if = { limit = { has_game_rule = gpa_rule_build_speed_50 } set_global_variable = { name = gpa_speed_mode value = 50 } }
+	else_if = { limit = { has_game_rule = gpa_rule_build_speed_30 } set_global_variable = { name = gpa_speed_mode value = 30 } }
+	else_if = { limit = { has_game_rule = gpa_rule_build_speed_20 } set_global_variable = { name = gpa_speed_mode value = 20 } }
+	else_if = { limit = { has_game_rule = gpa_rule_build_speed_10 } set_global_variable = { name = gpa_speed_mode value = 10 } }
+	else_if = { limit = { has_game_rule = gpa_rule_build_speed_5 } set_global_variable = { name = gpa_speed_mode value = 5 } }
+	else_if = { limit = { has_game_rule = gpa_rule_build_speed_0 } set_global_variable = { name = gpa_speed_mode value = 0 } }
+	else = { set_global_variable = { name = gpa_speed_mode value = 100 } }
+}
+
+gpa_kickstart_monthly_effect = {
+	every_player = {
+		if = {
+			limit = { is_alive = yes }
+			trigger_event = { on_action = gpa_monthly_followup days = 30 }
+			trigger_event = { on_action = gpa_monthly_followup days = 60 }
+		}
+	}
+	every_independent_ruler = {
+		limit = { is_ai = yes gpa_realm_in_scope = yes }
+		trigger_event = { on_action = gpa_monthly_followup days = { 15 45 } }
+		trigger_event = { on_action = gpa_monthly_followup days = { 46 75 } }
+	}
+}
+
+gpa_clear_all_realm_cooldowns_effect = {
+	every_independent_ruler = {
+		primary_title ?= {
+			if = { limit = { has_variable = gpa_next_start_month } remove_variable = gpa_next_start_month }
+		}
+	}
+}
+
+gpa_run_character_tick_effect = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = gpa_last_pulse_month }
+				var:gpa_last_pulse_month != gpa_month_key
+			}
+		}
+		set_variable = { name = gpa_last_pulse_month value = gpa_month_key }
+
+		if = {
+			limit = { is_ai = no }
+			gpa_init_player_vars_effect = yes
+			if = {
+				limit = { gpa_is_enabled = yes }
+				if = { limit = { gpa_p_start_on = yes } gpa_player_autostart_effect = yes }
+				if = { limit = { gpa_player_autofund_on = yes } gpa_player_autofund_effect = yes }
+			}
+			if = { limit = { has_variable = gpa_panel_open } gpa_refresh_overview_effect = yes }
+		}
+
+		if = {
+			limit = { is_independent_ruler = yes }
+			if = {
+				limit = { gpa_is_enabled = yes gpa_realm_in_scope = yes }
+				gpa_process_realm_pulse_effect = yes
+			}
+			else = {
+				gpa_clear_speed_modifier_effect = yes
+			}
+		}
+		else_if = {
+			limit = {
+				gpa_has_any_speed_modifier = yes
+				OR = {
+					gpa_is_enabled = no
+					NOT = { top_liege ?= { gpa_realm_in_scope = yes } }
+					gpa_speed_mode_val = 100
+				}
+			}
+			gpa_clear_speed_modifier_effect = yes
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 2. Zero-Override Atomic Cost Wrapper (Character scope)
+# Exact 5-currency snapshot (treasury, gold, piety, prestige, influence).
+# Always uses *_no_experience so devotion / fame / influence levels never inflate!
+# ------------------------------------------------------------------------------
+gpa_begin_free_bridge_effect = {
+	set_local_variable = { name = gpa_fb_gold value = gold }
+	if = { limit = { gold < 50000 } add_gold = 50000 }
+	if = {
+		limit = { has_treasury = yes }
+		set_local_variable = { name = gpa_fb_treasury value = treasury }
+		if = { limit = { treasury < 50000 } add_treasury = 50000 }
+	}
+	set_local_variable = { name = gpa_fb_piety value = piety }
+	if = { limit = { piety < 20000 } add_piety_no_experience = 20000 }
+	set_local_variable = { name = gpa_fb_prestige value = prestige }
+	if = { limit = { prestige < 20000 } add_prestige_no_experience = 20000 }
+	if = {
+		limit = { gpa_uses_influence = yes }
+		set_local_variable = { name = gpa_fb_influence value = influence }
+		if = { limit = { influence < 20000 } change_influence_no_experience = 20000 }
+	}
+}
+
+gpa_end_free_bridge_effect = {
+	# Restore exact gold
+	set_local_variable = { name = gpa_tmp_d value = gold }
+	change_local_variable = { name = gpa_tmp_d subtract = local_var:gpa_fb_gold }
+	if = { limit = { local_var:gpa_tmp_d > 0 } remove_short_term_gold = local_var:gpa_tmp_d }
+	else_if = {
+		limit = { local_var:gpa_tmp_d < 0 }
+		change_local_variable = { name = gpa_tmp_d multiply = -1 }
+		add_gold = local_var:gpa_tmp_d
+	}
+	remove_local_variable = gpa_fb_gold
+
+	# Restore exact treasury
+	if = {
+		limit = { has_treasury = yes has_local_variable = gpa_fb_treasury }
+		set_local_variable = { name = gpa_tmp_d value = treasury }
+		change_local_variable = { name = gpa_tmp_d subtract = local_var:gpa_fb_treasury }
+		if = { limit = { local_var:gpa_tmp_d > 0 } remove_treasury = local_var:gpa_tmp_d }
+		else_if = {
+			limit = { local_var:gpa_tmp_d < 0 }
+			change_local_variable = { name = gpa_tmp_d multiply = -1 }
+			add_treasury = local_var:gpa_tmp_d
+		}
+		remove_local_variable = gpa_fb_treasury
+	}
+
+	# Restore exact piety (no XP)
+	set_local_variable = { name = gpa_tmp_d value = local_var:gpa_fb_piety }
+	change_local_variable = { name = gpa_tmp_d subtract = piety }
+	if = { limit = { local_var:gpa_tmp_d != 0 } add_piety_no_experience = local_var:gpa_tmp_d }
+	remove_local_variable = gpa_fb_piety
+
+	# Restore exact prestige (no XP)
+	set_local_variable = { name = gpa_tmp_d value = local_var:gpa_fb_prestige }
+	change_local_variable = { name = gpa_tmp_d subtract = prestige }
+	if = { limit = { local_var:gpa_tmp_d != 0 } add_prestige_no_experience = local_var:gpa_tmp_d }
+	remove_local_variable = gpa_fb_prestige
+
+	# Restore exact influence (no XP)
+	if = {
+		limit = { gpa_uses_influence = yes has_local_variable = gpa_fb_influence }
+		set_local_variable = { name = gpa_tmp_d value = local_var:gpa_fb_influence }
+		change_local_variable = { name = gpa_tmp_d subtract = influence }
+		if = { limit = { local_var:gpa_tmp_d != 0 } change_influence_no_experience = local_var:gpa_tmp_d }
+		remove_local_variable = gpa_fb_influence
+	}
+	remove_local_variable = gpa_tmp_d
+}
+
+gpa_begin_discount_snap_effect = {
+	set_local_variable = { name = gpa_ds_gold value = gold }
+	if = { limit = { has_treasury = yes } set_local_variable = { name = gpa_ds_treasury value = treasury } }
+	set_local_variable = { name = gpa_ds_piety value = piety }
+	set_local_variable = { name = gpa_ds_prestige value = prestige }
+	if = { limit = { gpa_uses_influence = yes } set_local_variable = { name = gpa_ds_influence value = influence } }
+}
+
+# Parameter: COST_PCT = script_value returning 10..75 (refunds (100 - COST_PCT)%)
+gpa_end_discount_snap_effect = {
+	set_local_variable = { name = gpa_ref_pct value = 100 }
+	change_local_variable = { name = gpa_ref_pct subtract = $COST_PCT$ }
+	if = {
+		limit = { local_var:gpa_ref_pct > 0 }
+		# Gold refund
+		set_local_variable = { name = gpa_spent value = local_var:gpa_ds_gold }
+		change_local_variable = { name = gpa_spent subtract = gold }
+		if = {
+			limit = { local_var:gpa_spent > 0 }
+			change_local_variable = { name = gpa_spent multiply = local_var:gpa_ref_pct }
+			change_local_variable = { name = gpa_spent divide = 100 }
+			add_gold = local_var:gpa_spent
+		}
+		# Treasury refund
+		if = {
+			limit = { has_treasury = yes has_local_variable = gpa_ds_treasury }
+			set_local_variable = { name = gpa_spent value = local_var:gpa_ds_treasury }
+			change_local_variable = { name = gpa_spent subtract = treasury }
+			if = {
+				limit = { local_var:gpa_spent > 0 }
+				change_local_variable = { name = gpa_spent multiply = local_var:gpa_ref_pct }
+				change_local_variable = { name = gpa_spent divide = 100 }
+				add_treasury = local_var:gpa_spent
+			}
+		}
+		# Piety refund (no XP)
+		set_local_variable = { name = gpa_spent value = local_var:gpa_ds_piety }
+		change_local_variable = { name = gpa_spent subtract = piety }
+		if = {
+			limit = { local_var:gpa_spent > 0 }
+			change_local_variable = { name = gpa_spent multiply = local_var:gpa_ref_pct }
+			change_local_variable = { name = gpa_spent divide = 100 }
+			add_piety_no_experience = local_var:gpa_spent
+		}
+		# Prestige refund (no XP)
+		set_local_variable = { name = gpa_spent value = local_var:gpa_ds_prestige }
+		change_local_variable = { name = gpa_spent subtract = prestige }
+		if = {
+			limit = { local_var:gpa_spent > 0 }
+			change_local_variable = { name = gpa_spent multiply = local_var:gpa_ref_pct }
+			change_local_variable = { name = gpa_spent divide = 100 }
+			add_prestige_no_experience = local_var:gpa_spent
+		}
+		# Influence refund (no XP)
+		if = {
+			limit = { gpa_uses_influence = yes has_local_variable = gpa_ds_influence }
+			set_local_variable = { name = gpa_spent value = local_var:gpa_ds_influence }
+			change_local_variable = { name = gpa_spent subtract = influence }
+			if = {
+				limit = { local_var:gpa_spent > 0 }
+				change_local_variable = { name = gpa_spent multiply = local_var:gpa_ref_pct }
+				change_local_variable = { name = gpa_spent divide = 100 }
+				change_influence_no_experience = local_var:gpa_spent
+			}
+		}
+		if = { limit = { has_local_variable = gpa_spent } remove_local_variable = gpa_spent }
+	}
+	remove_local_variable = gpa_ref_pct
+	remove_local_variable = gpa_ds_gold
+	if = { limit = { has_local_variable = gpa_ds_treasury } remove_local_variable = gpa_ds_treasury }
+	remove_local_variable = gpa_ds_piety
+	remove_local_variable = gpa_ds_prestige
+	if = { limit = { has_local_variable = gpa_ds_influence } remove_local_variable = gpa_ds_influence }
+}
+
+# Fund scope:gpa_contrib on the scoped character honoring gpa_actor_fund_cost_val.
+# Assumes caller already checked free-mode bridge or normal can_fund_project_contribution.
+gpa_execute_fund_contrib_effect = {
+	if = {
+		limit = { gpa_actor_fund_cost_val <= 0 }
+		fund_great_project_contribution = {
+			contribution = scope:gpa_contrib
+			cost = no
+			check_can_contribute = yes
+		}
+	}
+	else_if = {
+		limit = { gpa_actor_fund_cost_val < 100 }
+		gpa_begin_discount_snap_effect = yes
+		fund_great_project_contribution = {
+			contribution = scope:gpa_contrib
+			cost = yes
+			check_can_contribute = yes
+		}
+		gpa_end_discount_snap_effect = { COST_PCT = gpa_actor_fund_cost_val }
+	}
+	else = {
+		fund_great_project_contribution = {
+			contribution = scope:gpa_contrib
+			cost = yes
+			check_can_contribute = yes
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 3. Native Build Speed Modifier Sync (Pure acceleration: 75% -> 0% / -100%)
+# ------------------------------------------------------------------------------
+gpa_clear_speed_modifier_effect = {
+	if = { limit = { has_character_modifier = gpa_speed_75 } remove_character_modifier = gpa_speed_75 }
+	if = { limit = { has_character_modifier = gpa_speed_50 } remove_character_modifier = gpa_speed_50 }
+	if = { limit = { has_character_modifier = gpa_speed_30 } remove_character_modifier = gpa_speed_30 }
+	if = { limit = { has_character_modifier = gpa_speed_20 } remove_character_modifier = gpa_speed_20 }
+	if = { limit = { has_character_modifier = gpa_speed_10 } remove_character_modifier = gpa_speed_10 }
+	if = { limit = { has_character_modifier = gpa_speed_5 } remove_character_modifier = gpa_speed_5 }
+	if = { limit = { has_character_modifier = gpa_speed_0 } remove_character_modifier = gpa_speed_0 }
+}
+
+gpa_apply_speed_modifier_effect = {
+	if = {
+		limit = { gpa_is_enabled = no gpa_has_any_speed_modifier = yes }
+		gpa_clear_speed_modifier_effect = yes
+	}
+	else_if = {
+		limit = { gpa_is_enabled = yes }
+		if = {
+			limit = { gpa_speed_mode_val = 75 }
+			if = { limit = { NOT = { has_character_modifier = gpa_speed_75 } } gpa_clear_speed_modifier_effect = yes add_character_modifier = { modifier = gpa_speed_75 } }
+		}
+		else_if = {
+			limit = { gpa_speed_mode_val = 50 }
+			if = { limit = { NOT = { has_character_modifier = gpa_speed_50 } } gpa_clear_speed_modifier_effect = yes add_character_modifier = { modifier = gpa_speed_50 } }
+		}
+		else_if = {
+			limit = { gpa_speed_mode_val = 30 }
+			if = { limit = { NOT = { has_character_modifier = gpa_speed_30 } } gpa_clear_speed_modifier_effect = yes add_character_modifier = { modifier = gpa_speed_30 } }
+		}
+		else_if = {
+			limit = { gpa_speed_mode_val = 20 }
+			if = { limit = { NOT = { has_character_modifier = gpa_speed_20 } } gpa_clear_speed_modifier_effect = yes add_character_modifier = { modifier = gpa_speed_20 } }
+		}
+		else_if = {
+			limit = { gpa_speed_mode_val = 10 }
+			if = { limit = { NOT = { has_character_modifier = gpa_speed_10 } } gpa_clear_speed_modifier_effect = yes add_character_modifier = { modifier = gpa_speed_10 } }
+		}
+		else_if = {
+			limit = { gpa_speed_mode_val = 5 }
+			if = { limit = { NOT = { has_character_modifier = gpa_speed_5 } } gpa_clear_speed_modifier_effect = yes add_character_modifier = { modifier = gpa_speed_5 } }
+		}
+		else_if = {
+			limit = { gpa_speed_mode_val = 0 }
+			if = { limit = { NOT = { has_character_modifier = gpa_speed_0 } } gpa_clear_speed_modifier_effect = yes add_character_modifier = { modifier = gpa_speed_0 } }
+		}
+		else = {
+			gpa_clear_speed_modifier_effect = yes
+		}
+	}
+}
+
+gpa_sync_realm_build_speed_effect = {
+	save_temporary_scope_as = gpa_spd_top
+	if = {
+		limit = { gpa_is_enabled = yes gpa_realm_in_scope = yes gpa_speed_mode_val != 100 }
+		gpa_apply_speed_modifier_effect = yes
+		every_great_project = {
+			limit = { gpa_project_is_active = yes gpa_project_belongs_to_top = { TOP = scope:gpa_spd_top } }
+			great_project_location ?= {
+				county.holder ?= { gpa_apply_speed_modifier_effect = yes }
+				barony.holder ?= { gpa_apply_speed_modifier_effect = yes }
+			}
+		}
+	}
+	else = {
+		gpa_clear_speed_modifier_effect = yes
+		every_great_project = {
+			limit = { gpa_project_is_active = yes gpa_project_belongs_to_top = { TOP = scope:gpa_spd_top } }
+			great_project_location ?= {
+				county.holder ?= { gpa_clear_speed_modifier_effect = yes }
+				barony.holder ?= { gpa_clear_speed_modifier_effect = yes }
+			}
+		}
+	}
+}
+
+gpa_sync_all_build_speed_effect = {
+	every_independent_ruler = {
+		if = { limit = { gpa_is_enabled = yes gpa_realm_in_scope = yes gpa_speed_mode_val != 100 } gpa_apply_speed_modifier_effect = yes }
+		else = { gpa_clear_speed_modifier_effect = yes }
+	}
+	every_great_project = {
+		limit = { gpa_project_is_active = yes }
+		great_project_location ?= {
+			county.holder ?= {
+				if = { limit = { gpa_is_enabled = yes gpa_speed_mode_val != 100 top_liege ?= { gpa_realm_in_scope = yes } } gpa_apply_speed_modifier_effect = yes }
+				else = { gpa_clear_speed_modifier_effect = yes }
+			}
+			barony.holder ?= {
+				if = { limit = { gpa_is_enabled = yes gpa_speed_mode_val != 100 top_liege ?= { gpa_realm_in_scope = yes } } gpa_apply_speed_modifier_effect = yes }
+				else = { gpa_clear_speed_modifier_effect = yes }
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 4. Parameterized Province Lookup (Random / Domain First / Smart Scoring)
+# Expected scopes: scope:gpa_founder, scope:gpa_top_liege
+# When actor start cost is 0%, caller wraps pick in gpa_begin/end_free_bridge_effect.
+# When actor start cost is 10-75%, gpa_plan_in_target_province refunds exact delta.
+# ------------------------------------------------------------------------------
+gpa_plan_in_target_province = {
+	if = {
+		limit = { scope:gpa_founder = { gpa_actor_start_cost_val > 0 gpa_actor_start_cost_val < 100 } }
+		scope:gpa_founder = { gpa_begin_discount_snap_effect = yes }
+		plan_great_project = {
+			founder = scope:gpa_founder
+			great_project_type = $TYPE$
+		}
+		scope:gpa_founder = { gpa_end_discount_snap_effect = { COST_PCT = gpa_actor_start_cost_val } }
+	}
+	else = {
+		plan_great_project = {
+			founder = scope:gpa_founder
+			great_project_type = $TYPE$
+		}
+	}
+	set_local_variable = { name = gpa_did_start value = 1 }
+	if = {
+		limit = { scope:gpa_founder = { is_ai = yes } }
+		change_global_variable = { name = gpa_stat_total_started add = 1 }
+		if = { limit = { has_local_variable = gpa_manual_run } change_global_variable = { name = gpa_stat_started add = 1 } }
+	}
+	else = {
+		change_global_variable = { name = gpa_stat_total_p_started add = 1 }
+		if = { limit = { has_local_variable = gpa_manual_run } change_global_variable = { name = gpa_stat_p_started add = 1 } }
+	}
+	if = {
+		limit = { gpa_speed_mode_val != 100 }
+		county.holder ?= { gpa_apply_speed_modifier_effect = yes }
+		barony.holder ?= { gpa_apply_speed_modifier_effect = yes }
+	}
+}
+
+gpa_try_plan_capital = {
+	if = {
+		limit = {
+			scope:gpa_founder = {
+				can_plan_great_project = great_project_type:$TYPE$
+				exists = capital_province
+				can_plan_great_project_in_province = { type_name = $TYPE$ province = capital_province }
+			}
+		}
+		scope:gpa_founder.capital_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+	}
+	else_if = {
+		limit = {
+			scope:gpa_founder = { can_plan_great_project = great_project_type:$TYPE$ }
+			scope:gpa_top_liege = { exists = capital_province }
+			scope:gpa_founder = {
+				can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_top_liege.capital_province }
+			}
+		}
+		scope:gpa_top_liege.capital_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+	}
+}
+
+gpa_try_plan_top_realm = {
+	if = {
+		limit = { scope:gpa_founder = { can_plan_great_project = great_project_type:$TYPE$ } }
+		if = {
+			limit = { gpa_location_mode_val = 3 }
+			scope:gpa_top_liege = {
+				ordered_realm_county = {
+					limit = {
+						exists = title_province
+						save_temporary_scope_as = gpa_chk_c
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_c.title_province } }
+					}
+					order_by = $SCORE$
+					max = 1
+					title_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+				}
+			}
+		}
+		else_if = {
+			limit = { gpa_location_mode_val = 2 }
+			scope:gpa_founder = {
+				random_held_title = {
+					limit = {
+						tier = tier_county
+						exists = title_province
+						save_temporary_scope_as = gpa_chk_fc
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_fc.title_province } }
+					}
+					title_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+				}
+			}
+			if = {
+				limit = { NOT = { has_local_variable = gpa_did_start } }
+				scope:gpa_top_liege = {
+					random_held_title = {
+						limit = {
+							tier = tier_county
+							exists = title_province
+							save_temporary_scope_as = gpa_chk_tc
+							scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_tc.title_province } }
+						}
+						title_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+					}
+				}
+			}
+			if = {
+				limit = { NOT = { has_local_variable = gpa_did_start } }
+				scope:gpa_top_liege = {
+					random_realm_county = {
+						limit = {
+							exists = title_province
+							save_temporary_scope_as = gpa_pick_c
+							scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_pick_c.title_province } }
+						}
+						title_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+					}
+				}
+			}
+		}
+		else = {
+			scope:gpa_top_liege = {
+				random_realm_county = {
+					limit = {
+						exists = title_province
+						save_temporary_scope_as = gpa_pick_c
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_pick_c.title_province } }
+					}
+					title_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+				}
+			}
+		}
+	}
+}
+
+gpa_try_plan_capital_or_realm = {
+	gpa_try_plan_capital = { TYPE = $TYPE$ }
+	if = { limit = { NOT = { has_local_variable = gpa_did_start } } gpa_try_plan_top_realm = { TYPE = $TYPE$ SCORE = gpa_score_dev_county } }
+	if = {
+		limit = {
+			NOT = { has_local_variable = gpa_did_start }
+			scope:gpa_top_liege = {
+				any_realm_province = {
+					save_temporary_scope_as = gpa_chk_p
+					scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_p } }
+				}
+			}
+		}
+		scope:gpa_top_liege = {
+			random_realm_province = {
+				limit = {
+					save_temporary_scope_as = gpa_pick_p
+					scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_pick_p } }
+				}
+				gpa_plan_in_target_province = { TYPE = $TYPE$ }
+			}
+		}
+	}
+}
+
+gpa_try_plan_grand_canal = {
+	if = {
+		limit = { scope:gpa_founder = { can_plan_great_project = great_project_type:grand_canals } }
+		if = {
+			limit = { gpa_location_mode_val = 3 }
+			scope:gpa_top_liege = {
+				ordered_realm_county = {
+					limit = {
+						exists = title_province
+						title_province = { geographical_region = dlc_tgp_grand_canal_region }
+						save_temporary_scope_as = gpa_chk_gc
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = grand_canals province = scope:gpa_chk_gc.title_province } }
+					}
+					order_by = gpa_score_dev_county
+					max = 1
+					title_province = { gpa_plan_in_target_province = { TYPE = grand_canals } }
+				}
+			}
+		}
+		else_if = {
+			limit = { gpa_location_mode_val = 2 }
+			scope:gpa_top_liege = {
+				random_realm_county = {
+					limit = {
+						OR = { holder ?= scope:gpa_founder holder ?= scope:gpa_top_liege }
+						exists = title_province
+						title_province = { geographical_region = dlc_tgp_grand_canal_region }
+						save_temporary_scope_as = gpa_chk_gc
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = grand_canals province = scope:gpa_chk_gc.title_province } }
+					}
+					title_province = { gpa_plan_in_target_province = { TYPE = grand_canals } }
+				}
+			}
+			if = {
+				limit = { NOT = { has_local_variable = gpa_did_start } }
+				scope:gpa_top_liege = {
+					random_realm_county = {
+						limit = {
+							exists = title_province
+							title_province = { geographical_region = dlc_tgp_grand_canal_region }
+							save_temporary_scope_as = gpa_pick_gc
+							scope:gpa_founder = { can_plan_great_project_in_province = { type_name = grand_canals province = scope:gpa_pick_gc.title_province } }
+						}
+						title_province = { gpa_plan_in_target_province = { TYPE = grand_canals } }
+					}
+				}
+			}
+		}
+		else = {
+			scope:gpa_top_liege = {
+				random_realm_county = {
+					limit = {
+						exists = title_province
+						title_province = { geographical_region = dlc_tgp_grand_canal_region }
+						save_temporary_scope_as = gpa_pick_gc
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = grand_canals province = scope:gpa_pick_gc.title_province } }
+					}
+					title_province = { gpa_plan_in_target_province = { TYPE = grand_canals } }
+				}
+			}
+		}
+	}
+}
+
+gpa_try_plan_border_outer = {
+	if = {
+		limit = { scope:gpa_founder = { can_plan_great_project = great_project_type:$TYPE$ } }
+		scope:gpa_top_liege = {
+			random_realm_county = {
+				limit = {
+					any_neighboring_county = {
+						holder.top_liege ?= { NOT = { this = scope:gpa_top_liege } }
+						exists = title_province
+						save_temporary_scope_as = gpa_chk_bo
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_bo.title_province } }
+					}
+				}
+				random_neighboring_county = {
+					limit = {
+						holder.top_liege ?= { NOT = { this = scope:gpa_top_liege } }
+						exists = title_province
+						save_temporary_scope_as = gpa_pick_bo
+						scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_pick_bo.title_province } }
+					}
+					title_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { has_local_variable = gpa_did_start } }
+			scope:gpa_top_liege = {
+				random_neighboring_and_across_water_top_liege_realm_owner = {
+					limit = {
+						any_realm_county = {
+							exists = title_province
+							save_temporary_scope_as = gpa_chk_bow
+							scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_bow.title_province } }
+						}
+					}
+					random_realm_county = {
+						limit = {
+							exists = title_province
+							save_temporary_scope_as = gpa_pick_bow
+							scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_pick_bow.title_province } }
+						}
+						title_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
+					}
+				}
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 5. Unified Category Pickers (Shared by AI & Player Auto-Start)
+# ------------------------------------------------------------------------------
+gpa_pick_ministry_project_effect = {
+	random_list = {
+		10 = { trigger = { gpa_allow_culture_for_actor = yes can_plan_great_project = great_project_type:minister_project_culture } gpa_try_plan_top_realm = { TYPE = minister_project_culture SCORE = gpa_score_culture_county } }
+		10 = { trigger = { can_plan_great_project = great_project_type:minister_project_prosperity } gpa_try_plan_top_realm = { TYPE = minister_project_prosperity SCORE = gpa_score_dev_county } }
+		10 = { trigger = { can_plan_great_project = great_project_type:minister_project_establish_control } gpa_try_plan_top_realm = { TYPE = minister_project_establish_control SCORE = gpa_score_control_county } }
+		10 = { trigger = { can_plan_great_project = great_project_type:minister_project_train_troops } gpa_try_plan_top_realm = { TYPE = minister_project_train_troops SCORE = gpa_score_military_county } }
+		10 = { trigger = { can_plan_great_project = great_project_type:minister_project_conduct_census } gpa_try_plan_top_realm = { TYPE = minister_project_conduct_census SCORE = gpa_score_dev_county } }
+		10 = { trigger = { gpa_allow_religion_for_actor = yes can_plan_great_project = great_project_type:minister_compel_religious_uniformity } gpa_try_plan_top_realm = { TYPE = minister_compel_religious_uniformity SCORE = gpa_score_religion_county } }
+	}
+}
+
+gpa_pick_wonder_project_effect = {
+	random_list = {
+		10 = { trigger = { gpa_allow_capital_for_actor = yes can_plan_great_project = great_project_type:strengthen_capital } gpa_try_plan_capital = { TYPE = strengthen_capital } }
+		10 = { trigger = { gpa_allow_barracks_for_actor = yes can_plan_great_project = great_project_type:construct_great_barracks } gpa_try_plan_top_realm = { TYPE = construct_great_barracks SCORE = gpa_score_military_county } }
+		10 = { trigger = { gpa_allow_wall_for_actor = yes can_plan_great_project = great_project_type:great_wall } gpa_try_plan_capital_or_realm = { TYPE = great_wall } }
+		10 = { trigger = { gpa_allow_wall_for_actor = yes can_plan_great_project = great_project_type:great_wall_extend_to_shanhai_pass } gpa_try_plan_capital_or_realm = { TYPE = great_wall_extend_to_shanhai_pass } }
+		10 = { trigger = { gpa_allow_wall_for_actor = yes can_plan_great_project = great_project_type:great_wall_extend_to_liaodong } gpa_try_plan_capital_or_realm = { TYPE = great_wall_extend_to_liaodong } }
+		10 = { trigger = { gpa_allow_canal_for_actor = yes can_plan_great_project = great_project_type:grand_canals } gpa_try_plan_grand_canal = yes }
+		10 = { trigger = { can_plan_great_project = great_project_type:mandala_capital_01 } gpa_try_plan_capital = { TYPE = mandala_capital_01 } }
+		10 = { trigger = { can_plan_great_project = great_project_type:mandala_capital_02 } gpa_try_plan_capital = { TYPE = mandala_capital_02 } }
+		10 = { trigger = { can_plan_great_project = great_project_type:mandala_capital_03 } gpa_try_plan_capital = { TYPE = mandala_capital_03 } }
+		10 = { trigger = { can_plan_great_project = great_project_type:mandala_capital_04 } gpa_try_plan_capital = { TYPE = mandala_capital_04 } }
+		10 = { trigger = { can_plan_great_project = great_project_type:mandala_capital_05 } gpa_try_plan_capital = { TYPE = mandala_capital_05 } }
+	}
+}
+
+gpa_pick_republic_project_effect = {
+	random_list = {
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_civic_works } gpa_try_plan_capital = { TYPE = gdp_republic_civic_works } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_expand_great_plaza_project } gpa_try_plan_capital = { TYPE = gdp_republic_expand_great_plaza_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_loggia_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_loggia_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_statute_hall_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_statute_hall_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_council_chamber_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_council_chamber_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_debt_office_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_debt_office_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_civic_hospital_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_civic_hospital_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_weigh_house_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_weigh_house_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_clock_tower_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_clock_tower_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_civic_ward_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_civic_ward_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_league_chapter_house_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_league_chapter_house_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_podesta_residence_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_podesta_residence_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_fountain_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_fountain_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_saint_sanctuary_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_saint_sanctuary_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:gdp_republic_great_plaza_basilica_project } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_basilica_project } }
+	}
+}
+
+gpa_pick_church_project_effect = {
+	random_list = {
+		10 = { trigger = { can_plan_great_project = great_project_type:pam_cathedral_01 } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_01 } }
+		10 = { trigger = { can_plan_great_project = great_project_type:pam_cathedral_02 } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_02 } }
+		10 = { trigger = { can_plan_great_project = great_project_type:pam_cathedral_03 } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_03 } }
+	}
+}
+
+gpa_pick_border_project_effect = {
+	random_list = {
+		10 = { trigger = { can_plan_great_project = great_project_type:grand_campaign_project } gpa_try_plan_border_outer = { TYPE = grand_campaign_project } }
+		10 = { trigger = { can_plan_great_project = great_project_type:pam_mass_rite_conversion } gpa_try_plan_border_outer = { TYPE = pam_mass_rite_conversion } }
+	}
+}
+
+gpa_pick_random_category_effect = {
+	random_list = {
+		10 = { trigger = { gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
+		10 = { trigger = { gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
+		10 = { trigger = { gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
+		10 = { trigger = { gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
+		10 = { trigger = { gpa_can_plan_any_border = yes } gpa_pick_border_project_effect = yes }
+	}
+}
+
+# Helper to test & enqueue an AI candidate (supports 0% free mode even with 0 balance).
+gpa_check_enqueue_ai_candidate_effect = {
+	if = {
+		limit = {
+			is_ai = yes
+			is_alive = yes
+			NOT = { is_in_list = gpa_start_candidates }
+			gpa_character_war_ok_start = yes
+		}
+		if = {
+			limit = { gpa_ai_start_cost_val <= 0 }
+			gpa_begin_free_bridge_effect = yes
+			if = {
+				limit = { gpa_actor_can_plan_enabled_any = yes }
+				add_to_temporary_list = gpa_start_candidates
+			}
+			gpa_end_free_bridge_effect = yes
+		}
+		else_if = {
+			limit = { gpa_candidate_can_start_any = yes }
+			add_to_temporary_list = gpa_start_candidates
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 6. AI Start Scheduler (Independent top liege scope)
+# ------------------------------------------------------------------------------
+gpa_ai_start_step_effect = {
+	save_temporary_scope_as = gpa_top_liege
+
+	if = {
+		limit = {
+			gpa_start_cd_months_val <= 0
+			exists = primary_title
+			primary_title = { has_variable = gpa_next_start_month }
+		}
+		primary_title = { remove_variable = gpa_next_start_month }
+	}
+
+	if = {
+		limit = {
+			gpa_ai_start_on = yes
+			gpa_realm_start_cooldown_ready = yes
+			gpa_realm_under_concurrency_cap = yes
+			OR = { gpa_start_at_war_on = yes is_at_war = no }
+			OR = { gpa_cat_ministry_on = yes gpa_cat_wonder_on = yes gpa_cat_republic_on = yes gpa_cat_church_on = yes gpa_cat_border_on = yes }
+		}
+		set_local_variable = { name = gpa_batch_done value = 0 }
+		set_local_variable = { name = gpa_loop_guard value = 0 }
+		set_local_variable = { name = gpa_batch_stop value = 0 }
+
+		while = {
+			limit = {
+				local_var:gpa_batch_stop = 0
+				local_var:gpa_loop_guard < 12
+				gpa_realm_under_concurrency_cap = yes
+				OR = { gpa_start_batch_val <= 0 local_var:gpa_batch_done < gpa_start_batch_val }
+			}
+			change_local_variable = { name = gpa_loop_guard add = 1 }
+			if = { limit = { has_local_variable = gpa_did_start } remove_local_variable = gpa_did_start }
+
+			gpa_check_enqueue_ai_candidate_effect = yes
+			every_vassal = { gpa_check_enqueue_ai_candidate_effect = yes }
+			every_vassal_or_below = {
+				limit = { highest_held_title_tier >= tier_duchy }
+				gpa_check_enqueue_ai_candidate_effect = yes
+			}
+
+			if = {
+				limit = { any_in_list = { list = gpa_start_candidates count >= 1 } }
+				random = {
+					chance = gpa_start_chance_val
+					random_in_list = {
+						list = gpa_start_candidates
+						save_temporary_scope_as = gpa_founder
+						if = {
+							limit = { gpa_ai_start_cost_val <= 0 }
+							gpa_begin_free_bridge_effect = yes
+							if = {
+								limit = { gpa_actor_can_plan_enabled_any = yes }
+								gpa_pick_random_category_effect = yes
+							}
+							gpa_end_free_bridge_effect = yes
+						}
+						else = {
+							gpa_pick_random_category_effect = yes
+						}
+					}
+				}
+				if = {
+					limit = { has_local_variable = gpa_did_start }
+					change_local_variable = { name = gpa_batch_done add = 1 }
+					remove_local_variable = gpa_did_start
+				}
+				else_if = {
+					limit = { gpa_start_batch_val = 1 }
+					set_local_variable = { name = gpa_batch_stop value = 1 }
+				}
+			}
+			else = {
+				set_local_variable = { name = gpa_batch_stop value = 1 }
+			}
+
+			every_in_list = {
+				list = gpa_start_candidates
+				remove_from_list = gpa_start_candidates
+			}
+		}
+
+		if = {
+			limit = {
+				local_var:gpa_batch_done > 0
+				gpa_start_cd_months_val > 0
+				exists = scope:gpa_top_liege.primary_title
+			}
+			scope:gpa_top_liege.primary_title = {
+				set_variable = { name = gpa_next_start_month value = gpa_next_start_month_val }
+			}
+		}
+
+		remove_local_variable = gpa_batch_done
+		remove_local_variable = gpa_loop_guard
+		remove_local_variable = gpa_batch_stop
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 7. Generic AI Contribution Scheduler (100% DB-agnostic; supports 0% FREE!)
+# ------------------------------------------------------------------------------
+gpa_ai_try_fund_slot_effect = {
+	save_temporary_scope_as = gpa_contrib
+	if = {
+		limit = { gpa_ai_fund_cost_val <= 0 }
+		# Free mode: try random AI in pool with temporary bridge (checks real rules, pays 0 via cost = no).
+		set_local_variable = { name = gpa_slot_done value = 0 }
+		every_in_list = {
+			list = gpa_ai_funders
+			limit = { local_var:gpa_slot_done = 0 }
+			gpa_begin_free_bridge_effect = yes
+			if = {
+				limit = { can_fund_project_contribution = scope:gpa_contrib }
+				random = {
+					chance = gpa_fund_chance_val
+					gpa_execute_fund_contrib_effect = yes
+					set_local_variable = { name = gpa_slot_done value = 1 }
+					change_local_variable = { name = gpa_realm_funded add = 1 }
+					change_global_variable = { name = gpa_stat_total_ai_funded add = 1 }
+					if = { limit = { has_local_variable = gpa_manual_run } change_global_variable = { name = gpa_stat_ai_funded add = 1 } }
+				}
+			}
+			gpa_end_free_bridge_effect = yes
+		}
+		remove_local_variable = gpa_slot_done
+	}
+	else_if = {
+		limit = {
+			any_in_list = {
+				list = gpa_ai_funders
+				gpa_available_funds >= gpa_fund_reserve_val
+				can_fund_project_contribution = scope:gpa_contrib
+			}
+		}
+		random = {
+			chance = gpa_fund_chance_val
+			random_in_list = {
+				list = gpa_ai_funders
+				limit = {
+					gpa_available_funds >= gpa_fund_reserve_val
+					can_fund_project_contribution = scope:gpa_contrib
+				}
+				gpa_execute_fund_contrib_effect = yes
+				change_local_variable = { name = gpa_realm_funded add = 1 }
+				change_global_variable = { name = gpa_stat_total_ai_funded add = 1 }
+				if = { limit = { has_local_variable = gpa_manual_run } change_global_variable = { name = gpa_stat_ai_funded add = 1 } }
+			}
+		}
+	}
+}
+
+gpa_ai_try_fund_project_effect = {
+	if = {
+		limit = { local_var:gpa_realm_funded < gpa_fund_cap_val }
+		if = {
+			limit = { great_project_construction_phase_is = planned }
+			every_contribution = {
+				limit = {
+					local_var:gpa_realm_funded < gpa_fund_cap_val
+					contribution_is_funded = no
+					contribution_is_required = yes
+				}
+				gpa_ai_try_fund_slot_effect = yes
+			}
+		}
+		if = {
+			limit = { gpa_fund_optional_on = yes local_var:gpa_realm_funded < gpa_fund_cap_val }
+			every_contribution = {
+				limit = {
+					local_var:gpa_realm_funded < gpa_fund_cap_val
+					contribution_is_funded = no
+					contribution_is_required = no
+				}
+				gpa_ai_try_fund_slot_effect = yes
+			}
+		}
+	}
+}
+
+gpa_ai_fund_step_effect = {
+	save_temporary_scope_as = gpa_fund_top
+	if = {
+		limit = {
+			gpa_ai_fund_on = yes
+			OR = { gpa_fund_at_war_on = yes is_at_war = no }
+			any_great_project = {
+				gpa_project_is_active = yes
+				gpa_project_belongs_to_top = { TOP = scope:gpa_fund_top }
+				any_contribution = { contribution_is_funded = no }
+			}
+		}
+		if = {
+			limit = {
+				is_ai = yes is_alive = yes
+				OR = { gpa_ai_fund_cost_val <= 0 gpa_available_funds >= gpa_fund_reserve_val }
+				gpa_character_war_ok_fund = yes
+			}
+			add_to_temporary_list = gpa_ai_funders
+		}
+		every_vassal = {
+			limit = {
+				is_ai = yes is_alive = yes
+				OR = { gpa_ai_fund_cost_val <= 0 gpa_available_funds >= gpa_fund_reserve_val }
+				gpa_character_war_ok_fund = yes
+			}
+			add_to_temporary_list = gpa_ai_funders
+		}
+		every_vassal_or_below = {
+			limit = {
+				is_ai = yes is_alive = yes
+				highest_held_title_tier >= tier_county
+				NOT = { is_in_list = gpa_ai_funders }
+				OR = { gpa_ai_fund_cost_val <= 0 gpa_available_funds >= gpa_fund_reserve_val }
+				gpa_character_war_ok_fund = yes
+			}
+			add_to_temporary_list = gpa_ai_funders
+		}
+
+		if = {
+			limit = { any_in_list = { list = gpa_ai_funders count >= 1 } }
+			set_local_variable = { name = gpa_realm_funded value = 0 }
+
+			every_great_project = {
+				limit = {
+					local_var:gpa_realm_funded < gpa_fund_cap_val
+					gpa_project_is_active = yes
+					gpa_project_is_disaster = yes
+					gpa_project_belongs_to_top = { TOP = scope:gpa_fund_top }
+				}
+				gpa_ai_try_fund_project_effect = yes
+			}
+
+			if = {
+				limit = { local_var:gpa_realm_funded < gpa_fund_cap_val gpa_fund_player_prio_on = yes }
+				every_great_project = {
+					limit = {
+						local_var:gpa_realm_funded < gpa_fund_cap_val
+						gpa_project_is_active = yes
+						gpa_project_is_disaster = no
+						gpa_project_is_player_related = yes
+						gpa_project_belongs_to_top = { TOP = scope:gpa_fund_top }
+					}
+					gpa_ai_try_fund_project_effect = yes
+				}
+			}
+
+			if = {
+				limit = { local_var:gpa_realm_funded < gpa_fund_cap_val }
+				every_great_project = {
+					limit = {
+						local_var:gpa_realm_funded < gpa_fund_cap_val
+						gpa_project_is_active = yes
+						gpa_project_is_disaster = no
+						OR = { gpa_fund_player_prio_on = no gpa_project_is_player_related = no }
+						gpa_project_belongs_to_top = { TOP = scope:gpa_fund_top }
+					}
+					gpa_ai_try_fund_project_effect = yes
+				}
+			}
+			remove_local_variable = gpa_realm_funded
+		}
+
+		every_in_list = {
+			list = gpa_ai_funders
+			remove_from_list = gpa_ai_funders
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 8. Realm Combined Pulse (Independent top liege scope)
+# ------------------------------------------------------------------------------
+gpa_process_realm_pulse_effect = {
+	gpa_sync_realm_build_speed_effect = yes
+	gpa_ai_start_step_effect = yes
+	gpa_ai_fund_step_effect = yes
+}
+
+# ------------------------------------------------------------------------------
+# 9. Player Auto-Start (Supports 0% FREE even at 0 balance + Chain Auto-Fund!)
+# ------------------------------------------------------------------------------
+gpa_player_pick_by_prio_effect = {
+	if = {
+		limit = { gpa_p_start_prio_val = 2 }
+		if = { limit = { gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_border = yes } gpa_pick_border_project_effect = yes }
+	}
+	else_if = {
+		limit = { gpa_p_start_prio_val = 3 }
+		if = { limit = { gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
+		else_if = { limit = { gpa_can_plan_any_border = yes } gpa_pick_border_project_effect = yes }
+	}
+	else = {
+		gpa_pick_random_category_effect = yes
+	}
+}
+
+gpa_player_autostart_effect = {
+	save_temporary_scope_as = gpa_founder
+	top_liege ?= { save_temporary_scope_as = gpa_top_liege }
+	if = {
+		limit = {
+			is_ai = no
+			is_alive = yes
+			exists = scope:gpa_top_liege
+			gpa_p_start_on = yes
+			gpa_player_war_ok_start = yes
+			gpa_player_under_concurrency_cap = yes
+			OR = { gpa_p_start_cost_val <= 0 gpa_available_funds >= gpa_p_start_reserve_val }
+		}
+		set_local_variable = { name = gpa_p_batch_done value = 0 }
+		set_local_variable = { name = gpa_p_loop_guard value = 0 }
+		set_local_variable = { name = gpa_p_stop value = 0 }
+
+		while = {
+			limit = {
+				local_var:gpa_p_stop = 0
+				local_var:gpa_p_loop_guard < 12
+				gpa_player_under_concurrency_cap = yes
+				OR = { gpa_p_start_batch_val <= 0 local_var:gpa_p_batch_done < gpa_p_start_batch_val }
+				OR = { gpa_p_start_cost_val <= 0 gpa_available_funds >= gpa_p_start_reserve_val }
+			}
+			change_local_variable = { name = gpa_p_loop_guard add = 1 }
+			if = { limit = { has_local_variable = gpa_did_start } remove_local_variable = gpa_did_start }
+
+			if = {
+				limit = { gpa_p_start_cost_val <= 0 }
+				gpa_begin_free_bridge_effect = yes
+				if = {
+					limit = { gpa_actor_can_plan_enabled_any = yes }
+					gpa_player_pick_by_prio_effect = yes
+				}
+				else = {
+					set_local_variable = { name = gpa_p_stop value = 1 }
+				}
+				gpa_end_free_bridge_effect = yes
+			}
+			else_if = {
+				limit = { gpa_player_can_start_any = yes }
+				gpa_player_pick_by_prio_effect = yes
+			}
+			else = {
+				set_local_variable = { name = gpa_p_stop value = 1 }
+			}
+
+			if = {
+				limit = { has_local_variable = gpa_did_start }
+				change_local_variable = { name = gpa_p_batch_done add = 1 }
+				remove_local_variable = gpa_did_start
+			}
+		}
+
+		if = {
+			limit = {
+				local_var:gpa_p_batch_done > 0
+				gpa_player_autofund_on = yes
+				gpa_p_start_chain_fund_on = yes
+			}
+			gpa_player_autofund_effect = yes
+		}
+
+		remove_local_variable = gpa_p_batch_done
+		remove_local_variable = gpa_p_loop_guard
+		remove_local_variable = gpa_p_stop
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 10. Player Auto-Fund (Supports 0% FREE even at 0 balance + exact discounts!)
+# ------------------------------------------------------------------------------
+gpa_player_try_fund_slot_effect = {
+	save_temporary_scope_as = gpa_contrib
+	scope:gpa_player = {
+		if = {
+			limit = { local_var:gpa_p_funded < gpa_player_fund_cap_val }
+			if = {
+				limit = { gpa_p_fund_cost_val <= 0 }
+				gpa_begin_free_bridge_effect = yes
+				if = {
+					limit = { can_fund_project_contribution = scope:gpa_contrib }
+					gpa_execute_fund_contrib_effect = yes
+					change_local_variable = { name = gpa_p_funded add = 1 }
+					change_global_variable = { name = gpa_stat_total_player_funded add = 1 }
+					if = { limit = { has_local_variable = gpa_manual_run } change_global_variable = { name = gpa_stat_player_funded add = 1 } }
+				}
+				gpa_end_free_bridge_effect = yes
+			}
+			else_if = {
+				limit = {
+					gpa_available_funds >= gpa_player_reserve_val
+					can_fund_project_contribution = scope:gpa_contrib
+				}
+				gpa_execute_fund_contrib_effect = yes
+				change_local_variable = { name = gpa_p_funded add = 1 }
+				change_global_variable = { name = gpa_stat_total_player_funded add = 1 }
+				if = { limit = { has_local_variable = gpa_manual_run } change_global_variable = { name = gpa_stat_player_funded add = 1 } }
+			}
+		}
+	}
+}
+
+gpa_player_try_fund_project_effect = {
+	if = {
+		limit = {
+			scope:gpa_player = {
+				local_var:gpa_p_funded < gpa_player_fund_cap_val
+				OR = { gpa_p_fund_cost_val <= 0 gpa_available_funds >= gpa_player_reserve_val }
+			}
+		}
+		if = {
+			limit = { great_project_construction_phase_is = planned }
+			every_contribution = {
+				limit = { contribution_is_funded = no contribution_is_required = yes }
+				gpa_player_try_fund_slot_effect = yes
+			}
+		}
+		if = {
+			limit = {
+				scope:gpa_player = {
+					gpa_player_optional_on = yes
+					local_var:gpa_p_funded < gpa_player_fund_cap_val
+					OR = { gpa_p_fund_cost_val <= 0 gpa_available_funds >= gpa_player_reserve_val }
+				}
+			}
+			every_contribution = {
+				limit = { contribution_is_funded = no contribution_is_required = no }
+				gpa_player_try_fund_slot_effect = yes
+			}
+		}
+	}
+}
+
+gpa_player_autofund_effect = {
+	save_temporary_scope_as = gpa_player
+	top_liege ?= { save_temporary_scope_as = gpa_player_top }
+	if = {
+		limit = {
+			is_ai = no
+			is_alive = yes
+			gpa_player_autofund_on = yes
+			OR = { gpa_p_fund_cost_val <= 0 gpa_available_funds >= gpa_player_reserve_val }
+			exists = scope:gpa_player_top
+		}
+		set_local_variable = { name = gpa_p_funded value = 0 }
+
+		if = {
+			limit = { gpa_player_disaster_prio_on = yes }
+			every_great_project = {
+				limit = {
+					gpa_project_is_active = yes
+					gpa_project_is_disaster = yes
+					gpa_project_belongs_to_top = { TOP = scope:gpa_player_top }
+				}
+				gpa_player_try_fund_project_effect = yes
+			}
+		}
+
+		every_great_project = {
+			limit = {
+				gpa_project_is_active = yes
+				gpa_project_belongs_to_top = { TOP = scope:gpa_player_top }
+				OR = { scope:gpa_player = { gpa_player_disaster_prio_on = no } gpa_project_is_disaster = no }
+			}
+			gpa_player_try_fund_project_effect = yes
+		}
+
+		remove_local_variable = gpa_p_funded
+	}
+}
+
+# ------------------------------------------------------------------------------
+# 11. Manual Run-Now & Overview Actions (Honor Player Cost Multipliers!)
+# ------------------------------------------------------------------------------
+gpa_run_now_effect = {
+	gpa_initialize_effect = yes
+	gpa_init_player_vars_effect = yes
+	set_global_variable = { name = gpa_stat_started value = 0 }
+	set_global_variable = { name = gpa_stat_p_started value = 0 }
+	set_global_variable = { name = gpa_stat_ai_funded value = 0 }
+	set_global_variable = { name = gpa_stat_player_funded value = 0 }
+	set_local_variable = { name = gpa_manual_run value = 1 }
+
+	if = {
+		limit = { gpa_is_enabled = yes }
+		gpa_sync_all_build_speed_effect = yes
+		if = { limit = { gpa_p_start_on = yes } gpa_player_autostart_effect = yes }
+		every_independent_ruler = {
+			limit = { gpa_realm_in_scope = yes }
+			gpa_ai_start_step_effect = yes
+			gpa_ai_fund_step_effect = yes
+		}
+		if = { limit = { gpa_player_autofund_on = yes } gpa_player_autofund_effect = yes }
+	}
+	else = {
+		gpa_sync_all_build_speed_effect = yes
+	}
+
+	gpa_refresh_overview_effect = yes
+}
+
+gpa_refresh_overview_effect = {
+	save_temporary_scope_as = gpa_ov_player
+	clear_variable_list = gpa_realm_projects
+	set_variable = { name = gpa_cnt_planned value = 0 }
+	set_variable = { name = gpa_cnt_building value = 0 }
+
+	if = {
+		limit = { exists = top_liege }
+		top_liege = { save_temporary_scope_as = gpa_ov_top }
+		every_great_project = {
+			limit = { great_project_construction_phase_is = planned gpa_project_belongs_to_top = { TOP = scope:gpa_ov_top } }
+			save_temporary_scope_as = gpa_ov_item
+			scope:gpa_ov_player = {
+				add_to_variable_list = { name = gpa_realm_projects target = scope:gpa_ov_item }
+				change_variable = { name = gpa_cnt_planned add = 1 }
+			}
+		}
+		every_great_project = {
+			limit = { great_project_construction_phase_is = in_progress gpa_project_belongs_to_top = { TOP = scope:gpa_ov_top } }
+			save_temporary_scope_as = gpa_ov_item
+			scope:gpa_ov_player = {
+				add_to_variable_list = { name = gpa_realm_projects target = scope:gpa_ov_item }
+				change_variable = { name = gpa_cnt_building add = 1 }
+			}
+		}
+	}
+}
+
+gpa_manual_fund_one_effect = {
+	save_temporary_scope_as = gpa_mf_player
+	if = {
+		limit = { exists = scope:gpa_target_project }
+		set_local_variable = { name = gpa_mf_done value = 0 }
+		scope:gpa_target_project = {
+			every_contribution = {
+				limit = {
+					local_var:gpa_mf_done = 0
+					contribution_is_funded = no
+					contribution_is_required = yes
+				}
+				save_temporary_scope_as = gpa_contrib
+				scope:gpa_mf_player = {
+					if = {
+						limit = { gpa_p_fund_cost_val <= 0 }
+						gpa_begin_free_bridge_effect = yes
+						if = {
+							limit = { can_fund_project_contribution = scope:gpa_contrib }
+							gpa_execute_fund_contrib_effect = yes
+							set_local_variable = { name = gpa_mf_done value = 1 }
+						}
+						gpa_end_free_bridge_effect = yes
+					}
+					else_if = {
+						limit = { can_fund_project_contribution = scope:gpa_contrib }
+						gpa_execute_fund_contrib_effect = yes
+						set_local_variable = { name = gpa_mf_done value = 1 }
+					}
+				}
+			}
+		}
+		remove_local_variable = gpa_mf_done
+		gpa_refresh_overview_effect = yes
+	}
+}
+
+gpa_manual_fund_all_effect = {
+	save_temporary_scope_as = gpa_mf_player
+	if = {
+		limit = { exists = scope:gpa_target_project }
+		scope:gpa_target_project = {
+			every_contribution = {
+				limit = {
+					contribution_is_funded = no
+					contribution_is_required = yes
+				}
+				save_temporary_scope_as = gpa_contrib
+				scope:gpa_mf_player = {
+					if = {
+						limit = { gpa_p_fund_cost_val <= 0 }
+						gpa_begin_free_bridge_effect = yes
+						if = {
+							limit = { can_fund_project_contribution = scope:gpa_contrib }
+							gpa_execute_fund_contrib_effect = yes
+						}
+						gpa_end_free_bridge_effect = yes
+					}
+					else_if = {
+						limit = { can_fund_project_contribution = scope:gpa_contrib }
+						gpa_execute_fund_contrib_effect = yes
+					}
+				}
+			}
+		}
+		gpa_refresh_overview_effect = yes
+	}
+}
+
+gpa_manual_cancel_one_effect = {
+	if = {
+		limit = {
+			exists = scope:gpa_target_project
+			scope:gpa_target_project = {
+				gpa_project_is_active = yes
+				gpa_project_is_disaster = no
+				great_project_owner ?= root
+			}
+		}
+		scope:gpa_target_project = { cancel_great_project = this }
+		gpa_refresh_overview_effect = yes
+	}
+}

@@ -1,0 +1,1166 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.2.0 - Scripted GUIs
+# Convention:
+#   - is_shown  -> active/checked state for checkboxes & option buttons
+#   - is_valid  -> clickable/enabled state
+#   - effect    -> mutation handler
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Panel Open/Close & Top Bar
+# ------------------------------------------------------------------------------
+gpa_panel_gui = {
+	scope = character
+	is_shown = { has_variable = gpa_panel_open }
+	effect = {
+		if = { limit = { has_variable = gpa_panel_open } remove_variable = gpa_panel_open }
+	}
+}
+
+gpa_toggle_enabled_gui = {
+	scope = character
+	is_shown = { gpa_is_enabled = yes }
+	is_valid = { is_alive = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		if = {
+			limit = { gpa_is_enabled = yes }
+			set_global_variable = { name = gpa_enabled value = 0 }
+		}
+		else = {
+			set_global_variable = { name = gpa_enabled value = 1 }
+			if = {
+				limit = { gpa_frequency_monthly = yes }
+				gpa_kickstart_monthly_effect = yes
+			}
+		}
+		gpa_sync_all_build_speed_effect = yes
+	}
+}
+
+gpa_run_now_gui = {
+	scope = character
+	is_valid = { is_alive = yes }
+	effect = { gpa_run_now_effect = yes }
+}
+
+# ------------------------------------------------------------------------------
+# Tab 1: Active Scope & Pulse Frequency
+# ------------------------------------------------------------------------------
+gpa_scope_1_gui = {
+	scope = character
+	is_shown = { gpa_scope_val = 1 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { gpa_initialize_effect = yes set_global_variable = { name = gpa_scope value = 1 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_scope_2_gui = {
+	scope = character
+	is_shown = { gpa_scope_val = 2 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { gpa_initialize_effect = yes set_global_variable = { name = gpa_scope value = 2 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_scope_3_gui = {
+	scope = character
+	is_shown = { gpa_scope_val = 3 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { gpa_initialize_effect = yes set_global_variable = { name = gpa_scope value = 3 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_freq_quarterly_gui = {
+	scope = character
+	is_shown = { gpa_frequency_val = 1 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { gpa_initialize_effect = yes set_global_variable = { name = gpa_frequency value = 1 } }
+}
+
+gpa_freq_monthly_gui = {
+	scope = character
+	is_shown = { gpa_frequency_val = 2 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		set_global_variable = { name = gpa_frequency value = 2 }
+		gpa_kickstart_monthly_effect = yes
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Tab 1: AI Start Scheduler Controls
+# ------------------------------------------------------------------------------
+gpa_ai_start_toggle_gui = {
+	scope = character
+	is_shown = { gpa_ai_start_on = yes }
+	is_valid = { gpa_is_enabled = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		if = { limit = { gpa_ai_start_on = yes } set_global_variable = { name = gpa_ai_start_on value = 0 } }
+		else = { set_global_variable = { name = gpa_ai_start_on value = 1 } }
+	}
+}
+
+# Cooldown in months: 0 / 3 / 6 / 12 / 36 / 60
+gpa_start_cd_0_gui = {
+	scope = character
+	is_shown = { gpa_start_cd_months_val = 0 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = {
+		set_global_variable = { name = gpa_start_cd_months value = 0 }
+		gpa_clear_all_realm_cooldowns_effect = yes
+	}
+}
+
+gpa_start_cd_3_gui = {
+	scope = character
+	is_shown = { gpa_start_cd_months_val = 3 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_cd_months value = 3 } }
+}
+
+gpa_start_cd_6_gui = {
+	scope = character
+	is_shown = { gpa_start_cd_months_val = 6 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_cd_months value = 6 } }
+}
+
+gpa_start_cd_12_gui = {
+	scope = character
+	is_shown = { gpa_start_cd_months_val = 12 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_cd_months value = 12 } }
+}
+
+gpa_start_cd_36_gui = {
+	scope = character
+	is_shown = { gpa_start_cd_months_val = 36 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_cd_months value = 36 } }
+}
+
+gpa_start_cd_60_gui = {
+	scope = character
+	is_shown = { gpa_start_cd_months_val = 60 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_cd_months value = 60 } }
+}
+
+# Batch starts per pulse: 1 / 2 / 3 / 0 (all eligible <= 12)
+gpa_start_batch_1_gui = {
+	scope = character
+	is_shown = { gpa_start_batch_val = 1 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_batch value = 1 } }
+}
+
+gpa_start_batch_2_gui = {
+	scope = character
+	is_shown = { gpa_start_batch_val = 2 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_batch value = 2 } }
+}
+
+gpa_start_batch_3_gui = {
+	scope = character
+	is_shown = { gpa_start_batch_val = 3 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_batch value = 3 } }
+}
+
+gpa_start_batch_0_gui = {
+	scope = character
+	is_shown = { gpa_start_batch_val = 0 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_batch value = 0 } }
+}
+
+# Start chance (%): 25 / 50 / 75 / 100
+gpa_start_chance_25_gui = {
+	scope = character
+	is_shown = { gpa_start_chance_val = 25 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_chance value = 25 } }
+}
+
+gpa_start_chance_50_gui = {
+	scope = character
+	is_shown = { gpa_start_chance_val = 50 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_chance value = 50 } }
+}
+
+gpa_start_chance_75_gui = {
+	scope = character
+	is_shown = { gpa_start_chance_val = 75 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_chance value = 75 } }
+}
+
+gpa_start_chance_100_gui = {
+	scope = character
+	is_shown = { gpa_start_chance_val = 100 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_chance value = 100 } }
+}
+
+# Start reserve floor: 500 / 1500 / 3000 / 6000 / 12000 / 20000
+gpa_start_res_500_gui = {
+	scope = character
+	is_shown = { gpa_start_reserve_val = 500 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_reserve value = 500 } }
+}
+
+gpa_start_res_1500_gui = {
+	scope = character
+	is_shown = { gpa_start_reserve_val = 1500 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_reserve value = 1500 } }
+}
+
+gpa_start_res_3000_gui = {
+	scope = character
+	is_shown = { gpa_start_reserve_val = 3000 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_reserve value = 3000 } }
+}
+
+gpa_start_res_6000_gui = {
+	scope = character
+	is_shown = { gpa_start_reserve_val = 6000 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_reserve value = 6000 } }
+}
+
+gpa_start_res_12000_gui = {
+	scope = character
+	is_shown = { gpa_start_reserve_val = 12000 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_reserve value = 12000 } }
+}
+
+gpa_start_res_20000_gui = {
+	scope = character
+	is_shown = { gpa_start_reserve_val = 20000 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_start_reserve value = 20000 } }
+}
+
+# Concurrency cap: 1 / 2 / 3 / 5 / 0 (unlimited)
+gpa_max_conc_1_gui = {
+	scope = character
+	is_shown = { gpa_max_concurrent_val = 1 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_max_concurrent value = 1 } }
+}
+
+gpa_max_conc_2_gui = {
+	scope = character
+	is_shown = { gpa_max_concurrent_val = 2 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_max_concurrent value = 2 } }
+}
+
+gpa_max_conc_3_gui = {
+	scope = character
+	is_shown = { gpa_max_concurrent_val = 3 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_max_concurrent value = 3 } }
+}
+
+gpa_max_conc_5_gui = {
+	scope = character
+	is_shown = { gpa_max_concurrent_val = 5 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_max_concurrent value = 5 } }
+}
+
+gpa_max_conc_0_gui = {
+	scope = character
+	is_shown = { gpa_max_concurrent_val = 0 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = { set_global_variable = { name = gpa_max_concurrent value = 0 } }
+}
+
+gpa_start_war_toggle_gui = {
+	scope = character
+	is_shown = { gpa_start_at_war_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = {
+		if = { limit = { gpa_start_at_war_on = yes } set_global_variable = { name = gpa_start_at_war value = 0 } }
+		else = { set_global_variable = { name = gpa_start_at_war value = 1 } }
+	}
+}
+
+gpa_cat_ministry_gui = {
+	scope = character
+	is_shown = { gpa_cat_ministry_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = {
+		if = { limit = { gpa_cat_ministry_on = yes } set_global_variable = { name = gpa_cat_ministry value = 0 } }
+		else = { set_global_variable = { name = gpa_cat_ministry value = 1 } }
+	}
+}
+
+gpa_cat_wonder_gui = {
+	scope = character
+	is_shown = { gpa_cat_wonder_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = {
+		if = { limit = { gpa_cat_wonder_on = yes } set_global_variable = { name = gpa_cat_wonder value = 0 } }
+		else = { set_global_variable = { name = gpa_cat_wonder value = 1 } }
+	}
+}
+
+gpa_cat_republic_gui = {
+	scope = character
+	is_shown = { gpa_cat_republic_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = {
+		if = { limit = { gpa_cat_republic_on = yes } set_global_variable = { name = gpa_cat_republic value = 0 } }
+		else = { set_global_variable = { name = gpa_cat_republic value = 1 } }
+	}
+}
+
+gpa_cat_church_gui = {
+	scope = character
+	is_shown = { gpa_cat_church_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = {
+		if = { limit = { gpa_cat_church_on = yes } set_global_variable = { name = gpa_cat_church value = 0 } }
+		else = { set_global_variable = { name = gpa_cat_church value = 1 } }
+	}
+}
+
+gpa_cat_border_gui = {
+	scope = character
+	is_shown = { gpa_cat_border_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes }
+	effect = {
+		if = { limit = { gpa_cat_border_on = yes } set_global_variable = { name = gpa_cat_border value = 0 } }
+		else = { set_global_variable = { name = gpa_cat_border value = 1 } }
+	}
+}
+
+gpa_ai_allow_religion_gui = {
+	scope = character
+	is_shown = { gpa_ai_allow_religion_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes gpa_cat_ministry_on = yes }
+	effect = {
+		if = { limit = { gpa_ai_allow_religion_on = yes } set_global_variable = { name = gpa_ai_allow_religion value = 0 } }
+		else = { set_global_variable = { name = gpa_ai_allow_religion value = 1 } }
+	}
+}
+
+gpa_ai_allow_culture_gui = {
+	scope = character
+	is_shown = { gpa_ai_allow_culture_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_start_on = yes gpa_cat_ministry_on = yes }
+	effect = {
+		if = { limit = { gpa_ai_allow_culture_on = yes } set_global_variable = { name = gpa_ai_allow_culture value = 0 } }
+		else = { set_global_variable = { name = gpa_ai_allow_culture value = 1 } }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Tab 1: AI Contribution Scheduler Controls (100% Generic)
+# ------------------------------------------------------------------------------
+gpa_ai_fund_toggle_gui = {
+	scope = character
+	is_shown = { gpa_ai_fund_on = yes }
+	is_valid = { gpa_is_enabled = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		if = { limit = { gpa_ai_fund_on = yes } set_global_variable = { name = gpa_ai_fund_on value = 0 } }
+		else = { set_global_variable = { name = gpa_ai_fund_on value = 1 } }
+	}
+}
+
+gpa_fund_chance_30_gui = {
+	scope = character
+	is_shown = { gpa_fund_chance_val = 30 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_chance value = 30 } }
+}
+
+gpa_fund_chance_60_gui = {
+	scope = character
+	is_shown = { gpa_fund_chance_val = 60 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_chance value = 60 } }
+}
+
+gpa_fund_chance_100_gui = {
+	scope = character
+	is_shown = { gpa_fund_chance_val = 100 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_chance value = 100 } }
+}
+
+gpa_fund_res_300_gui = {
+	scope = character
+	is_shown = { gpa_fund_reserve_val = 300 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_reserve value = 300 } }
+}
+
+gpa_fund_res_800_gui = {
+	scope = character
+	is_shown = { gpa_fund_reserve_val = 800 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_reserve value = 800 } }
+}
+
+gpa_fund_res_1500_gui = {
+	scope = character
+	is_shown = { gpa_fund_reserve_val = 1500 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_reserve value = 1500 } }
+}
+
+gpa_fund_res_3000_gui = {
+	scope = character
+	is_shown = { gpa_fund_reserve_val = 3000 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_reserve value = 3000 } }
+}
+
+gpa_fund_cap_4_gui = {
+	scope = character
+	is_shown = { gpa_fund_cap_val = 4 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_cap value = 4 } }
+}
+
+gpa_fund_cap_12_gui = {
+	scope = character
+	is_shown = { gpa_fund_cap_val = 12 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_cap value = 12 } }
+}
+
+gpa_fund_cap_32_gui = {
+	scope = character
+	is_shown = { gpa_fund_cap_val = 32 }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = { set_global_variable = { name = gpa_fund_cap value = 32 } }
+}
+
+gpa_fund_war_toggle_gui = {
+	scope = character
+	is_shown = { gpa_fund_at_war_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = {
+		if = { limit = { gpa_fund_at_war_on = yes } set_global_variable = { name = gpa_fund_at_war value = 0 } }
+		else = { set_global_variable = { name = gpa_fund_at_war value = 1 } }
+	}
+}
+
+gpa_fund_player_prio_gui = {
+	scope = character
+	is_shown = { gpa_fund_player_prio_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = {
+		if = { limit = { gpa_fund_player_prio_on = yes } set_global_variable = { name = gpa_fund_player_prio value = 0 } }
+		else = { set_global_variable = { name = gpa_fund_player_prio value = 1 } }
+	}
+}
+
+gpa_fund_optional_gui = {
+	scope = character
+	is_shown = { gpa_fund_optional_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_ai_fund_on = yes }
+	effect = {
+		if = { limit = { gpa_fund_optional_on = yes } set_global_variable = { name = gpa_fund_optional value = 0 } }
+		else = { set_global_variable = { name = gpa_fund_optional value = 1 } }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Tab 2: Player Auto-Start Controls (Per-Player, Default OFF)
+# ------------------------------------------------------------------------------
+gpa_p_start_toggle_gui = {
+	scope = character
+	is_shown = { gpa_p_start_on = yes }
+	is_valid = { gpa_is_enabled = yes }
+	effect = {
+		gpa_init_player_vars_effect = yes
+		if = { limit = { gpa_p_start_on = yes } set_variable = { name = gpa_p_start_on value = 0 } }
+		else = { set_variable = { name = gpa_p_start_on value = 1 } }
+	}
+}
+
+gpa_p_start_res_500_gui = {
+	scope = character
+	is_shown = { gpa_p_start_reserve_val = 500 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_reserve value = 500 } }
+}
+
+gpa_p_start_res_1500_gui = {
+	scope = character
+	is_shown = { gpa_p_start_reserve_val = 1500 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_reserve value = 1500 } }
+}
+
+gpa_p_start_res_3000_gui = {
+	scope = character
+	is_shown = { gpa_p_start_reserve_val = 3000 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_reserve value = 3000 } }
+}
+
+gpa_p_start_res_6000_gui = {
+	scope = character
+	is_shown = { gpa_p_start_reserve_val = 6000 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_reserve value = 6000 } }
+}
+
+gpa_p_start_res_12000_gui = {
+	scope = character
+	is_shown = { gpa_p_start_reserve_val = 12000 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_reserve value = 12000 } }
+}
+
+gpa_p_start_res_20000_gui = {
+	scope = character
+	is_shown = { gpa_p_start_reserve_val = 20000 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_reserve value = 20000 } }
+}
+
+gpa_p_max_conc_1_gui = {
+	scope = character
+	is_shown = { gpa_p_start_max_conc_val = 1 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_max_conc value = 1 } }
+}
+
+gpa_p_max_conc_2_gui = {
+	scope = character
+	is_shown = { gpa_p_start_max_conc_val = 2 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_max_conc value = 2 } }
+}
+
+gpa_p_max_conc_3_gui = {
+	scope = character
+	is_shown = { gpa_p_start_max_conc_val = 3 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_max_conc value = 3 } }
+}
+
+gpa_p_max_conc_5_gui = {
+	scope = character
+	is_shown = { gpa_p_start_max_conc_val = 5 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_max_conc value = 5 } }
+}
+
+gpa_p_max_conc_0_gui = {
+	scope = character
+	is_shown = { gpa_p_start_max_conc_val = 0 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_max_conc value = 0 } }
+}
+
+gpa_p_batch_1_gui = {
+	scope = character
+	is_shown = { gpa_p_start_batch_val = 1 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_batch value = 1 } }
+}
+
+gpa_p_batch_2_gui = {
+	scope = character
+	is_shown = { gpa_p_start_batch_val = 2 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_batch value = 2 } }
+}
+
+gpa_p_batch_3_gui = {
+	scope = character
+	is_shown = { gpa_p_start_batch_val = 3 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_batch value = 3 } }
+}
+
+gpa_p_batch_0_gui = {
+	scope = character
+	is_shown = { gpa_p_start_batch_val = 0 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_batch value = 0 } }
+}
+
+gpa_p_prio_1_gui = {
+	scope = character
+	is_shown = { gpa_p_start_prio_val = 1 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_prio value = 1 } }
+}
+
+gpa_p_prio_2_gui = {
+	scope = character
+	is_shown = { gpa_p_start_prio_val = 2 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_prio value = 2 } }
+}
+
+gpa_p_prio_3_gui = {
+	scope = character
+	is_shown = { gpa_p_start_prio_val = 3 }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = { set_variable = { name = gpa_p_start_prio value = 3 } }
+}
+
+gpa_p_chain_fund_gui = {
+	scope = character
+	is_shown = { gpa_p_start_chain_fund_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = {
+		if = { limit = { gpa_p_start_chain_fund_on = yes } set_variable = { name = gpa_p_start_chain_fund value = 0 } }
+		else = { set_variable = { name = gpa_p_start_chain_fund value = 1 } }
+	}
+}
+
+gpa_p_start_war_gui = {
+	scope = character
+	is_shown = { gpa_p_start_war_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = {
+		if = { limit = { gpa_p_start_war_on = yes } set_variable = { name = gpa_p_start_war value = 0 } }
+		else = { set_variable = { name = gpa_p_start_war value = 1 } }
+	}
+}
+
+gpa_p_cat_ministry_gui = {
+	scope = character
+	is_shown = { gpa_p_cat_ministry_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = {
+		if = { limit = { gpa_p_cat_ministry_on = yes } set_variable = { name = gpa_p_cat_ministry value = 0 } }
+		else = { set_variable = { name = gpa_p_cat_ministry value = 1 } }
+	}
+}
+
+gpa_p_cat_wonder_gui = {
+	scope = character
+	is_shown = { gpa_p_cat_wonder_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = {
+		if = { limit = { gpa_p_cat_wonder_on = yes } set_variable = { name = gpa_p_cat_wonder value = 0 } }
+		else = { set_variable = { name = gpa_p_cat_wonder value = 1 } }
+	}
+}
+
+gpa_p_cat_republic_gui = {
+	scope = character
+	is_shown = { gpa_p_cat_republic_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = {
+		if = { limit = { gpa_p_cat_republic_on = yes } set_variable = { name = gpa_p_cat_republic value = 0 } }
+		else = { set_variable = { name = gpa_p_cat_republic value = 1 } }
+	}
+}
+
+gpa_p_cat_church_gui = {
+	scope = character
+	is_shown = { gpa_p_cat_church_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = {
+		if = { limit = { gpa_p_cat_church_on = yes } set_variable = { name = gpa_p_cat_church value = 0 } }
+		else = { set_variable = { name = gpa_p_cat_church value = 1 } }
+	}
+}
+
+gpa_p_cat_border_gui = {
+	scope = character
+	is_shown = { gpa_p_cat_border_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes }
+	effect = {
+		if = { limit = { gpa_p_cat_border_on = yes } set_variable = { name = gpa_p_cat_border value = 0 } }
+		else = { set_variable = { name = gpa_p_cat_border value = 1 } }
+	}
+}
+
+gpa_p_allow_religion_gui = {
+	scope = character
+	is_shown = { gpa_p_allow_religion_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes gpa_p_cat_ministry_on = yes }
+	effect = {
+		if = { limit = { gpa_p_allow_religion_on = yes } set_variable = { name = gpa_p_allow_religion value = 0 } }
+		else = { set_variable = { name = gpa_p_allow_religion value = 1 } }
+	}
+}
+
+gpa_p_allow_culture_gui = {
+	scope = character
+	is_shown = { gpa_p_allow_culture_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes gpa_p_cat_ministry_on = yes }
+	effect = {
+		if = { limit = { gpa_p_allow_culture_on = yes } set_variable = { name = gpa_p_allow_culture value = 0 } }
+		else = { set_variable = { name = gpa_p_allow_culture value = 1 } }
+	}
+}
+
+gpa_p_allow_barracks_gui = {
+	scope = character
+	is_shown = { gpa_p_allow_barracks_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes gpa_p_cat_wonder_on = yes }
+	effect = {
+		if = { limit = { gpa_p_allow_barracks_on = yes } set_variable = { name = gpa_p_allow_barracks value = 0 } }
+		else = { set_variable = { name = gpa_p_allow_barracks value = 1 } }
+	}
+}
+
+gpa_p_allow_capital_gui = {
+	scope = character
+	is_shown = { gpa_p_allow_capital_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes gpa_p_cat_wonder_on = yes }
+	effect = {
+		if = { limit = { gpa_p_allow_capital_on = yes } set_variable = { name = gpa_p_allow_capital value = 0 } }
+		else = { set_variable = { name = gpa_p_allow_capital value = 1 } }
+	}
+}
+
+gpa_p_allow_wall_gui = {
+	scope = character
+	is_shown = { gpa_p_allow_wall_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes gpa_p_cat_wonder_on = yes }
+	effect = {
+		if = { limit = { gpa_p_allow_wall_on = yes } set_variable = { name = gpa_p_allow_wall value = 0 } }
+		else = { set_variable = { name = gpa_p_allow_wall value = 1 } }
+	}
+}
+
+gpa_p_allow_canal_gui = {
+	scope = character
+	is_shown = { gpa_p_allow_canal_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_p_start_on = yes gpa_p_cat_wonder_on = yes }
+	effect = {
+		if = { limit = { gpa_p_allow_canal_on = yes } set_variable = { name = gpa_p_allow_canal value = 0 } }
+		else = { set_variable = { name = gpa_p_allow_canal value = 1 } }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Tab 2: Player Auto-Fund Controls (Per-Player, Default OFF)
+# ------------------------------------------------------------------------------
+gpa_player_autofund_toggle_gui = {
+	scope = character
+	is_shown = { gpa_player_autofund_on = yes }
+	is_valid = { gpa_is_enabled = yes }
+	effect = {
+		gpa_init_player_vars_effect = yes
+		if = { limit = { gpa_player_autofund_on = yes } set_variable = { name = gpa_player_autofund value = 0 } }
+		else = { set_variable = { name = gpa_player_autofund value = 1 } }
+	}
+}
+
+gpa_player_res_1000_gui = {
+	scope = character
+	is_shown = { gpa_player_reserve_val = 1000 }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = { set_variable = { name = gpa_player_reserve value = 1000 } }
+}
+
+gpa_player_res_2000_gui = {
+	scope = character
+	is_shown = { gpa_player_reserve_val = 2000 }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = { set_variable = { name = gpa_player_reserve value = 2000 } }
+}
+
+gpa_player_res_5000_gui = {
+	scope = character
+	is_shown = { gpa_player_reserve_val = 5000 }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = { set_variable = { name = gpa_player_reserve value = 5000 } }
+}
+
+gpa_player_res_10000_gui = {
+	scope = character
+	is_shown = { gpa_player_reserve_val = 10000 }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = { set_variable = { name = gpa_player_reserve value = 10000 } }
+}
+
+gpa_player_cap_4_gui = {
+	scope = character
+	is_shown = { gpa_player_fund_cap_val = 4 }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = { set_variable = { name = gpa_player_fund_cap value = 4 } }
+}
+
+gpa_player_cap_12_gui = {
+	scope = character
+	is_shown = { gpa_player_fund_cap_val = 12 }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = { set_variable = { name = gpa_player_fund_cap value = 12 } }
+}
+
+gpa_player_cap_32_gui = {
+	scope = character
+	is_shown = { gpa_player_fund_cap_val = 32 }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = { set_variable = { name = gpa_player_fund_cap value = 32 } }
+}
+
+gpa_player_disaster_prio_gui = {
+	scope = character
+	is_shown = { gpa_player_disaster_prio_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = {
+		if = { limit = { gpa_player_disaster_prio_on = yes } set_variable = { name = gpa_player_disaster_prio value = 0 } }
+		else = { set_variable = { name = gpa_player_disaster_prio value = 1 } }
+	}
+}
+
+gpa_player_optional_gui = {
+	scope = character
+	is_shown = { gpa_player_optional_on = yes }
+	is_valid = { gpa_is_enabled = yes gpa_player_autofund_on = yes }
+	effect = {
+		if = { limit = { gpa_player_optional_on = yes } set_variable = { name = gpa_player_optional value = 0 } }
+		else = { set_variable = { name = gpa_player_optional value = 1 } }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Tab 3: Build Speed (Pure acceleration: 100% -> 0% / -100%), Cost Multipliers & Site
+# ------------------------------------------------------------------------------
+gpa_speed_100_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 100 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 100 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_speed_75_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 75 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 75 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_speed_50_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 50 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 50 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_speed_30_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 30 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 30 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_speed_20_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 20 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 20 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_speed_10_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 10 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 10 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_speed_5_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 5 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 5 } gpa_sync_all_build_speed_effect = yes }
+}
+
+gpa_speed_0_gui = {
+	scope = character
+	is_shown = { gpa_speed_mode_val = 0 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_speed_mode value = 0 } gpa_sync_all_build_speed_effect = yes }
+}
+
+# Player Start Cost (%)
+gpa_p_scost_100_gui = { scope = character is_shown = { gpa_p_start_cost_val = 100 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_start_cost value = 100 } } }
+gpa_p_scost_75_gui = { scope = character is_shown = { gpa_p_start_cost_val = 75 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_start_cost value = 75 } } }
+gpa_p_scost_50_gui = { scope = character is_shown = { gpa_p_start_cost_val = 50 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_start_cost value = 50 } } }
+gpa_p_scost_25_gui = { scope = character is_shown = { gpa_p_start_cost_val = 25 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_start_cost value = 25 } } }
+gpa_p_scost_10_gui = { scope = character is_shown = { gpa_p_start_cost_val = 10 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_start_cost value = 10 } } }
+gpa_p_scost_0_gui = { scope = character is_shown = { gpa_p_start_cost_val = 0 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_start_cost value = 0 } } }
+
+# Player Fund / Chain-Assist Cost (%)
+gpa_p_fcost_100_gui = { scope = character is_shown = { gpa_p_fund_cost_val = 100 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_fund_cost value = 100 } } }
+gpa_p_fcost_75_gui = { scope = character is_shown = { gpa_p_fund_cost_val = 75 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_fund_cost value = 75 } } }
+gpa_p_fcost_50_gui = { scope = character is_shown = { gpa_p_fund_cost_val = 50 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_fund_cost value = 50 } } }
+gpa_p_fcost_25_gui = { scope = character is_shown = { gpa_p_fund_cost_val = 25 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_fund_cost value = 25 } } }
+gpa_p_fcost_10_gui = { scope = character is_shown = { gpa_p_fund_cost_val = 10 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_fund_cost value = 10 } } }
+gpa_p_fcost_0_gui = { scope = character is_shown = { gpa_p_fund_cost_val = 0 } is_valid = { gpa_is_enabled = yes } effect = { set_variable = { name = gpa_p_fund_cost value = 0 } } }
+
+# AI Start Cost (%)
+gpa_ai_scost_100_gui = { scope = character is_shown = { gpa_ai_start_cost_val = 100 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_start_cost value = 100 } } }
+gpa_ai_scost_75_gui = { scope = character is_shown = { gpa_ai_start_cost_val = 75 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_start_cost value = 75 } } }
+gpa_ai_scost_50_gui = { scope = character is_shown = { gpa_ai_start_cost_val = 50 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_start_cost value = 50 } } }
+gpa_ai_scost_25_gui = { scope = character is_shown = { gpa_ai_start_cost_val = 25 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_start_cost value = 25 } } }
+gpa_ai_scost_10_gui = { scope = character is_shown = { gpa_ai_start_cost_val = 10 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_start_cost value = 10 } } }
+gpa_ai_scost_0_gui = { scope = character is_shown = { gpa_ai_start_cost_val = 0 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_start_cost value = 0 } } }
+
+# AI Fund / Assist Cost (%)
+gpa_ai_fcost_100_gui = { scope = character is_shown = { gpa_ai_fund_cost_val = 100 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_fund_cost value = 100 } } }
+gpa_ai_fcost_75_gui = { scope = character is_shown = { gpa_ai_fund_cost_val = 75 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_fund_cost value = 75 } } }
+gpa_ai_fcost_50_gui = { scope = character is_shown = { gpa_ai_fund_cost_val = 50 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_fund_cost value = 50 } } }
+gpa_ai_fcost_25_gui = { scope = character is_shown = { gpa_ai_fund_cost_val = 25 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_fund_cost value = 25 } } }
+gpa_ai_fcost_10_gui = { scope = character is_shown = { gpa_ai_fund_cost_val = 10 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_fund_cost value = 10 } } }
+gpa_ai_fcost_0_gui = { scope = character is_shown = { gpa_ai_fund_cost_val = 0 } is_valid = { gpa_is_enabled = yes } effect = { set_global_variable = { name = gpa_ai_fund_cost value = 0 } } }
+
+# One-click all-free / all-full cost shortcuts
+gpa_cost_all_free_gui = {
+	scope = character
+	is_valid = { gpa_is_enabled = yes }
+	effect = {
+		set_variable = { name = gpa_p_start_cost value = 0 }
+		set_variable = { name = gpa_p_fund_cost value = 0 }
+		set_global_variable = { name = gpa_ai_start_cost value = 0 }
+		set_global_variable = { name = gpa_ai_fund_cost value = 0 }
+	}
+}
+
+gpa_cost_all_full_gui = {
+	scope = character
+	is_valid = { gpa_is_enabled = yes }
+	effect = {
+		set_variable = { name = gpa_p_start_cost value = 100 }
+		set_variable = { name = gpa_p_fund_cost value = 100 }
+		set_global_variable = { name = gpa_ai_start_cost value = 100 }
+		set_global_variable = { name = gpa_ai_fund_cost value = 100 }
+	}
+}
+
+gpa_loc_mode_1_gui = {
+	scope = character
+	is_shown = { gpa_location_mode_val = 1 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_location_mode value = 1 } }
+}
+
+gpa_loc_mode_2_gui = {
+	scope = character
+	is_shown = { gpa_location_mode_val = 2 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_location_mode value = 2 } }
+}
+
+gpa_loc_mode_3_gui = {
+	scope = character
+	is_shown = { gpa_location_mode_val = 3 }
+	is_valid = { gpa_is_enabled = yes }
+	effect = { set_global_variable = { name = gpa_location_mode value = 3 } }
+}
+
+# ------------------------------------------------------------------------------
+# Tab 4: Live Overview, Manual Actions & Quick Presets (incl. Frenzy)
+# ------------------------------------------------------------------------------
+gpa_refresh_overview_gui = {
+	scope = character
+	is_valid = { is_alive = yes }
+	effect = { gpa_refresh_overview_effect = yes }
+}
+
+gpa_manual_fund_one_gui = {
+	scope = character
+	saved_scopes = { gpa_target_project }
+	is_shown = {
+		exists = scope:gpa_target_project
+		scope:gpa_target_project = { great_project_construction_phase_is = planned }
+	}
+	is_valid = {
+		is_alive = yes
+		exists = scope:gpa_target_project
+		save_temporary_scope_as = gpa_mf_v
+		scope:gpa_target_project = {
+			great_project_construction_phase_is = planned
+			any_contribution = {
+				contribution_is_funded = no
+				contribution_is_required = yes
+				save_temporary_scope_as = gpa_mf_vc
+				scope:gpa_mf_v = {
+					OR = {
+						gpa_p_fund_cost_val <= 0
+						can_fund_project_contribution = scope:gpa_mf_vc
+					}
+				}
+			}
+		}
+	}
+	effect = { gpa_manual_fund_one_effect = yes }
+}
+
+gpa_manual_fund_all_gui = {
+	scope = character
+	saved_scopes = { gpa_target_project }
+	is_shown = {
+		exists = scope:gpa_target_project
+		scope:gpa_target_project = { great_project_construction_phase_is = planned }
+	}
+	is_valid = {
+		is_alive = yes
+		exists = scope:gpa_target_project
+		save_temporary_scope_as = gpa_mfa_v
+		scope:gpa_target_project = {
+			great_project_construction_phase_is = planned
+			any_contribution = {
+				contribution_is_funded = no
+				contribution_is_required = yes
+				save_temporary_scope_as = gpa_mfa_vc
+				scope:gpa_mfa_v = {
+					OR = {
+						gpa_p_fund_cost_val <= 0
+						can_fund_project_contribution = scope:gpa_mfa_vc
+					}
+				}
+			}
+		}
+	}
+	effect = { gpa_manual_fund_all_effect = yes }
+}
+
+gpa_manual_cancel_one_gui = {
+	scope = character
+	saved_scopes = { gpa_target_project }
+	is_shown = {
+		exists = scope:gpa_target_project
+		scope:gpa_target_project = {
+			gpa_project_is_active = yes
+			gpa_project_is_disaster = no
+			great_project_owner ?= root
+		}
+	}
+	is_valid = {
+		is_alive = yes
+		exists = scope:gpa_target_project
+		scope:gpa_target_project = {
+			gpa_project_is_active = yes
+			gpa_project_is_disaster = no
+			great_project_owner ?= root
+		}
+	}
+	effect = { gpa_manual_cancel_one_effect = yes }
+}
+
+gpa_preset_conservative_gui = {
+	scope = character
+	is_valid = { is_alive = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		set_global_variable = { name = gpa_enabled value = 1 }
+		set_global_variable = { name = gpa_frequency value = 1 }
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_start_cd_months value = 60 }
+		set_global_variable = { name = gpa_start_batch value = 1 }
+		set_global_variable = { name = gpa_start_chance value = 25 }
+		set_global_variable = { name = gpa_start_reserve value = 6000 }
+		set_global_variable = { name = gpa_max_concurrent value = 1 }
+		set_global_variable = { name = gpa_start_at_war value = 0 }
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 30 }
+		set_global_variable = { name = gpa_fund_reserve value = 1500 }
+		set_global_variable = { name = gpa_fund_cap value = 4 }
+		set_global_variable = { name = gpa_fund_at_war value = 0 }
+		set_global_variable = { name = gpa_fund_optional value = 0 }
+		gpa_sync_all_build_speed_effect = yes
+	}
+}
+
+gpa_preset_balanced_gui = {
+	scope = character
+	is_valid = { is_alive = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		set_global_variable = { name = gpa_enabled value = 1 }
+		set_global_variable = { name = gpa_frequency value = 1 }
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_start_cd_months value = 36 }
+		set_global_variable = { name = gpa_start_batch value = 1 }
+		set_global_variable = { name = gpa_start_chance value = 50 }
+		set_global_variable = { name = gpa_start_reserve value = 3000 }
+		set_global_variable = { name = gpa_max_concurrent value = 2 }
+		set_global_variable = { name = gpa_start_at_war value = 0 }
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 60 }
+		set_global_variable = { name = gpa_fund_reserve value = 800 }
+		set_global_variable = { name = gpa_fund_cap value = 4 }
+		set_global_variable = { name = gpa_fund_at_war value = 0 }
+		set_global_variable = { name = gpa_fund_optional value = 0 }
+		gpa_sync_all_build_speed_effect = yes
+	}
+}
+
+gpa_preset_active_gui = {
+	scope = character
+	is_valid = { is_alive = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		set_global_variable = { name = gpa_enabled value = 1 }
+		set_global_variable = { name = gpa_frequency value = 1 }
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_start_cd_months value = 6 }
+		set_global_variable = { name = gpa_start_batch value = 2 }
+		set_global_variable = { name = gpa_start_chance value = 75 }
+		set_global_variable = { name = gpa_start_reserve value = 1500 }
+		set_global_variable = { name = gpa_max_concurrent value = 5 }
+		set_global_variable = { name = gpa_start_at_war value = 0 }
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 100 }
+		set_global_variable = { name = gpa_fund_reserve value = 300 }
+		set_global_variable = { name = gpa_fund_cap value = 12 }
+		set_global_variable = { name = gpa_fund_at_war value = 0 }
+		set_global_variable = { name = gpa_fund_optional value = 1 }
+		gpa_sync_all_build_speed_effect = yes
+	}
+}
+
+gpa_preset_frenzy_gui = {
+	scope = character
+	is_valid = { is_alive = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		set_global_variable = { name = gpa_enabled value = 1 }
+		set_global_variable = { name = gpa_frequency value = 2 }
+		set_global_variable = { name = gpa_ai_start_on value = 1 }
+		set_global_variable = { name = gpa_start_cd_months value = 0 }
+		set_global_variable = { name = gpa_start_batch value = 0 }
+		set_global_variable = { name = gpa_start_chance value = 100 }
+		set_global_variable = { name = gpa_start_reserve value = 500 }
+		set_global_variable = { name = gpa_max_concurrent value = 0 }
+		set_global_variable = { name = gpa_start_at_war value = 1 }
+		set_global_variable = { name = gpa_ai_fund_on value = 1 }
+		set_global_variable = { name = gpa_fund_chance value = 100 }
+		set_global_variable = { name = gpa_fund_reserve value = 300 }
+		set_global_variable = { name = gpa_fund_cap value = 32 }
+		set_global_variable = { name = gpa_fund_at_war value = 1 }
+		set_global_variable = { name = gpa_fund_optional value = 1 }
+		gpa_clear_all_realm_cooldowns_effect = yes
+		gpa_sync_all_build_speed_effect = yes
+		gpa_kickstart_monthly_effect = yes
+	}
+}
+
+gpa_apply_rules_gui = {
+	scope = character
+	is_valid = { is_alive = yes }
+	effect = {
+		gpa_initialize_effect = yes
+		gpa_apply_game_rules_effect = yes
+		if = { limit = { gpa_start_cd_months_val <= 0 } gpa_clear_all_realm_cooldowns_effect = yes }
+		if = { limit = { gpa_is_enabled = yes gpa_frequency_monthly = yes } gpa_kickstart_monthly_effect = yes }
+		gpa_sync_all_build_speed_effect = yes
+	}
+}

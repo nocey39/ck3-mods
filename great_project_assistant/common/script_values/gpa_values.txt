@@ -1,0 +1,319 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.2.0 - Pure Read-Only Script Values
+# 100% additive: ZERO vanilla script_values overridden.
+# ==============================================================================
+
+# Monotonic calendar month index for per-realm cooldown & monthly dedup.
+gpa_month_key = {
+	value = current_year
+	multiply = 12
+	add = current_month
+}
+
+# Available primary funding pool (public treasury for treasury governments, gold otherwise).
+gpa_available_funds = {
+	if = {
+		limit = { has_treasury = yes }
+		value = treasury
+	}
+	else = {
+		value = gold
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Global Setting Getters
+# ------------------------------------------------------------------------------
+gpa_scope_val = {
+	if = { limit = { has_global_variable = gpa_scope } value = global_var:gpa_scope }
+	else = { value = 2 }
+}
+
+# 1 = quarterly (default), 2 = monthly
+gpa_frequency_val = {
+	if = { limit = { has_global_variable = gpa_frequency } value = global_var:gpa_frequency }
+	else = { value = 1 }
+}
+
+# 1 = random, 2 = domain first, 3 = smart semantic scoring (default)
+gpa_location_mode_val = {
+	if = { limit = { has_global_variable = gpa_location_mode } value = global_var:gpa_location_mode }
+	else = { value = 3 }
+}
+
+# Cooldown in months: 0 (none) / 3 / 6 / 12 / 36 / 60
+gpa_start_cd_months_val = {
+	if = { limit = { has_global_variable = gpa_start_cd_months } value = global_var:gpa_start_cd_months }
+	else = { value = 36 }
+}
+
+gpa_next_start_month_val = {
+	value = gpa_month_key
+	add = gpa_start_cd_months_val
+}
+
+# AI batch starts per pulse: 1 / 2 / 3 / 0 (= all eligible, capped at 12)
+gpa_start_batch_val = {
+	if = { limit = { has_global_variable = gpa_start_batch } value = global_var:gpa_start_batch }
+	else = { value = 1 }
+}
+
+gpa_start_chance_val = {
+	if = { limit = { has_global_variable = gpa_start_chance } value = global_var:gpa_start_chance }
+	else = { value = 50 }
+}
+
+gpa_start_reserve_val = {
+	if = { limit = { has_global_variable = gpa_start_reserve } value = global_var:gpa_start_reserve }
+	else = { value = 3000 }
+}
+
+gpa_max_concurrent_val = {
+	if = { limit = { has_global_variable = gpa_max_concurrent } value = global_var:gpa_max_concurrent }
+	else = { value = 2 }
+}
+
+gpa_fund_chance_val = {
+	if = { limit = { has_global_variable = gpa_fund_chance } value = global_var:gpa_fund_chance }
+	else = { value = 60 }
+}
+
+gpa_fund_reserve_val = {
+	if = { limit = { has_global_variable = gpa_fund_reserve } value = global_var:gpa_fund_reserve }
+	else = { value = 800 }
+}
+
+# AI funded contributions cap per realm per pulse: 4 / 12 / 32 (fill as much as possible)
+gpa_fund_cap_val = {
+	if = { limit = { has_global_variable = gpa_fund_cap } value = global_var:gpa_fund_cap }
+	else = { value = 4 }
+}
+
+gpa_speed_mode_val = {
+	if = { limit = { has_global_variable = gpa_speed_mode } value = global_var:gpa_speed_mode }
+	else = { value = 100 }
+}
+
+# Cost multipliers in percent: 100 (full) / 75 / 50 / 25 / 10 / 0 (free)
+gpa_ai_start_cost_val = {
+	if = { limit = { has_global_variable = gpa_ai_start_cost } value = global_var:gpa_ai_start_cost }
+	else = { value = 100 }
+}
+
+gpa_ai_fund_cost_val = {
+	if = { limit = { has_global_variable = gpa_ai_fund_cost } value = global_var:gpa_ai_fund_cost }
+	else = { value = 100 }
+}
+
+# ------------------------------------------------------------------------------
+# Per-Player Setting Getters (Character scope)
+# ------------------------------------------------------------------------------
+gpa_p_start_cost_val = {
+	if = { limit = { has_variable = gpa_p_start_cost } value = var:gpa_p_start_cost }
+	else = { value = 100 }
+}
+
+gpa_p_fund_cost_val = {
+	if = { limit = { has_variable = gpa_p_fund_cost } value = var:gpa_p_fund_cost }
+	else = { value = 100 }
+}
+
+gpa_actor_start_cost_val = {
+	if = { limit = { is_ai = yes } value = gpa_ai_start_cost_val }
+	else = { value = gpa_p_start_cost_val }
+}
+
+gpa_actor_fund_cost_val = {
+	if = { limit = { is_ai = yes } value = gpa_ai_fund_cost_val }
+	else = { value = gpa_p_fund_cost_val }
+}
+
+gpa_player_reserve_val = {
+	if = { limit = { has_variable = gpa_player_reserve } value = var:gpa_player_reserve }
+	else = { value = 2000 }
+}
+
+gpa_player_fund_cap_val = {
+	if = { limit = { has_variable = gpa_player_fund_cap } value = var:gpa_player_fund_cap }
+	else = { value = 4 }
+}
+
+gpa_p_start_reserve_val = {
+	if = { limit = { has_variable = gpa_p_start_reserve } value = var:gpa_p_start_reserve }
+	else = { value = 3000 }
+}
+
+gpa_p_start_max_conc_val = {
+	if = { limit = { has_variable = gpa_p_start_max_conc } value = var:gpa_p_start_max_conc }
+	else = { value = 2 }
+}
+
+# 1 / 2 / 3 / 0 (= all eligible, capped at 12)
+gpa_p_start_batch_val = {
+	if = { limit = { has_variable = gpa_p_start_batch } value = var:gpa_p_start_batch }
+	else = { value = 1 }
+}
+
+# 1 = balanced random, 2 = wonders & capital first, 3 = ministry & domestic first
+gpa_p_start_prio_val = {
+	if = { limit = { has_variable = gpa_p_start_prio } value = var:gpa_p_start_prio }
+	else = { value = 2 }
+}
+
+# ------------------------------------------------------------------------------
+# UI Summary Readout Helpers
+# ------------------------------------------------------------------------------
+gpa_stat_started_val = {
+	if = { limit = { has_global_variable = gpa_stat_started } value = global_var:gpa_stat_started }
+	else = { value = 0 }
+}
+
+gpa_stat_p_started_val = {
+	if = { limit = { has_global_variable = gpa_stat_p_started } value = global_var:gpa_stat_p_started }
+	else = { value = 0 }
+}
+
+gpa_stat_ai_funded_val = {
+	if = { limit = { has_global_variable = gpa_stat_ai_funded } value = global_var:gpa_stat_ai_funded }
+	else = { value = 0 }
+}
+
+gpa_stat_player_funded_val = {
+	if = { limit = { has_global_variable = gpa_stat_player_funded } value = global_var:gpa_stat_player_funded }
+	else = { value = 0 }
+}
+
+gpa_stat_total_started_val = {
+	if = { limit = { has_global_variable = gpa_stat_total_started } value = global_var:gpa_stat_total_started }
+	else = { value = 0 }
+}
+
+gpa_stat_total_p_started_val = {
+	if = { limit = { has_global_variable = gpa_stat_total_p_started } value = global_var:gpa_stat_total_p_started }
+	else = { value = 0 }
+}
+
+gpa_stat_total_ai_funded_val = {
+	if = { limit = { has_global_variable = gpa_stat_total_ai_funded } value = global_var:gpa_stat_total_ai_funded }
+	else = { value = 0 }
+}
+
+gpa_stat_total_player_funded_val = {
+	if = { limit = { has_global_variable = gpa_stat_total_player_funded } value = global_var:gpa_stat_total_player_funded }
+	else = { value = 0 }
+}
+
+gpa_cnt_planned_val = {
+	if = { limit = { has_variable = gpa_cnt_planned } value = var:gpa_cnt_planned }
+	else = { value = 0 }
+}
+
+gpa_cnt_building_val = {
+	if = { limit = { has_variable = gpa_cnt_building } value = var:gpa_cnt_building }
+	else = { value = 0 }
+}
+
+# Active (planned + in_progress) great projects belonging to the scoped top liege's realm.
+gpa_realm_active_project_count = {
+	value = 0
+	save_temporary_scope_as = gpa_count_top
+	every_great_project = {
+		limit = {
+			gpa_project_is_active = yes
+			gpa_project_belongs_to_top = { TOP = scope:gpa_count_top }
+		}
+		add = 1
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Smart County Location Scoring Values (County landed_title scope)
+# Expects temporary scopes: scope:gpa_founder, scope:gpa_top_liege
+# ------------------------------------------------------------------------------
+gpa_score_control_county = {
+	value = 100
+	subtract = county_control
+	if = {
+		limit = {
+			OR = {
+				holder ?= scope:gpa_founder
+				holder ?= scope:gpa_top_liege
+			}
+		}
+		add = 25
+	}
+}
+
+gpa_score_dev_county = {
+	value = prosperity_level
+	if = {
+		limit = {
+			OR = {
+				holder ?= scope:gpa_founder
+				holder ?= scope:gpa_top_liege
+			}
+		}
+		add = 25
+	}
+}
+
+gpa_score_military_county = {
+	value = prosperity_level
+	if = {
+		limit = {
+			any_neighboring_county = {
+				holder.top_liege ?= { NOT = { this = scope:gpa_top_liege } }
+			}
+		}
+		add = 60
+	}
+	if = {
+		limit = {
+			OR = {
+				holder ?= scope:gpa_founder
+				holder ?= scope:gpa_top_liege
+			}
+		}
+		add = 30
+	}
+}
+
+gpa_score_culture_county = {
+	value = prosperity_level
+	if = {
+		limit = {
+			exists = scope:gpa_top_liege.culture
+			culture != scope:gpa_top_liege.culture
+		}
+		add = 80
+	}
+	if = {
+		limit = {
+			OR = {
+				holder ?= scope:gpa_founder
+				holder ?= scope:gpa_top_liege
+			}
+		}
+		add = 25
+	}
+}
+
+gpa_score_religion_county = {
+	value = prosperity_level
+	if = {
+		limit = {
+			exists = scope:gpa_top_liege.faith
+			faith != scope:gpa_top_liege.faith
+		}
+		add = 80
+	}
+	if = {
+		limit = {
+			OR = {
+				holder ?= scope:gpa_founder
+				holder ?= scope:gpa_top_liege
+			}
+		}
+		add = 25
+	}
+}

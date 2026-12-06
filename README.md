@@ -1,6 +1,6 @@
 # CK3 模组合集（私有仓库）
 
-一个人维护的 CK3 1.21.0.3 模组套件（14 个模组）。本仓库根目录就是 CK3 本地模组文件夹：
+一个人维护的 CK3 1.21.0.3 模组套件（15 个模组）。本仓库根目录就是 CK3 本地模组文件夹：
 
 `C:\Users\14232\Documents\Paradox Interactive\Crusader Kings III\mod\`
 
@@ -18,6 +18,7 @@
 | dejure_auto | 0.13.2 | 3825776871 |
 | domicile_auto_upgrade | 0.14.4 | 3811920217 |
 | family_development_assistant | 0.3.2 | — |
+| great_project_assistant | 0.2.1 | 3851627829 |
 | region_conquest | 0.3.1 | 3813240200 |
 | temple_citadel_change_local | 2.1.1 | 3700123247 |
 | test | 1.21.2 | 3700121015 |

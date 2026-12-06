@@ -1,0 +1,128 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.2.0 - Purely Additive On-Actions
+# Uses CK3 1.21 native quarterly_playable_pulse (engine-staggered per ruler).
+# In Monthly mode (global_var:gpa_frequency = 2), each quarterly pulse schedules
+# staggered follow-ups at +30 and +60 days guarded by var:gpa_last_pulse_month
+# so there is zero global tick-storm, zero loop leak, and zero duplicate runs.
+# ==============================================================================
+
+on_game_start_after_lobby = {
+	on_actions = {
+		gpa_on_game_start
+	}
+}
+
+quarterly_playable_pulse = {
+	on_actions = {
+		gpa_on_quarterly_pulse
+	}
+}
+
+on_player_character_change = {
+	on_actions = {
+		gpa_on_player_change
+	}
+}
+
+gpa_on_game_start = {
+	effect = {
+		gpa_initialize_effect = yes
+		every_player = {
+			gpa_init_player_vars_effect = yes
+		}
+		if = {
+			limit = { gpa_is_enabled = yes }
+			gpa_sync_all_build_speed_effect = yes
+			if = {
+				limit = { gpa_frequency_monthly = yes }
+				gpa_kickstart_monthly_effect = yes
+			}
+		}
+	}
+}
+
+gpa_on_quarterly_pulse = {
+	trigger = {
+		is_alive = yes
+		OR = {
+			is_ai = no
+			AND = {
+				has_global_variable = gpa_initialized
+				OR = {
+					is_independent_ruler = yes
+					gpa_has_any_speed_modifier = yes
+				}
+			}
+		}
+	}
+	effect = {
+		gpa_initialize_effect = yes
+		gpa_run_character_tick_effect = yes
+
+		# In Monthly mode, keep native 90-day stagger by booking +30 and +60 day follow-ups.
+		if = {
+			limit = {
+				gpa_is_enabled = yes
+				gpa_frequency_monthly = yes
+				OR = {
+					is_ai = no
+					AND = {
+						is_independent_ruler = yes
+						gpa_realm_in_scope = yes
+					}
+				}
+			}
+			trigger_event = { on_action = gpa_monthly_followup days = 30 }
+			trigger_event = { on_action = gpa_monthly_followup days = 60 }
+		}
+	}
+}
+
+gpa_monthly_followup = {
+	trigger = {
+		is_alive = yes
+		has_global_variable = gpa_initialized
+		gpa_is_enabled = yes
+		gpa_frequency_monthly = yes
+		OR = {
+			is_ai = no
+			AND = {
+				is_independent_ruler = yes
+				gpa_realm_in_scope = yes
+			}
+		}
+	}
+	effect = {
+		gpa_initialize_effect = yes
+		gpa_run_character_tick_effect = yes
+	}
+}
+
+gpa_on_player_change = {
+	effect = {
+		if = {
+			limit = { exists = scope:previous_player_character }
+			scope:previous_player_character = {
+				if = {
+					limit = { has_variable = gpa_panel_open }
+					remove_variable = gpa_panel_open
+				}
+			}
+		}
+		every_player = {
+			if = {
+				limit = { has_variable = gpa_panel_open }
+				remove_variable = gpa_panel_open
+			}
+			gpa_init_player_vars_effect = yes
+			if = {
+				limit = {
+					exists = scope:previous_player_character
+					scope:previous_player_character = { has_variable = gpa_player_autofund }
+					NOT = { this = scope:previous_player_character }
+				}
+				gpa_inherit_player_vars_effect = yes
+			}
+		}
+	}
+}

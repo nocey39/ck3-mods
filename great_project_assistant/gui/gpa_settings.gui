@@ -1,0 +1,1208 @@
+# ==============================================================================
+# Great Project Assistant (GPA) v0.2.0
+# Modern Movable 4-Tab Native CK3 Settings Panel (680x760)
+# 100% additive UI registered via gui/scripted_widgets/gpa_widgets.txt
+# ==============================================================================
+
+widget = {
+	name = "gpa_overlay"
+	size = { 100% 100% }
+	layer = middle
+	visible = "[And(Not(IsObserver), GetPlayer.IsValid)]"
+
+	gpa_settings_panel = {}
+}
+
+types gpa_types {
+	type gpa_checkbox = button_checkbox_label {
+		layoutpolicy_horizontal = expanding
+		onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		blockoverride "checkbox" {
+			checked = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		}
+	}
+
+	type gpa_option = button_standard {
+		onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		blockoverride "button_standard_current" {
+			visible = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		}
+	}
+
+	type gpa_settings_panel = window {
+		name = "gpa_settings_panel"
+		parentanchor = center
+		size = { 680 760 }
+		layer = middle
+		movable = yes
+		filter_mouse = all
+		alwaystransparent = no
+		datacontext = "[GetPlayer]"
+		datacontext = "[GetScriptedGui('gpa_panel_gui')]"
+		visible = "[And(GetPlayer.IsValid, ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+
+		using = Window_Background
+		using = Window_Decoration_Spike
+
+		vbox = {
+			using = Window_Margins
+			spacing = 6
+
+			# Title Bar
+			header_pattern = {
+				layoutpolicy_horizontal = expanding
+				blockoverride "header_text" {
+					text = "gpa_panel_title"
+				}
+				blockoverride "button_close" {
+					shortcut = "close_window"
+					tooltip = "CLOSE_TOOLTIP"
+					onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+			}
+
+			# Top Master Control & Live Status Summary Card
+			vbox = {
+				name = "gpa_fixed_overview"
+				layoutpolicy_horizontal = expanding
+				margin = { 14 10 }
+				spacing = 6
+
+				background = {
+					using = Background_Area_Dark
+					alpha = 0.75
+				}
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 8
+
+					gpa_checkbox = {
+						name = "gpa_master_toggle"
+						layoutpolicy_horizontal = preferred
+						datacontext = "[GetScriptedGui('gpa_toggle_enabled_gui')]"
+						tooltip = "gpa_enabled_help"
+						blockoverride "text" {
+							text = "gpa_enabled_label"
+							fontsize = 16
+						}
+					}
+
+					expand = {}
+
+					button_primary = {
+						name = "gpa_run_now_btn"
+						size = { 136 34 }
+						text = "gpa_run_now_label"
+						tooltip = "gpa_run_now_help"
+						datacontext = "[GetScriptedGui('gpa_run_now_gui')]"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+				}
+
+				divider_light = {
+					layoutpolicy_horizontal = expanding
+				}
+
+				text_multi = {
+					name = "gpa_status_summary"
+					layoutpolicy_horizontal = expanding
+					autoresize = yes
+					max_width = 580
+					text = "gpa_top_summary_text"
+					fontsize = 14
+					align = left
+					tooltip = "gpa_top_summary_help"
+				}
+			}
+
+			# Native 4-Tab Bar
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				margin_left = 4
+				margin_right = 4
+
+				button_tab = {
+					name = "gpa_tab_ai_btn"
+					layoutpolicy_horizontal = expanding
+					text = "gpa_tab_ai"
+					down = "[Or(Not(GetVariableSystem.Exists('gpa_tab')), EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'ai'))]"
+					onclick = "[GetVariableSystem.Set('gpa_tab', 'ai')]"
+				}
+
+				button_tab = {
+					name = "gpa_tab_player_btn"
+					layoutpolicy_horizontal = expanding
+					text = "gpa_tab_player"
+					down = "[EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'player')]"
+					onclick = "[GetVariableSystem.Set('gpa_tab', 'player')]"
+				}
+
+				button_tab = {
+					name = "gpa_tab_speed_btn"
+					layoutpolicy_horizontal = expanding
+					text = "gpa_tab_speed"
+					down = "[EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'speed')]"
+					onclick = "[GetVariableSystem.Set('gpa_tab', 'speed')]"
+				}
+
+				button_tab = {
+					name = "gpa_tab_overview_btn"
+					layoutpolicy_horizontal = expanding
+					text = "gpa_tab_overview"
+					down = "[EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'overview')]"
+					onclick = "[GetVariableSystem.Set('gpa_tab', 'overview')]"
+					onclick = "[GetScriptedGui('gpa_refresh_overview_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+			}
+
+			# Main Scrollbox Body
+			scrollbox = {
+				name = "gpa_settings_scroll"
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+
+				blockoverride "scrollbox_content" {
+					vbox = {
+						name = "gpa_settings_body"
+						layoutpolicy_horizontal = expanding
+						spacing = 10
+						margin = { 4 4 }
+
+						# ======================================================
+						# TAB 1: AI SCHEDULER (SCOPE, FREQ, AI START, AI FUND)
+						# ======================================================
+						vbox = {
+							name = "gpa_tab_ai_content"
+							layoutpolicy_horizontal = expanding
+							spacing = 10
+							visible = "[Or(Not(GetVariableSystem.Exists('gpa_tab')), EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'ai'))]"
+
+							# Card 1: Active Realm Scope & Frequency
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_scope_heading"
+									tooltip = "gpa_scope_help"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 34 }
+										text = "gpa_scope_1"
+										tooltip = "gpa_scope_1_help"
+										datacontext = "[GetScriptedGui('gpa_scope_1_gui')]"
+									}
+
+									gpa_option = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 34 }
+										text = "gpa_scope_2"
+										tooltip = "gpa_scope_2_help"
+										datacontext = "[GetScriptedGui('gpa_scope_2_gui')]"
+									}
+
+									gpa_option = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 34 }
+										text = "gpa_scope_3"
+										tooltip = "gpa_scope_3_help"
+										datacontext = "[GetScriptedGui('gpa_scope_3_gui')]"
+									}
+								}
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_freq_label"
+									tooltip = "gpa_freq_help"
+									fontsize = 14
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 32 }
+										text = "gpa_freq_quarterly"
+										tooltip = "gpa_freq_quarterly_help"
+										datacontext = "[GetScriptedGui('gpa_freq_quarterly_gui')]"
+									}
+
+									gpa_option = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 32 }
+										text = "gpa_freq_monthly"
+										tooltip = "gpa_freq_monthly_help"
+										datacontext = "[GetScriptedGui('gpa_freq_monthly_gui')]"
+									}
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_scope_note"
+								}
+							}
+
+							# Card 2: AI Start Scheduler
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_ai_start_heading"
+									tooltip = "gpa_ai_start_help"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								gpa_checkbox = {
+									datacontext = "[GetScriptedGui('gpa_ai_start_toggle_gui')]"
+									tooltip = "gpa_ai_start_toggle_help"
+									blockoverride "text" {
+										text = "gpa_ai_start_toggle_label"
+										fontsize = 15
+									}
+								}
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								# Cooldown (2x3: none / 3m / 6m / 1y / 3y / 5y)
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_start_cd_label"
+									tooltip = "gpa_start_cd_help"
+									fontsize = 14
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cd_none" tooltip = "gpa_cd_none_help" datacontext = "[GetScriptedGui('gpa_start_cd_0_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cd_3m" datacontext = "[GetScriptedGui('gpa_start_cd_3_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cd_6m" datacontext = "[GetScriptedGui('gpa_start_cd_6_gui')]" }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cd_1y" datacontext = "[GetScriptedGui('gpa_start_cd_12_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cd_3y" datacontext = "[GetScriptedGui('gpa_start_cd_36_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cd_5y" datacontext = "[GetScriptedGui('gpa_start_cd_60_gui')]" }
+								}
+
+								# Batch starts per pulse
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_start_batch_label"
+									tooltip = "gpa_start_batch_help"
+									fontsize = 14
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_1" datacontext = "[GetScriptedGui('gpa_start_batch_1_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_2" datacontext = "[GetScriptedGui('gpa_start_batch_2_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_3" datacontext = "[GetScriptedGui('gpa_start_batch_3_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_all" tooltip = "gpa_batch_all_help" datacontext = "[GetScriptedGui('gpa_start_batch_0_gui')]" }
+								}
+
+								# Start Chance (%)
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_start_chance_label"
+									tooltip = "gpa_start_chance_help"
+									fontsize = 14
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_pct_25" datacontext = "[GetScriptedGui('gpa_start_chance_25_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_pct_50" datacontext = "[GetScriptedGui('gpa_start_chance_50_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_pct_75" datacontext = "[GetScriptedGui('gpa_start_chance_75_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_pct_100" datacontext = "[GetScriptedGui('gpa_start_chance_100_gui')]" }
+								}
+
+								# Start Reserve Floor (2x3)
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_start_res_label"
+									tooltip = "gpa_start_res_help"
+									fontsize = 14
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_500" datacontext = "[GetScriptedGui('gpa_start_res_500_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_1500" datacontext = "[GetScriptedGui('gpa_start_res_1500_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_3000" datacontext = "[GetScriptedGui('gpa_start_res_3000_gui')]" }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_6000" datacontext = "[GetScriptedGui('gpa_start_res_6000_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_12000" datacontext = "[GetScriptedGui('gpa_start_res_12000_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_20000" datacontext = "[GetScriptedGui('gpa_start_res_20000_gui')]" }
+								}
+
+								# Concurrency Cap
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_max_conc_label"
+									tooltip = "gpa_max_conc_help"
+									fontsize = 14
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 6
+
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_1" datacontext = "[GetScriptedGui('gpa_max_conc_1_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_2" datacontext = "[GetScriptedGui('gpa_max_conc_2_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_3" datacontext = "[GetScriptedGui('gpa_max_conc_3_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_5" datacontext = "[GetScriptedGui('gpa_max_conc_5_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_unlimited" datacontext = "[GetScriptedGui('gpa_max_conc_0_gui')]" }
+								}
+
+								gpa_checkbox = {
+									datacontext = "[GetScriptedGui('gpa_start_war_toggle_gui')]"
+									tooltip = "gpa_start_war_help"
+									blockoverride "text" { text = "gpa_start_war_label" fontsize = 14 }
+								}
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_categories_label"
+									fontsize = 14
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_cat_ministry_gui')]" tooltip = "gpa_cat_ministry_help" blockoverride "text" { text = "gpa_cat_ministry_label" fontsize = 14 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_cat_wonder_gui')]" tooltip = "gpa_cat_wonder_help" blockoverride "text" { text = "gpa_cat_wonder_label" fontsize = 14 } }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_cat_republic_gui')]" tooltip = "gpa_cat_republic_help" blockoverride "text" { text = "gpa_cat_republic_label" fontsize = 14 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_cat_church_gui')]" tooltip = "gpa_cat_church_help" blockoverride "text" { text = "gpa_cat_church_label" fontsize = 14 } }
+								}
+
+								gpa_checkbox = {
+									datacontext = "[GetScriptedGui('gpa_cat_border_gui')]"
+									tooltip = "gpa_cat_border_help"
+									blockoverride "text" { text = "gpa_cat_border_label" fontsize = 14 }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_ai_allow_religion_gui')]" tooltip = "gpa_ai_allow_religion_help" blockoverride "text" { text = "gpa_ai_allow_religion_label" fontsize = 13 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_ai_allow_culture_gui')]" tooltip = "gpa_ai_allow_culture_help" blockoverride "text" { text = "gpa_ai_allow_culture_label" fontsize = 13 } }
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_categories_note"
+								}
+							}
+
+							# Card 3: AI Contribution Scheduler (100% Generic)
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_ai_fund_heading"
+									tooltip = "gpa_ai_fund_help"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								gpa_checkbox = {
+									datacontext = "[GetScriptedGui('gpa_ai_fund_toggle_gui')]"
+									tooltip = "gpa_ai_fund_toggle_help"
+									blockoverride "text" { text = "gpa_ai_fund_toggle_label" fontsize = 15 }
+								}
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_fund_chance_label" tooltip = "gpa_fund_chance_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_pct_30" datacontext = "[GetScriptedGui('gpa_fund_chance_30_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_pct_60" datacontext = "[GetScriptedGui('gpa_fund_chance_60_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_pct_100" datacontext = "[GetScriptedGui('gpa_fund_chance_100_gui')]" }
+								}
+
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_fund_res_label" tooltip = "gpa_fund_res_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_300" datacontext = "[GetScriptedGui('gpa_fund_res_300_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_800" datacontext = "[GetScriptedGui('gpa_fund_res_800_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_1500" datacontext = "[GetScriptedGui('gpa_fund_res_1500_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_3000" datacontext = "[GetScriptedGui('gpa_fund_res_3000_gui')]" }
+								}
+
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_fund_cap_label" tooltip = "gpa_fund_cap_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cap_4" datacontext = "[GetScriptedGui('gpa_fund_cap_4_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cap_12" datacontext = "[GetScriptedGui('gpa_fund_cap_12_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cap_fill" tooltip = "gpa_cap_fill_help" datacontext = "[GetScriptedGui('gpa_fund_cap_32_gui')]" }
+								}
+
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_fund_player_prio_gui')]" tooltip = "gpa_fund_player_prio_help" blockoverride "text" { text = "gpa_fund_player_prio_label" fontsize = 14 } }
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_fund_optional_gui')]" tooltip = "gpa_fund_optional_help" blockoverride "text" { text = "gpa_fund_optional_label" fontsize = 14 } }
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_fund_war_toggle_gui')]" tooltip = "gpa_fund_war_help" blockoverride "text" { text = "gpa_fund_war_label" fontsize = 14 } }
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_ai_fund_note"
+								}
+							}
+						}
+
+						# ======================================================
+						# TAB 2: PLAYER AUTOMATION (AUTO-START & AUTO-FUND)
+						# ======================================================
+						vbox = {
+							name = "gpa_tab_player_content"
+							layoutpolicy_horizontal = expanding
+							spacing = 10
+							visible = "[EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'player')]"
+
+							# Card 1: Player Auto-Start
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_p_start_heading"
+									tooltip = "gpa_p_start_help"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								gpa_checkbox = {
+									datacontext = "[GetScriptedGui('gpa_p_start_toggle_gui')]"
+									tooltip = "gpa_p_start_toggle_help"
+									blockoverride "text" { text = "gpa_p_start_toggle_label" fontsize = 15 }
+								}
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								# Independent Reserve Floor (2x3)
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_start_res_label" tooltip = "gpa_p_start_res_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_500" datacontext = "[GetScriptedGui('gpa_p_start_res_500_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_1500" datacontext = "[GetScriptedGui('gpa_p_start_res_1500_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_3000" datacontext = "[GetScriptedGui('gpa_p_start_res_3000_gui')]" }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_6000" datacontext = "[GetScriptedGui('gpa_p_start_res_6000_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_12000" datacontext = "[GetScriptedGui('gpa_p_start_res_12000_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_20000" datacontext = "[GetScriptedGui('gpa_p_start_res_20000_gui')]" }
+								}
+
+								# Independent Concurrency Cap
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_max_conc_label" tooltip = "gpa_p_max_conc_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 6
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_1" datacontext = "[GetScriptedGui('gpa_p_max_conc_1_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_2" datacontext = "[GetScriptedGui('gpa_p_max_conc_2_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_3" datacontext = "[GetScriptedGui('gpa_p_max_conc_3_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_5" datacontext = "[GetScriptedGui('gpa_p_max_conc_5_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_conc_unlimited" datacontext = "[GetScriptedGui('gpa_p_max_conc_0_gui')]" }
+								}
+
+								# Player Batch per pulse
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_batch_label" tooltip = "gpa_p_batch_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_1" datacontext = "[GetScriptedGui('gpa_p_batch_1_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_2" datacontext = "[GetScriptedGui('gpa_p_batch_2_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_3" datacontext = "[GetScriptedGui('gpa_p_batch_3_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_batch_all" tooltip = "gpa_batch_all_help" datacontext = "[GetScriptedGui('gpa_p_batch_0_gui')]" }
+								}
+
+								# Priority strategy
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_prio_label" tooltip = "gpa_p_prio_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 32 } text = "gpa_p_prio_1" tooltip = "gpa_p_prio_1_help" datacontext = "[GetScriptedGui('gpa_p_prio_1_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 32 } text = "gpa_p_prio_2" tooltip = "gpa_p_prio_2_help" datacontext = "[GetScriptedGui('gpa_p_prio_2_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 32 } text = "gpa_p_prio_3" tooltip = "gpa_p_prio_3_help" datacontext = "[GetScriptedGui('gpa_p_prio_3_gui')]" }
+								}
+
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_chain_fund_gui')]" tooltip = "gpa_p_chain_fund_help" blockoverride "text" { text = "gpa_p_chain_fund_label" fontsize = 14 } }
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_start_war_gui')]" tooltip = "gpa_p_start_war_help" blockoverride "text" { text = "gpa_p_start_war_label" fontsize = 14 } }
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_categories_label" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_cat_ministry_gui')]" tooltip = "gpa_cat_ministry_help" blockoverride "text" { text = "gpa_cat_ministry_label" fontsize = 14 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_cat_wonder_gui')]" tooltip = "gpa_cat_wonder_help" blockoverride "text" { text = "gpa_cat_wonder_label" fontsize = 14 } }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_cat_republic_gui')]" tooltip = "gpa_cat_republic_help" blockoverride "text" { text = "gpa_cat_republic_label" fontsize = 14 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_cat_church_gui')]" tooltip = "gpa_cat_church_help" blockoverride "text" { text = "gpa_cat_church_label" fontsize = 14 } }
+								}
+
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_cat_border_gui')]" tooltip = "gpa_cat_border_help" blockoverride "text" { text = "gpa_cat_border_label" fontsize = 14 } }
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_subitems_label" tooltip = "gpa_p_subitems_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_allow_religion_gui')]" tooltip = "gpa_p_allow_religion_help" blockoverride "text" { text = "gpa_p_allow_religion_label" fontsize = 13 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_allow_culture_gui')]" tooltip = "gpa_p_allow_culture_help" blockoverride "text" { text = "gpa_p_allow_culture_label" fontsize = 13 } }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_allow_barracks_gui')]" tooltip = "gpa_p_allow_barracks_help" blockoverride "text" { text = "gpa_p_allow_barracks_label" fontsize = 13 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_allow_capital_gui')]" tooltip = "gpa_p_allow_capital_help" blockoverride "text" { text = "gpa_p_allow_capital_label" fontsize = 13 } }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 12
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_allow_wall_gui')]" tooltip = "gpa_p_allow_wall_help" blockoverride "text" { text = "gpa_p_allow_wall_label" fontsize = 13 } }
+									gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_p_allow_canal_gui')]" tooltip = "gpa_p_allow_canal_help" blockoverride "text" { text = "gpa_p_allow_canal_label" fontsize = 13 } }
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_p_start_note"
+								}
+							}
+
+							# Card 2: Player Auto-Fund
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_player_heading"
+									tooltip = "gpa_player_help"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								gpa_checkbox = {
+									datacontext = "[GetScriptedGui('gpa_player_autofund_toggle_gui')]"
+									tooltip = "gpa_player_autofund_help"
+									blockoverride "text" { text = "gpa_player_autofund_label" fontsize = 15 }
+								}
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_player_res_label" tooltip = "gpa_player_res_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_1000" datacontext = "[GetScriptedGui('gpa_player_res_1000_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_2000" datacontext = "[GetScriptedGui('gpa_player_res_2000_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_5000" datacontext = "[GetScriptedGui('gpa_player_res_5000_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_num_10000" datacontext = "[GetScriptedGui('gpa_player_res_10000_gui')]" }
+								}
+
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_player_cap_label" tooltip = "gpa_fund_cap_help" fontsize = 14 align = left }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cap_4" datacontext = "[GetScriptedGui('gpa_player_cap_4_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cap_12" datacontext = "[GetScriptedGui('gpa_player_cap_12_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 30 } text = "gpa_cap_fill" tooltip = "gpa_cap_fill_help" datacontext = "[GetScriptedGui('gpa_player_cap_32_gui')]" }
+								}
+
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_player_disaster_prio_gui')]" tooltip = "gpa_player_disaster_prio_help" blockoverride "text" { text = "gpa_player_disaster_prio_label" fontsize = 14 } }
+								gpa_checkbox = { datacontext = "[GetScriptedGui('gpa_player_optional_gui')]" tooltip = "gpa_player_optional_help" blockoverride "text" { text = "gpa_player_optional_label" fontsize = 14 } }
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_player_note"
+								}
+							}
+						}
+
+						# ======================================================
+						# TAB 3: BUILD SPEED, COST MULTIPLIERS & SITE STRATEGY
+						# ======================================================
+						vbox = {
+							name = "gpa_tab_speed_content"
+							layoutpolicy_horizontal = expanding
+							spacing = 10
+							visible = "[EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'speed')]"
+
+							# Card 1: Native Build Speed (Pure acceleration: 100% -> 0%)
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_speed_heading"
+									tooltip = "gpa_speed_help"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 6
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_100" tooltip = "gpa_speed_opt_100_help" datacontext = "[GetScriptedGui('gpa_speed_100_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_75" tooltip = "gpa_speed_opt_75_help" datacontext = "[GetScriptedGui('gpa_speed_75_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_50" tooltip = "gpa_speed_opt_50_help" datacontext = "[GetScriptedGui('gpa_speed_50_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_30" tooltip = "gpa_speed_opt_30_help" datacontext = "[GetScriptedGui('gpa_speed_30_gui')]" }
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 6
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_20" tooltip = "gpa_speed_opt_20_help" datacontext = "[GetScriptedGui('gpa_speed_20_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_10" tooltip = "gpa_speed_opt_10_help" datacontext = "[GetScriptedGui('gpa_speed_10_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_5" tooltip = "gpa_speed_opt_5_help" datacontext = "[GetScriptedGui('gpa_speed_5_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 34 } text = "gpa_speed_opt_0" tooltip = "gpa_speed_opt_0_help" datacontext = "[GetScriptedGui('gpa_speed_0_gui')]" }
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_speed_note"
+								}
+							}
+
+							# Card 2: Configurable Cost Multipliers (100% -> 0% FREE, Zero Override)
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 6
+
+									text_single = {
+										text = "gpa_cost_heading"
+										tooltip = "gpa_cost_help"
+										fontsize = 18
+										default_format = "#high"
+										align = left
+									}
+
+									expand = {}
+
+									button_standard = {
+										size = { 92 26 }
+										text = "gpa_cost_all_free"
+										tooltip = "gpa_cost_all_free_help"
+										onclick = "[GetScriptedGui('gpa_cost_all_free_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+										enabled = "[GetScriptedGui('gpa_cost_all_free_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									}
+
+									button_standard = {
+										size = { 84 26 }
+										text = "gpa_cost_all_full"
+										tooltip = "gpa_cost_all_full_help"
+										onclick = "[GetScriptedGui('gpa_cost_all_full_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+										enabled = "[GetScriptedGui('gpa_cost_all_full_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									}
+								}
+
+								# Player Start Cost
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_scost_label" tooltip = "gpa_p_scost_help" fontsize = 14 align = left }
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 5
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_100" datacontext = "[GetScriptedGui('gpa_p_scost_100_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_75" datacontext = "[GetScriptedGui('gpa_p_scost_75_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_50" datacontext = "[GetScriptedGui('gpa_p_scost_50_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_25" datacontext = "[GetScriptedGui('gpa_p_scost_25_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_10" datacontext = "[GetScriptedGui('gpa_p_scost_10_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_0" tooltip = "gpa_cost_0_help" datacontext = "[GetScriptedGui('gpa_p_scost_0_gui')]" }
+								}
+
+								# Player Fund / Chain-Assist Cost
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_p_fcost_label" tooltip = "gpa_p_fcost_help" fontsize = 14 align = left }
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 5
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_100" datacontext = "[GetScriptedGui('gpa_p_fcost_100_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_75" datacontext = "[GetScriptedGui('gpa_p_fcost_75_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_50" datacontext = "[GetScriptedGui('gpa_p_fcost_50_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_25" datacontext = "[GetScriptedGui('gpa_p_fcost_25_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_10" datacontext = "[GetScriptedGui('gpa_p_fcost_10_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_0" tooltip = "gpa_cost_0_help" datacontext = "[GetScriptedGui('gpa_p_fcost_0_gui')]" }
+								}
+
+								# AI Start Cost
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_ai_scost_label" tooltip = "gpa_ai_scost_help" fontsize = 14 align = left }
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 5
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_100" datacontext = "[GetScriptedGui('gpa_ai_scost_100_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_75" datacontext = "[GetScriptedGui('gpa_ai_scost_75_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_50" datacontext = "[GetScriptedGui('gpa_ai_scost_50_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_25" datacontext = "[GetScriptedGui('gpa_ai_scost_25_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_10" datacontext = "[GetScriptedGui('gpa_ai_scost_10_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_0" tooltip = "gpa_cost_0_help" datacontext = "[GetScriptedGui('gpa_ai_scost_0_gui')]" }
+								}
+
+								# AI Fund / Assist Cost
+								text_single = { layoutpolicy_horizontal = expanding text = "gpa_ai_fcost_label" tooltip = "gpa_ai_fcost_help" fontsize = 14 align = left }
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 5
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_100" datacontext = "[GetScriptedGui('gpa_ai_fcost_100_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_75" datacontext = "[GetScriptedGui('gpa_ai_fcost_75_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_50" datacontext = "[GetScriptedGui('gpa_ai_fcost_50_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_25" datacontext = "[GetScriptedGui('gpa_ai_fcost_25_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_10" datacontext = "[GetScriptedGui('gpa_ai_fcost_10_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 28 } text = "gpa_cost_0" tooltip = "gpa_cost_0_help" datacontext = "[GetScriptedGui('gpa_ai_fcost_0_gui')]" }
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_cost_note"
+								}
+							}
+
+							# Card 2: Province Selection Strategy (Shared by AI & Player)
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_loc_heading"
+									tooltip = "gpa_loc_help"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 36 } text = "gpa_loc_mode_1" tooltip = "gpa_loc_mode_1_help" datacontext = "[GetScriptedGui('gpa_loc_mode_1_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 36 } text = "gpa_loc_mode_2" tooltip = "gpa_loc_mode_2_help" datacontext = "[GetScriptedGui('gpa_loc_mode_2_gui')]" }
+									gpa_option = { layoutpolicy_horizontal = expanding size = { 0 36 } text = "gpa_loc_mode_3" tooltip = "gpa_loc_mode_3_help" datacontext = "[GetScriptedGui('gpa_loc_mode_3_gui')]" }
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_loc_note"
+								}
+							}
+
+							# Card 3: Zero-Override Compatibility Note
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 6
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_compat_heading"
+									fontsize = 17
+									default_format = "#high"
+									align = left
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_compat_desc"
+								}
+							}
+						}
+
+						# ======================================================
+						# TAB 4: LIVE OVERVIEW & QUICK PRESETS
+						# ======================================================
+						vbox = {
+							name = "gpa_tab_overview_content"
+							layoutpolicy_horizontal = expanding
+							spacing = 10
+							visible = "[EqualTo_string(GetVariableSystem.Get('gpa_tab'), 'overview')]"
+
+							# Card 1: Realm Great Projects List
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									text_single = {
+										text = "gpa_overview_heading"
+										fontsize = 18
+										default_format = "#high"
+										align = left
+									}
+
+									expand = {}
+
+									button_standard = {
+										name = "gpa_refresh_btn"
+										size = { 96 30 }
+										text = "gpa_refresh_label"
+										tooltip = "gpa_refresh_help"
+										onclick = "[GetScriptedGui('gpa_refresh_overview_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									}
+								}
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_overview_counts_text"
+									fontsize = 14
+									default_format = "#weak"
+									align = left
+								}
+
+								divider_light = { layoutpolicy_horizontal = expanding }
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 14
+									default_format = "#weak"
+									text = "gpa_overview_empty"
+									visible = "[IsDataModelEmpty(GetPlayer.MakeScope.GetList('gpa_realm_projects'))]"
+								}
+
+								vbox = {
+									name = "gpa_project_list"
+									layoutpolicy_horizontal = expanding
+									spacing = 6
+									datamodel = "[GetPlayer.MakeScope.GetList('gpa_realm_projects')]"
+									visible = "[Not(IsDataModelEmpty(GetPlayer.MakeScope.GetList('gpa_realm_projects')))]"
+
+									item = {
+										vbox = {
+											layoutpolicy_horizontal = expanding
+											margin = { 10 8 }
+											spacing = 4
+											datacontext = "[Scope.GreatProject]"
+
+											background = {
+												using = Background_Area_Dark
+												alpha = 0.65
+											}
+
+											hbox = {
+												layoutpolicy_horizontal = expanding
+												spacing = 8
+
+												icon = {
+													size = { 36 36 }
+													texture = "[GreatProject.GetIcon]"
+												}
+
+												vbox = {
+													layoutpolicy_horizontal = expanding
+													spacing = 2
+
+													text_single = {
+														layoutpolicy_horizontal = expanding
+														autoresize = no
+														size = { 0 22 }
+														elide = right
+														text = "[GreatProject.GetNameNoTooltip]"
+														fontsize = 15
+														default_format = "#high"
+														align = left
+													}
+
+													text_single = {
+														layoutpolicy_horizontal = expanding
+														autoresize = no
+														size = { 0 18 }
+														elide = right
+														visible = "[Not(GreatProject.IsUnderConstruction)]"
+														text = "gpa_item_planned_meta"
+														fontsize = 13
+														default_format = "#weak"
+														align = left
+													}
+
+													text_single = {
+														layoutpolicy_horizontal = expanding
+														autoresize = no
+														size = { 0 18 }
+														elide = right
+														visible = "[GreatProject.IsUnderConstruction]"
+														text = "gpa_item_building_meta"
+														fontsize = 13
+														default_format = "#weak"
+														align = left
+													}
+												}
+
+												hbox = {
+													spacing = 4
+
+													button_standard = {
+														size = { 50 28 }
+														text = "gpa_btn_view"
+														tooltip = "gpa_btn_view_help"
+														onclick = "[OpenGameViewData('great_project', GreatProject.Self)]"
+													}
+
+													button_standard = {
+														size = { 54 28 }
+														text = "gpa_btn_fund_one"
+														tooltip = "gpa_btn_fund_one_help"
+														visible = "[GetScriptedGui('gpa_manual_fund_one_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+														enabled = "[GetScriptedGui('gpa_manual_fund_one_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+														onclick = "[GetScriptedGui('gpa_manual_fund_one_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+													}
+
+													button_standard = {
+														size = { 54 28 }
+														text = "gpa_btn_fund_all"
+														tooltip = "gpa_btn_fund_all_help"
+														visible = "[GetScriptedGui('gpa_manual_fund_all_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+														enabled = "[GetScriptedGui('gpa_manual_fund_all_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+														onclick = "[GetScriptedGui('gpa_manual_fund_all_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+													}
+
+													button_standard = {
+														size = { 50 28 }
+														text = "gpa_btn_cancel"
+														tooltip = "gpa_btn_cancel_help"
+														visible = "[GetScriptedGui('gpa_manual_cancel_one_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+														enabled = "[GetScriptedGui('gpa_manual_cancel_one_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+														onclick = "[GetScriptedGui('gpa_manual_cancel_one_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('gpa_target_project', Scope.Self).End)]"
+													}
+												}
+											}
+
+											progressbar_standard = {
+												visible = "[GreatProject.IsUnderConstruction]"
+												layoutpolicy_horizontal = expanding
+												size = { 0 12 }
+												alwaystransparent = yes
+												direction = horizontal
+												value = "[GreatProject.GetConstructionProgress]"
+												tooltip = "[GreatProject.GetConstructionEndDateDesc]"
+											}
+										}
+									}
+								}
+							}
+
+							# Card 2: Quick Presets & Game Rules Reset
+							vbox = {
+								layoutpolicy_horizontal = expanding
+								margin = { 14 10 }
+								spacing = 8
+								background = { using = Background_Area_With_Header }
+
+								text_single = {
+									layoutpolicy_horizontal = expanding
+									text = "gpa_presets_heading"
+									fontsize = 18
+									default_format = "#high"
+									align = left
+								}
+
+								text_multi = {
+									layoutpolicy_horizontal = expanding
+									autoresize = yes
+									max_width = 552
+									fontsize = 13
+									default_format = "#weak"
+									text = "gpa_presets_desc"
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									button_standard = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 34 }
+										text = "gpa_preset_conservative"
+										tooltip = "gpa_preset_conservative_help"
+										onclick = "[GetScriptedGui('gpa_preset_conservative_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									}
+
+									button_standard = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 34 }
+										text = "gpa_preset_balanced"
+										tooltip = "gpa_preset_balanced_help"
+										onclick = "[GetScriptedGui('gpa_preset_balanced_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									}
+								}
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 8
+
+									button_standard = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 34 }
+										text = "gpa_preset_active"
+										tooltip = "gpa_preset_active_help"
+										onclick = "[GetScriptedGui('gpa_preset_active_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									}
+
+									button_standard = {
+										layoutpolicy_horizontal = expanding
+										size = { 0 34 }
+										text = "gpa_preset_frenzy"
+										tooltip = "gpa_preset_frenzy_help"
+										onclick = "[GetScriptedGui('gpa_preset_frenzy_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+									}
+								}
+
+								button_standard = {
+									layoutpolicy_horizontal = expanding
+									size = { 0 34 }
+									text = "gpa_apply_rules_btn"
+									tooltip = "gpa_apply_rules_help"
+									onclick = "[GetScriptedGui('gpa_apply_rules_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

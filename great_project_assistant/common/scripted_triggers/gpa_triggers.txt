@@ -1,0 +1,532 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.2.0 - Scripted Triggers
+# 100% additive, generalized scope, AI & player auto-start eligibility checks.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Global Toggle Getters
+# ------------------------------------------------------------------------------
+gpa_is_enabled = {
+	has_global_variable = gpa_enabled
+	global_var:gpa_enabled = 1
+}
+
+gpa_frequency_monthly = {
+	gpa_frequency_val = 2
+}
+
+gpa_ai_start_on = {
+	has_global_variable = gpa_ai_start_on
+	global_var:gpa_ai_start_on = 1
+}
+
+gpa_start_at_war_on = {
+	has_global_variable = gpa_start_at_war
+	global_var:gpa_start_at_war = 1
+}
+
+gpa_cat_ministry_on = {
+	has_global_variable = gpa_cat_ministry
+	global_var:gpa_cat_ministry = 1
+}
+
+gpa_cat_wonder_on = {
+	has_global_variable = gpa_cat_wonder
+	global_var:gpa_cat_wonder = 1
+}
+
+gpa_cat_republic_on = {
+	has_global_variable = gpa_cat_republic
+	global_var:gpa_cat_republic = 1
+}
+
+gpa_cat_church_on = {
+	has_global_variable = gpa_cat_church
+	global_var:gpa_cat_church = 1
+}
+
+gpa_cat_border_on = {
+	has_global_variable = gpa_cat_border
+	global_var:gpa_cat_border = 1
+}
+
+gpa_ai_allow_religion_on = {
+	has_global_variable = gpa_ai_allow_religion
+	global_var:gpa_ai_allow_religion = 1
+}
+
+gpa_ai_allow_culture_on = {
+	has_global_variable = gpa_ai_allow_culture
+	global_var:gpa_ai_allow_culture = 1
+}
+
+gpa_ai_fund_on = {
+	has_global_variable = gpa_ai_fund_on
+	global_var:gpa_ai_fund_on = 1
+}
+
+gpa_fund_at_war_on = {
+	has_global_variable = gpa_fund_at_war
+	global_var:gpa_fund_at_war = 1
+}
+
+gpa_fund_player_prio_on = {
+	has_global_variable = gpa_fund_player_prio
+	global_var:gpa_fund_player_prio = 1
+}
+
+gpa_fund_optional_on = {
+	has_global_variable = gpa_fund_optional
+	global_var:gpa_fund_optional = 1
+}
+
+# ------------------------------------------------------------------------------
+# Per-Player Toggle Getters (Character scope)
+# ------------------------------------------------------------------------------
+gpa_player_autofund_on = {
+	has_variable = gpa_player_autofund
+	var:gpa_player_autofund = 1
+}
+
+gpa_player_disaster_prio_on = {
+	has_variable = gpa_player_disaster_prio
+	var:gpa_player_disaster_prio = 1
+}
+
+gpa_player_optional_on = {
+	has_variable = gpa_player_optional
+	var:gpa_player_optional = 1
+}
+
+gpa_p_start_on = {
+	has_variable = gpa_p_start_on
+	var:gpa_p_start_on = 1
+}
+
+gpa_p_start_war_on = {
+	has_variable = gpa_p_start_war
+	var:gpa_p_start_war = 1
+}
+
+gpa_p_start_chain_fund_on = {
+	has_variable = gpa_p_start_chain_fund
+	var:gpa_p_start_chain_fund = 1
+}
+
+gpa_p_cat_ministry_on = {
+	has_variable = gpa_p_cat_ministry
+	var:gpa_p_cat_ministry = 1
+}
+
+gpa_p_cat_wonder_on = {
+	has_variable = gpa_p_cat_wonder
+	var:gpa_p_cat_wonder = 1
+}
+
+gpa_p_cat_republic_on = {
+	has_variable = gpa_p_cat_republic
+	var:gpa_p_cat_republic = 1
+}
+
+gpa_p_cat_church_on = {
+	has_variable = gpa_p_cat_church
+	var:gpa_p_cat_church = 1
+}
+
+gpa_p_cat_border_on = {
+	has_variable = gpa_p_cat_border
+	var:gpa_p_cat_border = 1
+}
+
+# Player granular sub-item allow toggles
+gpa_p_allow_religion_on = {
+	has_variable = gpa_p_allow_religion
+	var:gpa_p_allow_religion = 1
+}
+
+gpa_p_allow_culture_on = {
+	has_variable = gpa_p_allow_culture
+	var:gpa_p_allow_culture = 1
+}
+
+gpa_p_allow_barracks_on = {
+	has_variable = gpa_p_allow_barracks
+	var:gpa_p_allow_barracks = 1
+}
+
+gpa_p_allow_capital_on = {
+	has_variable = gpa_p_allow_capital
+	var:gpa_p_allow_capital = 1
+}
+
+gpa_p_allow_wall_on = {
+	has_variable = gpa_p_allow_wall
+	var:gpa_p_allow_wall = 1
+}
+
+gpa_p_allow_canal_on = {
+	has_variable = gpa_p_allow_canal
+	var:gpa_p_allow_canal = 1
+}
+
+# ------------------------------------------------------------------------------
+# Realm & Scope Eligibility (Expected: independent top liege character)
+# ------------------------------------------------------------------------------
+gpa_realm_has_player = {
+	save_temporary_scope_as = gpa_scope_top
+	any_player = {
+		top_liege ?= scope:gpa_scope_top
+	}
+}
+
+gpa_realm_in_scope = {
+	is_alive = yes
+	is_independent_ruler = yes
+	is_landed = yes
+	OR = {
+		AND = {
+			gpa_scope_val = 1
+			gpa_realm_has_player = yes
+		}
+		AND = {
+			gpa_scope_val = 2
+			OR = {
+				gpa_realm_has_player = yes
+				highest_held_title_tier >= tier_kingdom
+			}
+		}
+		AND = {
+			gpa_scope_val = 3
+			highest_held_title_tier >= tier_county
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Modifier Helpers (Character scope)
+# ------------------------------------------------------------------------------
+gpa_has_any_speed_modifier = {
+	OR = {
+		has_character_modifier = gpa_speed_75
+		has_character_modifier = gpa_speed_50
+		has_character_modifier = gpa_speed_30
+		has_character_modifier = gpa_speed_20
+		has_character_modifier = gpa_speed_10
+		has_character_modifier = gpa_speed_5
+		has_character_modifier = gpa_speed_0
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Great Project Scope Helpers (Expected: great_project scope)
+# ------------------------------------------------------------------------------
+gpa_project_is_active = {
+	OR = {
+		great_project_construction_phase_is = planned
+		great_project_construction_phase_is = in_progress
+	}
+}
+
+gpa_project_is_disaster = {
+	OR = {
+		great_project_type = great_project_earthquake
+		great_project_type = great_project_flood
+	}
+}
+
+gpa_project_belongs_to_top = {
+	OR = {
+		great_project_owner ?= $TOP$
+		great_project_location ?= {
+			county.holder.top_liege ?= $TOP$
+		}
+	}
+}
+
+gpa_project_is_player_related = {
+	OR = {
+		great_project_owner ?= { is_ai = no }
+		great_project_founder ?= { is_ai = no }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Cooldown, Concurrency & War Gates
+# ------------------------------------------------------------------------------
+gpa_realm_start_cooldown_ready = {
+	OR = {
+		gpa_start_cd_months_val <= 0
+		NOT = { exists = primary_title }
+		primary_title = {
+			OR = {
+				NOT = { has_variable = gpa_next_start_month }
+				gpa_month_key >= var:gpa_next_start_month
+			}
+		}
+	}
+}
+
+gpa_realm_under_concurrency_cap = {
+	OR = {
+		gpa_max_concurrent_val <= 0
+		gpa_realm_active_project_count < gpa_max_concurrent_val
+	}
+}
+
+gpa_player_under_concurrency_cap = {
+	OR = {
+		gpa_p_start_max_conc_val <= 0
+		AND = {
+			exists = top_liege
+			top_liege.gpa_realm_active_project_count < gpa_p_start_max_conc_val
+		}
+	}
+}
+
+gpa_character_war_ok_start = {
+	OR = {
+		gpa_start_at_war_on = yes
+		AND = {
+			is_at_war = no
+			top_liege ?= { is_at_war = no }
+		}
+	}
+}
+
+gpa_player_war_ok_start = {
+	OR = {
+		gpa_p_start_war_on = yes
+		AND = {
+			is_at_war = no
+			top_liege ?= { is_at_war = no }
+		}
+	}
+}
+
+gpa_character_war_ok_fund = {
+	OR = {
+		gpa_fund_at_war_on = yes
+		AND = {
+			is_at_war = no
+			top_liege ?= { is_at_war = no }
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Unified Sub-Item & Category Plannability Checks (Guarantees non-empty random_list)
+# Automatically inspects AI global settings when is_ai = yes,
+# and per-player preferences when is_ai = no!
+# ------------------------------------------------------------------------------
+gpa_allow_religion_for_actor = {
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_ai_allow_religion_on = yes
+	}
+	trigger_else = {
+		gpa_p_allow_religion_on = yes
+	}
+}
+
+gpa_allow_culture_for_actor = {
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_ai_allow_culture_on = yes
+	}
+	trigger_else = {
+		gpa_p_allow_culture_on = yes
+	}
+}
+
+gpa_allow_barracks_for_actor = {
+	OR = {
+		is_ai = yes
+		gpa_p_allow_barracks_on = yes
+	}
+}
+
+gpa_allow_capital_for_actor = {
+	OR = {
+		is_ai = yes
+		gpa_p_allow_capital_on = yes
+	}
+}
+
+gpa_allow_wall_for_actor = {
+	OR = {
+		is_ai = yes
+		gpa_p_allow_wall_on = yes
+	}
+}
+
+gpa_allow_canal_for_actor = {
+	OR = {
+		is_ai = yes
+		gpa_p_allow_canal_on = yes
+	}
+}
+
+gpa_can_plan_any_ministry = {
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_cat_ministry_on = yes
+	}
+	trigger_else = {
+		gpa_p_cat_ministry_on = yes
+	}
+	OR = {
+		AND = {
+			gpa_allow_culture_for_actor = yes
+			can_plan_great_project = great_project_type:minister_project_culture
+		}
+		can_plan_great_project = great_project_type:minister_project_prosperity
+		can_plan_great_project = great_project_type:minister_project_establish_control
+		can_plan_great_project = great_project_type:minister_project_train_troops
+		can_plan_great_project = great_project_type:minister_project_conduct_census
+		AND = {
+			gpa_allow_religion_for_actor = yes
+			can_plan_great_project = great_project_type:minister_compel_religious_uniformity
+		}
+	}
+}
+
+gpa_can_plan_any_wonder = {
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_cat_wonder_on = yes
+	}
+	trigger_else = {
+		gpa_p_cat_wonder_on = yes
+	}
+	OR = {
+		AND = {
+			gpa_allow_capital_for_actor = yes
+			can_plan_great_project = great_project_type:strengthen_capital
+		}
+		AND = {
+			gpa_allow_barracks_for_actor = yes
+			can_plan_great_project = great_project_type:construct_great_barracks
+		}
+		AND = {
+			gpa_allow_wall_for_actor = yes
+			OR = {
+				can_plan_great_project = great_project_type:great_wall
+				can_plan_great_project = great_project_type:great_wall_extend_to_shanhai_pass
+				can_plan_great_project = great_project_type:great_wall_extend_to_liaodong
+			}
+		}
+		AND = {
+			gpa_allow_canal_for_actor = yes
+			can_plan_great_project = great_project_type:grand_canals
+		}
+		can_plan_great_project = great_project_type:mandala_capital_01
+		can_plan_great_project = great_project_type:mandala_capital_02
+		can_plan_great_project = great_project_type:mandala_capital_03
+		can_plan_great_project = great_project_type:mandala_capital_04
+		can_plan_great_project = great_project_type:mandala_capital_05
+	}
+}
+
+gpa_can_plan_any_republic = {
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_cat_republic_on = yes
+	}
+	trigger_else = {
+		gpa_p_cat_republic_on = yes
+	}
+	OR = {
+		can_plan_great_project = great_project_type:gdp_republic_civic_works
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_project
+		can_plan_great_project = great_project_type:gdp_republic_expand_great_plaza_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_loggia_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_statute_hall_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_council_chamber_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_debt_office_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_civic_hospital_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_weigh_house_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_clock_tower_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_civic_ward_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_league_chapter_house_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_podesta_residence_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_fountain_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_saint_sanctuary_project
+		can_plan_great_project = great_project_type:gdp_republic_great_plaza_basilica_project
+	}
+}
+
+gpa_can_plan_any_church = {
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_cat_church_on = yes
+	}
+	trigger_else = {
+		gpa_p_cat_church_on = yes
+	}
+	OR = {
+		can_plan_great_project = great_project_type:pam_cathedral_01
+		can_plan_great_project = great_project_type:pam_cathedral_02
+		can_plan_great_project = great_project_type:pam_cathedral_03
+	}
+}
+
+gpa_can_plan_any_border = {
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_cat_border_on = yes
+	}
+	trigger_else = {
+		gpa_p_cat_border_on = yes
+	}
+	OR = {
+		can_plan_great_project = great_project_type:grand_campaign_project
+		can_plan_great_project = great_project_type:pam_mass_rite_conversion
+	}
+}
+
+gpa_actor_can_plan_enabled_any = {
+	save_temporary_scope_as = gpa_fast_cand
+	any_great_project_type = {
+		save_temporary_scope_as = gpa_fast_type
+		scope:gpa_fast_cand = { can_plan_great_project = scope:gpa_fast_type }
+	}
+	OR = {
+		gpa_can_plan_any_ministry = yes
+		gpa_can_plan_any_wonder = yes
+		gpa_can_plan_any_republic = yes
+		gpa_can_plan_any_church = yes
+		gpa_can_plan_any_border = yes
+	}
+}
+
+gpa_uses_influence = {
+	OR = {
+		government_allows = noble_families
+		government_allows = merit
+		government_has_flag = government_is_administrative
+	}
+}
+
+gpa_candidate_can_start_any = {
+	is_ai = yes
+	is_alive = yes
+	OR = {
+		gpa_ai_start_cost_val <= 0
+		gpa_available_funds >= gpa_start_reserve_val
+	}
+	gpa_character_war_ok_start = yes
+	gpa_actor_can_plan_enabled_any = yes
+}
+
+gpa_player_can_start_any = {
+	is_ai = no
+	is_alive = yes
+	gpa_p_start_on = yes
+	OR = {
+		gpa_p_start_cost_val <= 0
+		gpa_available_funds >= gpa_p_start_reserve_val
+	}
+	gpa_player_war_ok_start = yes
+	gpa_player_under_concurrency_cap = yes
+	gpa_actor_can_plan_enabled_any = yes
+}

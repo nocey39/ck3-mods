@@ -1,0 +1,41 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.2.1 - Native Build Speed Modifiers
+# CK3 1.21 uses great_project_build_speed on the province holder.
+# NEGATIVE values shorten build time (faster). Pure reduction tiers: 75% -> 0%.
+# Static discrete modifiers avoid scaled-modifier snapshot cache issues.
+# ==============================================================================
+
+gpa_speed_75 = {
+	icon = stewardship_positive
+	great_project_build_speed = -0.25
+}
+
+gpa_speed_50 = {
+	icon = stewardship_positive
+	great_project_build_speed = -0.50
+}
+
+gpa_speed_30 = {
+	icon = stewardship_positive
+	great_project_build_speed = -0.70
+}
+
+gpa_speed_20 = {
+	icon = stewardship_positive
+	great_project_build_speed = -0.80
+}
+
+gpa_speed_10 = {
+	icon = stewardship_positive
+	great_project_build_speed = -0.90
+}
+
+gpa_speed_5 = {
+	icon = stewardship_positive
+	great_project_build_speed = -0.95
+}
+
+gpa_speed_0 = {
+	icon = stewardship_positive
+	great_project_build_speed = -1.00
+}

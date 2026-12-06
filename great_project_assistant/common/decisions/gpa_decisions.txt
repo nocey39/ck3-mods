@@ -1,0 +1,25 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.1.0 - Settings Decision
+# Shares decision group dau_automation with sibling assistant mods.
+# Zero vanilla overrides.
+# ==============================================================================
+
+gpa_settings_decision = {
+	picture = { reference = "gfx/interface/illustrations/decisions/decision_realm.dds" }
+	decision_group_type = dau_automation
+	is_shown = {
+		is_ai = no
+	}
+	is_valid = {
+		is_alive = yes
+	}
+	effect = {
+		hidden_effect = {
+			gpa_initialize_effect = yes
+			gpa_init_player_vars_effect = yes
+			gpa_refresh_overview_effect = yes
+			set_variable = { name = gpa_panel_open value = 1 }
+		}
+	}
+	ai_check_interval = 0
+}

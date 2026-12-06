@@ -1,0 +1,57 @@
+﻿# ==============================================================================
+# Great Project Assistant (GPA) v0.2.0 - Game Rules (Startup Presets)
+# All settings can also be changed live in the in-game settings panel.
+# ==============================================================================
+
+gpa_rule_enabled = {
+	categories = { tweaks }
+	default = gpa_rule_enabled_on
+
+	gpa_rule_enabled_on = {}
+	gpa_rule_enabled_off = {}
+}
+
+gpa_rule_scope = {
+	categories = { tweaks }
+	default = gpa_rule_scope_major
+
+	gpa_rule_scope_player_realm = {}
+	gpa_rule_scope_major = {}
+	gpa_rule_scope_all = {}
+}
+
+gpa_rule_ai_start = {
+	categories = { tweaks }
+	default = gpa_rule_ai_start_balanced
+
+	gpa_rule_ai_start_off = {}
+	gpa_rule_ai_start_conservative = {}
+	gpa_rule_ai_start_balanced = {}
+	gpa_rule_ai_start_active = {}
+	gpa_rule_ai_start_frenzy = {}
+}
+
+gpa_rule_ai_fund = {
+	categories = { tweaks }
+	default = gpa_rule_ai_fund_balanced
+
+	gpa_rule_ai_fund_off = {}
+	gpa_rule_ai_fund_conservative = {}
+	gpa_rule_ai_fund_balanced = {}
+	gpa_rule_ai_fund_active = {}
+	gpa_rule_ai_fund_frenzy = {}
+}
+
+gpa_rule_build_speed = {
+	categories = { tweaks }
+	default = gpa_rule_build_speed_100
+
+	gpa_rule_build_speed_100 = {}
+	gpa_rule_build_speed_75 = {}
+	gpa_rule_build_speed_50 = {}
+	gpa_rule_build_speed_30 = {}
+	gpa_rule_build_speed_20 = {}
+	gpa_rule_build_speed_10 = {}
+	gpa_rule_build_speed_5 = {}
+	gpa_rule_build_speed_0 = {}
+}
