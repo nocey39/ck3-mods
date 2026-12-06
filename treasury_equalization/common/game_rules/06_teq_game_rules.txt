@@ -1,4 +1,4 @@
-﻿# Treasury Equalization (TEQ) v2.0.0 - Game Rules
+﻿# Treasury Equalization (TEQ) v2.1.0 - Game Rules (6 symmetrical rules, 3x2 grid)
 # All defaults are save-safe fallbacks so existing saves migrate smoothly.
 
 teq_scope_rule = {
@@ -32,9 +32,9 @@ teq_base_incentive_rule = {
 
 	default = teq_incentive_standard
 
-	teq_incentive_extreme = {}
-	teq_incentive_standard = {}
 	teq_incentive_mild = {}
+	teq_incentive_standard = {}
+	teq_incentive_extreme = {}
 }
 
 teq_urgency_rule = {
@@ -46,4 +46,27 @@ teq_urgency_rule = {
 
 	teq_urgency_standard = {}
 	teq_urgency_strong = {}
+}
+
+teq_player_private_rule = {
+	categories = {
+		teq_rules tweaks
+	}
+
+	default = teq_player_private_include
+
+	teq_player_private_include = {}
+	teq_player_private_exempt = {}
+}
+
+teq_budget_policy_rule = {
+	categories = {
+		teq_rules tweaks
+	}
+
+	default = teq_budget_balanced
+
+	teq_budget_balanced = {}
+	teq_budget_military = {}
+	teq_budget_tax_only = {}
 }

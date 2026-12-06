@@ -1,4 +1,4 @@
-﻿# Treasury Equalization (TEQ) v2.0.0 - Scripted Triggers & Compatibility Adapters
+﻿# Treasury Equalization (TEQ) v2.1.0 - Scripted Triggers & Compatibility Adapters
 # Covers all realms with the Treasury Budget panel (realm_uses_treasury_laws_trigger / government_allows = treasury).
 # Zero vanilla overrides; non-treasury rulers short-circuit in O(1).
 
@@ -35,6 +35,45 @@ teq_uses_quarterly_transfer_channel = {
 	teq_uses_vassal_allowance_channel = no
 }
 
+# Whether full budget-channel synergy (private gold split, salary/ministry/military/cardinal throttling) is enabled.
+teq_budget_synergy_enabled = {
+	NOT = { has_game_rule = teq_budget_tax_only }
+}
+
+# Whether private-gold split & salary budget throttling may apply to this character (respects player & budget policy rules).
+teq_private_throttle_allowed = {
+	teq_budget_synergy_enabled = yes
+	OR = {
+		is_ai = yes
+		NOT = { has_game_rule = teq_player_private_exempt }
+	}
+}
+
+# Military governor / frontier theme / military circuit detection (works across Celestial, Administrative, Meritocratic, modded).
+teq_is_military_governor = {
+	OR = {
+		vassal_contract_has_flag = province_military
+		vassal_contract_has_flag = celestial_province_military
+		vassal_contract_has_flag = admin_theme_military
+		vassal_contract_has_flag = celestial_military_appointment
+		teq_live_military_base > 0
+	}
+}
+
+# Whether this governor or their top liege is currently at war (raises military operating buffer & budget boost priority).
+teq_realm_or_self_at_war = {
+	OR = {
+		is_at_war = yes
+		top_liege ?= { is_at_war = yes }
+	}
+}
+
+# Engine-live budget channel membership checks (government- and mod-agnostic).
+teq_has_salary_budget = { teq_live_salary_base > 0 }
+teq_has_ministry_budget = { teq_live_ministry_base > 0 }
+teq_has_military_budget = { teq_live_military_base > 0 }
+teq_has_cardinal_budget = { teq_live_cardinal_base > 0 }
+
 # Fast gate for event hooks & cleanup: skips feudal/tribal/clan/barons in O(1).
 teq_has_any_active_modifier = {
 	OR = {
@@ -44,6 +83,13 @@ teq_has_any_active_modifier = {
 		has_character_modifier = teq_central_tax_steppe_admin
 		has_character_modifier = teq_base_mult_neg
 		has_character_modifier = teq_need_grant
+		has_character_modifier = teq_top_vassals_to_treasury
+		has_character_modifier = teq_top_non_vassals_to_treasury
+		has_character_modifier = teq_salary_throttle
+		has_character_modifier = teq_ministry_throttle
+		has_character_modifier = teq_military_boost
+		has_character_modifier = teq_military_throttle
+		has_character_modifier = teq_cardinal_throttle
 		# Legacy v1.0.1 modifiers (for seamless save migration cleanup)
 		has_character_modifier = teq_realm_equalization_active
 		has_character_modifier = teq_subsidy_recipient
@@ -67,6 +113,13 @@ teq_has_any_active_var = {
 		has_variable = teq_grant_add_val
 		has_variable = teq_eff_mult
 		has_variable = teq_cal_title
+		has_variable = teq_top_v_val
+		has_variable = teq_top_nv_val
+		has_variable = teq_salary_neg_val
+		has_variable = teq_ministry_neg_val
+		has_variable = teq_mil_pos_val
+		has_variable = teq_mil_neg_val
+		has_variable = teq_cardinal_neg_val
 	}
 }
 
@@ -121,7 +174,7 @@ teq_realm_eligible = {
 }
 
 # Fast chain-only check inside realm processing (assumes top_liege is verified eligible).
-# Strictly excludes barons, landless ministers, landless republic patricians, and landless cardinals.
+# Strictly selects landed county+ treasury governors; excludes barons and unlanded officials.
 teq_landed_vassal_chain_ok = {
 	is_alive = yes
 	is_landed = yes
@@ -133,9 +186,32 @@ teq_landed_vassal_chain_ok = {
 	NOT = { any_liege_or_above = { teq_government_valid = no } }
 }
 
+# Unlanded court ministers, Grand Marshals, and ecclesiastical cardinals inside a treasury realm.
+# Never receive landed vassal grants, but participate in salary/ministry/military/cardinal budget flow balancing.
+teq_unlanded_official_chain_ok = {
+	is_alive = yes
+	is_landed = no
+	is_independent_ruler = no
+	teq_government_valid = yes
+	exists = liege
+	NOT = { any_liege_or_above = { teq_government_valid = no } }
+	OR = {
+		teq_has_ministry_budget = yes
+		teq_has_salary_budget = yes
+		teq_has_military_budget = yes
+		teq_has_cardinal_budget = yes
+	}
+}
+
 # Standalone check for character-level hooks (on_title_gain, on_vassal_change, etc.).
 teq_landed_vassal_eligible = {
 	teq_landed_vassal_chain_ok = yes
+	NOT = { this = top_liege }
+	top_liege = { teq_realm_eligible = yes }
+}
+
+teq_unlanded_official_eligible = {
+	teq_unlanded_official_chain_ok = yes
 	NOT = { this = top_liege }
 	top_liege = { teq_realm_eligible = yes }
 }

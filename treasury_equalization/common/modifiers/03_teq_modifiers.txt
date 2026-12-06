@@ -1,6 +1,6 @@
-﻿# Treasury Equalization (TEQ) v2.0.0 - Active Modifiers
+﻿# Treasury Equalization (TEQ) v2.1.0 - Active Modifiers
 # Zero vanilla overrides. Zero cosmetic status badges on character sheets.
-# All empire budgets (salary, ministry, military, cardinal) remain 100% vanilla.
+# Pure flow redirection across ALL treasury/budget channels (never confiscates stock).
 
 # 100% central tax collection for Class A bureaucratic treasury governments.
 # Applied per matching government so non-treasury vassals (feudal/tribal/city barons) remain 100% vanilla.
@@ -24,7 +24,7 @@ teq_central_tax_steppe_admin = {
 	steppe_admin_government_tax_contribution_add = 1.0
 }
 
-# 1-step calibrated base incentive lock on Class A landed vassals (default 15% retention of own tax base).
+# Progressive base allowance reduction on rich Class A landed vassals (0% cut below 1.5x R_i; steps down at 1.5x / 2.5x / 4.0x).
 teq_base_mult_neg = {
 	hide_effects = yes
 	monthly_treasury_from_liege_mult = -1
@@ -37,4 +37,55 @@ teq_need_grant = {
 	hide_effects = yes
 	monthly_treasury_from_liege_add = 1
 	scale = teq_grant_add_scale
+}
+
+# --- Unified Budget & Private-Gold Flow Redirection (Zero Vanilla Overrides) ---
+
+# Redirects excess top-liege vassal tax private-gold leak into public treasury when gold >= 1.5x G_top.
+teq_top_vassals_to_treasury = {
+	hide_effects = yes
+	monthly_treasury_from_vassals = 1
+	scale = teq_top_v_scale
+}
+
+# Redirects excess top-liege non-vassal domain gold into public treasury when gold >= 1.5x G_top.
+teq_top_non_vassals_to_treasury = {
+	hide_effects = yes
+	monthly_treasury_from_non_vassals = 1
+	scale = teq_top_nv_scale
+}
+
+# Progressive salary budget throttling on officials whose private gold exceeds 1.5x G_i (savings stay in central treasury).
+teq_salary_throttle = {
+	hide_effects = yes
+	monthly_treasury_from_salary_budget_mult = -1
+	scale = teq_salary_neg_scale
+}
+
+# Progressive ministry budget throttling on unlanded court ministers whose treasury exceeds 1.5x R_ministry.
+teq_ministry_throttle = {
+	hide_effects = yes
+	monthly_treasury_from_ministry_budget_mult = -1
+	scale = teq_ministry_neg_scale
+}
+
+# Targeted military budget boost for underfunded or wartime military governors.
+teq_military_boost = {
+	hide_effects = yes
+	monthly_treasury_from_military_budget_mult = 1
+	scale = teq_mil_pos_scale
+}
+
+# Progressive military budget throttling on overstocked peacetime military governors / Grand Marshals.
+teq_military_throttle = {
+	hide_effects = yes
+	monthly_treasury_from_military_budget_mult = -1
+	scale = teq_mil_neg_scale
+}
+
+# Progressive cardinal budget throttling on overstocked ecclesiastical cardinals.
+teq_cardinal_throttle = {
+	hide_effects = yes
+	monthly_treasury_from_cardinal_budget_mult = -1
+	scale = teq_cardinal_neg_scale
 }

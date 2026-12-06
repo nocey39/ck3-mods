@@ -1,5 +1,5 @@
-﻿# Treasury Equalization (TEQ) v2.0.0 - Central Configuration & Tunable Constants
-# Single source of truth for all balance parameters and game rule multipliers.
+﻿# Treasury Equalization (TEQ) v2.1.0 - Central Configuration & Tunable Constants
+# Single source of truth for all balance parameters, progressive thresholds, and game rule multipliers.
 
 # Global month index (year * 12 + month).
 teq_month_key = {
@@ -8,7 +8,7 @@ teq_month_key = {
 	add = current_month
 }
 
-# Cultural era scaling for development reserve.
+# Cultural era scaling for development & private gold reserves.
 teq_era_mult = {
 	value = 0.8
 	if = {
@@ -25,7 +25,8 @@ teq_era_mult = {
 	}
 }
 
-# Top-liege central surplus retention share (game rule: 15% / 30% default / 50%).
+# Top-liege base central surplus retention share (game rule: 15% / 30% default / 50%).
+# Scales dynamically with central treasury wealth ratio (higher when poor, tapers smoothly to 0% when overflowing).
 teq_central_retain_rate = {
 	value = 0.30
 	if = {
@@ -38,15 +39,71 @@ teq_central_retain_rate = {
 	}
 }
 
-# Share of top-liege native net monthly surplus eligible for need-based redistribution (1 - retain).
-teq_central_distribute_rate = {
-	value = 1
-	subtract = teq_central_retain_rate
+# --- Progressive Responsibility Pace (controlled by teq_base_incentive_rule) ---
+# Mild:     2.0x -> 55%, 3.5x -> 35%, 5.0x -> 25% (longer local development)
+# Standard: 1.5x -> 50%, 2.5x -> 30%, 4.0x -> 15% (default balanced pace)
+# Strong:   1.0x -> 45%, 2.0x -> 20%, 3.0x ->  2% (earlier, stronger pooling; 2% technical floor for exact engine math)
+
+teq_wealth_tier_1 = {
+	value = 1.5
+	if = {
+		limit = { has_game_rule = teq_incentive_mild }
+		value = 2.0
+	}
+	else_if = {
+		limit = { has_game_rule = teq_incentive_extreme }
+		value = 1.0
+	}
 }
 
-# Target base vassal allowance incentive for A-class (treasury_vassal_development) realms.
-# Note: Engine formula is (tax + add) * (1 + mult). Extreme mode uses a 0.02 technical floor
-# so monthly_treasury_from_liege_add remains exact without multiplying to zero.
+teq_wealth_tier_2 = {
+	value = 2.5
+	if = {
+		limit = { has_game_rule = teq_incentive_mild }
+		value = 3.5
+	}
+	else_if = {
+		limit = { has_game_rule = teq_incentive_extreme }
+		value = 2.0
+	}
+}
+
+teq_wealth_tier_3 = {
+	value = 4.0
+	if = {
+		limit = { has_game_rule = teq_incentive_mild }
+		value = 5.0
+	}
+	else_if = {
+		limit = { has_game_rule = teq_incentive_extreme }
+		value = 3.0
+	}
+}
+
+teq_tier1_retain_rate = {
+	value = 0.50
+	if = {
+		limit = { has_game_rule = teq_incentive_mild }
+		value = 0.55
+	}
+	else_if = {
+		limit = { has_game_rule = teq_incentive_extreme }
+		value = 0.45
+	}
+}
+
+teq_tier2_retain_rate = {
+	value = 0.30
+	if = {
+		limit = { has_game_rule = teq_incentive_mild }
+		value = 0.35
+	}
+	else_if = {
+		limit = { has_game_rule = teq_incentive_extreme }
+		value = 0.20
+	}
+}
+
 teq_base_incentive_rate = {
 	value = 0.15
 	if = {
@@ -58,6 +115,71 @@ teq_base_incentive_rate = {
 		value = 0.25
 	}
 }
+
+# --- Military Governor Priority Constants (controlled by teq_budget_policy_rule) ---
+
+teq_mil_arms_reserve = {
+	value = 250
+	if = {
+		limit = { has_game_rule = teq_budget_military }
+		value = 500
+	}
+	else_if = {
+		limit = { has_game_rule = teq_budget_tax_only }
+		value = 0
+	}
+}
+
+teq_mil_peace_op_months = {
+	value = 5
+	if = {
+		limit = { has_game_rule = teq_budget_military }
+		value = 6
+	}
+	else_if = {
+		limit = { has_game_rule = teq_budget_tax_only }
+		value = 3
+	}
+}
+
+teq_mil_war_op_months = {
+	value = 6
+	if = {
+		limit = { has_game_rule = teq_budget_military }
+		value = 8
+	}
+	else_if = {
+		limit = { has_game_rule = teq_budget_tax_only }
+		value = 4
+	}
+}
+
+teq_mil_peace_weight_mult = {
+	value = 1.25
+	if = {
+		limit = { has_game_rule = teq_budget_military }
+		value = 1.60
+	}
+	else_if = {
+		limit = { has_game_rule = teq_budget_tax_only }
+		value = 1.0
+	}
+}
+
+teq_mil_war_weight_mult = {
+	value = 1.60
+	if = {
+		limit = { has_game_rule = teq_budget_military }
+		value = 2.20
+	}
+	else_if = {
+		limit = { has_game_rule = teq_budget_tax_only }
+		value = 1.20
+	}
+}
+
+# Unlanded ministry reserve base anchored to CK3's 20,000 Great Project AI threshold (+1,000 cushion).
+teq_ministry_base_reserve = { value = 21000 }
 
 # Monthly shortfall fill cap beta (critically damped for 3-month quarterly cycles: 3 * 0.20 = 60% max/quarter).
 teq_cap_shortfall_rate = {
