@@ -1,7 +1,7 @@
-﻿# Treasury Equalization (TEQ) v2.0.1 - Additive On-Actions
+﻿# Treasury Equalization (TEQ) v2.1.1 - Additive On-Actions
 # Purely additive hooks; zero vanilla on_action or event files overridden.
-# Uses CK3 1.21 native quarterly_playable_pulse for engine-staggered per-ruler scheduling (zero on_birthday storms, zero global monthly scans).
-# All character hooks short-circuit immediately on non-treasury rulers (feudal/tribal/clan/barons).
+# Uses CK3 1.21 native quarterly_playable_pulse for engine-staggered per-ruler scheduling.
+# War hooks isolate rebelling vassals/branches on Day 0 and reconcile after war resolution (+1 day, once war object closes and tributary CBs finalize).
 
 quarterly_playable_pulse = {
 	on_actions = { teq_quarterly_pulse }
@@ -31,6 +31,30 @@ on_death = {
 	on_actions = { teq_on_death_cleanup }
 }
 
+on_war_started = {
+	on_actions = { teq_on_war_started }
+}
+
+on_join_war_as_secondary = {
+	on_actions = { teq_on_join_war_secondary }
+}
+
+on_war_won_attacker = {
+	on_actions = { teq_on_war_ended }
+}
+
+on_war_won_defender = {
+	on_actions = { teq_on_war_ended }
+}
+
+on_war_white_peace = {
+	on_actions = { teq_on_war_ended }
+}
+
+on_war_invalidated = {
+	on_actions = { teq_on_war_ended }
+}
+
 teq_quarterly_pulse = {
 	trigger = {
 		is_alive = yes
@@ -41,6 +65,10 @@ teq_quarterly_pulse = {
 			teq_has_any_active_modifier = yes
 			teq_has_any_active_var = yes
 			primary_title ?= { has_variable = teq_policy_version }
+			AND = {
+				is_tributary = yes
+				suzerain ?= { teq_has_central_tax_modifier = yes }
+			}
 		}
 	}
 	effect = {
@@ -100,6 +128,66 @@ teq_on_death_cleanup = {
 	trigger = { has_variable = teq_last_grant }
 	effect = {
 		teq_on_vassal_death_cleanup = yes
+	}
+}
+
+# Strip TEQ modifiers immediately when a vassal or faction revolts against a liege/top_liege.
+teq_on_war_started = {
+	effect = {
+		if = {
+			limit = { exists = scope:war }
+			scope:war = {
+				every_war_participant = {
+					limit = {
+						teq_character_relevant = yes
+						is_independent_ruler = no
+						teq_hostile_to_superior = yes
+					}
+					teq_reconcile_subtree = yes
+				}
+			}
+		}
+	}
+}
+
+# Strip TEQ modifiers immediately if a treasury vassal/official joins an existing civil war as a secondary participant.
+teq_on_join_war_secondary = {
+	trigger = {
+		teq_character_relevant = yes
+		is_independent_ruler = no
+		teq_hostile_to_superior = yes
+	}
+	effect = {
+		teq_reconcile_subtree = yes
+	}
+}
+
+# Reconcile 1 day after war ends (after engine destroys the war object and tributary CBs finalize).
+teq_on_war_ended = {
+	effect = {
+		if = {
+			limit = { exists = scope:war }
+			scope:war = {
+				every_war_participant = {
+					limit = {
+						is_alive = yes
+						teq_character_relevant = yes
+					}
+					trigger_event = { on_action = teq_post_war_reconcile days = 1 }
+				}
+			}
+		}
+	}
+}
+
+teq_post_war_reconcile = {
+	trigger = { is_alive = yes }
+	effect = {
+		teq_guard_suzerain_central_tax = yes
+		if = {
+			limit = { teq_character_relevant = yes }
+			teq_reconcile_subtree = yes
+		}
 	}
 }
 

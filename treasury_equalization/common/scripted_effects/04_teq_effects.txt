@@ -1,4 +1,4 @@
-﻿# Treasury Equalization (TEQ) v2.1.0 - Unified Progressive & Full-Budget Redistribution Pipeline
+﻿# Treasury Equalization (TEQ) v2.1.1 - Unified Progressive & Full-Budget Redistribution Pipeline
 # Pure flow redistribution (never confiscates existing stock from any ruler, vassal, or minister).
 # - Progressive "Develop First, Shoulder More When Rich": 100% vanilla retention below 1.5x R_i; steps down at 1.5x / 2.5x / 4.0x.
 # - Unified Budget Coverage: redirects excess top-liege private gold/public treasury, salary budget, ministry budget,
@@ -17,16 +17,42 @@ teq_flush_modifiers = {
 
 teq_clear_central_tax_collection = {
 	hidden_effect = {
-		if = { limit = { has_character_modifier = teq_central_tax_celestial } remove_character_modifier = teq_central_tax_celestial }
-		if = { limit = { has_character_modifier = teq_central_tax_administrative } remove_character_modifier = teq_central_tax_administrative }
-		if = { limit = { has_character_modifier = teq_central_tax_meritocratic } remove_character_modifier = teq_central_tax_meritocratic }
-		if = { limit = { has_character_modifier = teq_central_tax_steppe_admin } remove_character_modifier = teq_central_tax_steppe_admin }
+		if = {
+			limit = { teq_has_central_tax_modifier = yes }
+			if = { limit = { has_character_modifier = teq_central_tax_celestial } remove_character_modifier = teq_central_tax_celestial }
+			if = { limit = { has_character_modifier = teq_central_tax_administrative } remove_character_modifier = teq_central_tax_administrative }
+			if = { limit = { has_character_modifier = teq_central_tax_meritocratic } remove_character_modifier = teq_central_tax_meritocratic }
+			if = { limit = { has_character_modifier = teq_central_tax_steppe_admin } remove_character_modifier = teq_central_tax_steppe_admin }
+			teq_flush_modifiers = yes
+		}
 	}
 }
 
+# Safety guard run from any tributary's pulse/lifecycle hook: immediately strips +100% tax modifier off their suzerain.
+teq_guard_suzerain_central_tax = {
+	hidden_effect = {
+		if = {
+			limit = { is_tributary = yes }
+			suzerain ?= {
+				if = {
+					limit = { teq_has_central_tax_modifier = yes }
+					teq_clear_central_tax_collection = yes
+				}
+			}
+		}
+	}
+}
+
+# Zero-override tributary protection: CK3 unified subject_contracts add <gov>_tax_contribution_add to tributaries too
+# (even on tributary_tax_none = 0!). Whenever a ruler holds ANY living tributary, omit teq_central_tax_* on that ruler
+# so every tributary pays its exact 100% vanilla contract while full TEQ allowance/grant/budget equalization still runs.
 teq_apply_central_tax_collection = {
 	hidden_effect = {
 		if = {
+			limit = { teq_has_any_tributary = yes }
+			teq_clear_central_tax_collection = yes
+		}
+		else_if = {
 			limit = { has_government = celestial_government }
 			if = { limit = { has_character_modifier = teq_central_tax_administrative } remove_character_modifier = teq_central_tax_administrative }
 			if = { limit = { has_character_modifier = teq_central_tax_meritocratic } remove_character_modifier = teq_central_tax_meritocratic }
@@ -165,7 +191,7 @@ teq_clear_character_state = {
 	}
 }
 
-# Title scope: one-time migration & clean warmup calibration for v0.x / v1.0.1 / v2.0.x / new realms (policy version 46 -> 47).
+# Title scope: one-time migration & clean warmup calibration for v0.x / v1.0.1 / v2.0.x / new realms (policy version 46 -> 48).
 # Clears stale legacy state and applies progressive retention + budget calibration first; the first full Pass 2 runs next month (+1)
 # once CK3 refreshes every ruler's monthly_character_treasury_balance, avoiding any stale-cache migration frame.
 teq_purge_legacy_realm_state = {
@@ -1292,7 +1318,7 @@ teq_process_realm_b = {
 # Marks steady-state policy version and sets a 2-month cooldown so native 90-day quarterly_playable_pulse never skips a quarter or double-fires after warmup.
 teq_schedule_next_quarter = {
 	hidden_effect = {
-		set_variable = { name = teq_policy_version value = 47 }
+		set_variable = { name = teq_policy_version value = 48 }
 		set_variable = { name = teq_next_quarter_month value = { value = teq_month_key add = 2 } }
 	}
 }
@@ -1496,6 +1522,7 @@ teq_on_vassal_death_cleanup = {
 # Instant lifecycle reconciliation on title/vassal/government/death change (prevents stale grants or throttles after independence/office change).
 teq_reconcile_character = {
 	hidden_effect = {
+		teq_guard_suzerain_central_tax = yes
 		if = {
 			limit = { teq_landed_vassal_eligible = yes }
 			teq_clear_top_private_redirect = yes
@@ -1542,6 +1569,10 @@ teq_reconcile_character = {
 			}
 		}
 		else = {
+			if = {
+				limit = { has_variable = teq_last_grant }
+				teq_on_vassal_death_cleanup = yes
+			}
 			teq_clear_character_state = yes
 		}
 	}
@@ -1570,6 +1601,13 @@ teq_world_startup = {
 
 teq_ruler_quarterly_step = {
 	hidden_effect = {
+		# Immediate tributary protection even before the realm's next quarterly equalization is due.
+		teq_guard_suzerain_central_tax = yes
+		if = {
+			limit = { teq_has_central_tax_modifier = yes teq_has_any_tributary = yes }
+			teq_clear_central_tax_collection = yes
+		}
+
 		if = {
 			limit = { teq_realm_eligible = yes }
 			primary_title = { teq_process_realm = yes }

@@ -1,4 +1,4 @@
-﻿# Treasury Equalization (TEQ) v2.1.0 - Scripted Triggers & Compatibility Adapters
+﻿# Treasury Equalization (TEQ) v2.1.1 - Scripted Triggers & Compatibility Adapters
 # Covers all realms with the Treasury Budget panel (realm_uses_treasury_laws_trigger / government_allows = treasury).
 # Zero vanilla overrides; non-treasury rulers short-circuit in O(1).
 
@@ -154,12 +154,69 @@ teq_scope_rule_allows = {
 	}
 }
 
+# Whether this ruler holds ANY living tributary (CK3 unified subject_contracts apply <gov>_tax_contribution_add to tributaries too!).
+teq_has_any_tributary = {
+	any_tributary = {
+		is_alive = yes
+	}
+}
+
+# Whether this ruler currently carries any +100% Class A central tax contribution modifier.
+teq_has_central_tax_modifier = {
+	OR = {
+		has_character_modifier = teq_central_tax_celestial
+		has_character_modifier = teq_central_tax_administrative
+		has_character_modifier = teq_central_tax_meritocratic
+		has_character_modifier = teq_central_tax_steppe_admin
+	}
+}
+
+# Civil-war isolation: true if this vassal/official (or ANY liege above them in the chain) is at war with a superior.
+# Covers direct rebellion, sub-vassal rebellion against any higher tier (incl. 5-tier Hegemony), and loyal sub-vassals beneath a rebelling middle-tier liege.
+# Private vassal-vs-vassal wars remain FALSE and continue normal equalization.
+teq_hostile_to_superior = {
+	OR = {
+		AND = {
+			is_at_war = yes
+			OR = {
+				is_at_war_with_liege = yes
+				AND = {
+					exists = top_liege
+					NOT = { this = top_liege }
+					is_at_war_with = top_liege
+				}
+				any_liege_or_above = {
+					is_at_war_with = prev
+				}
+			}
+		}
+		any_liege_or_above = {
+			is_at_war = yes
+			OR = {
+				is_at_war_with_liege = yes
+				AND = {
+					exists = top_liege
+					NOT = { this = top_liege }
+					is_at_war_with = top_liege
+				}
+				any_liege_or_above = {
+					is_at_war_with = prev
+				}
+			}
+		}
+	}
+}
+
 # Eligible independent realm top liege.
 teq_realm_eligible = {
 	is_alive = yes
 	is_landed = yes
 	is_independent_ruler = yes
 	exists = primary_title
+	primary_title = {
+		is_mercenary_company = no
+		is_holy_order = no
+	}
 	teq_government_valid = yes
 	teq_scope_rule_allows = yes
 	OR = {
@@ -174,7 +231,7 @@ teq_realm_eligible = {
 }
 
 # Fast chain-only check inside realm processing (assumes top_liege is verified eligible).
-# Strictly selects landed county+ treasury governors; excludes barons and unlanded officials.
+# Strictly selects loyal landed county+ treasury governors; excludes barons, unlanded officials, and rebel branches.
 teq_landed_vassal_chain_ok = {
 	is_alive = yes
 	is_landed = yes
@@ -184,10 +241,12 @@ teq_landed_vassal_chain_ok = {
 	teq_government_valid = yes
 	exists = liege
 	NOT = { any_liege_or_above = { teq_government_valid = no } }
+	teq_hostile_to_superior = no
 }
 
 # Unlanded court ministers, Grand Marshals, and ecclesiastical cardinals inside a treasury realm.
 # Never receive landed vassal grants, but participate in salary/ministry/military/cardinal budget flow balancing.
+# Excluded cleanly while hostile to liege/top_liege.
 teq_unlanded_official_chain_ok = {
 	is_alive = yes
 	is_landed = no
@@ -195,6 +254,7 @@ teq_unlanded_official_chain_ok = {
 	teq_government_valid = yes
 	exists = liege
 	NOT = { any_liege_or_above = { teq_government_valid = no } }
+	teq_hostile_to_superior = no
 	OR = {
 		teq_has_ministry_budget = yes
 		teq_has_salary_budget = yes
