@@ -93,101 +93,15 @@
 dau_preset_restore_land_gui = {
     scope = character
     is_shown = {
-        always = yes
+        always = no
     }
     is_valid = {
         is_ai = no
         is_alive = yes
         is_landed = yes
-        OR = {
-            has_game_rule = dau_preset_land_enabled_0
-            has_game_rule = dau_preset_land_enabled_1
-        }
-        OR = {
-            has_game_rule = dau_preset_land_cost_0
-            has_game_rule = dau_preset_land_cost_10
-            has_game_rule = dau_preset_land_cost_20
-            has_game_rule = dau_preset_land_cost_30
-            has_game_rule = dau_preset_land_cost_40
-            has_game_rule = dau_preset_land_cost_50
-            has_game_rule = dau_preset_land_cost_60
-            has_game_rule = dau_preset_land_cost_70
-            has_game_rule = dau_preset_land_cost_80
-            has_game_rule = dau_preset_land_cost_90
-            has_game_rule = dau_preset_land_cost_100
-        }
-        OR = {
-            has_game_rule = dau_preset_land_gold_0
-            has_game_rule = dau_preset_land_gold_100
-            has_game_rule = dau_preset_land_gold_300
-            has_game_rule = dau_preset_land_gold_500
-            has_game_rule = dau_preset_land_gold_1000
-            has_game_rule = dau_preset_land_gold_1500
-            has_game_rule = dau_preset_land_gold_2000
-            has_game_rule = dau_preset_land_gold_5000
-            has_game_rule = dau_preset_land_gold_10000
-            has_game_rule = dau_preset_land_gold_50000
-            has_game_rule = dau_preset_land_gold_100000
-            has_game_rule = dau_preset_land_gold_1000000
-        }
-        OR = {
-            has_game_rule = dau_preset_land_treasury_0
-            has_game_rule = dau_preset_land_treasury_100
-            has_game_rule = dau_preset_land_treasury_300
-            has_game_rule = dau_preset_land_treasury_500
-            has_game_rule = dau_preset_land_treasury_1000
-            has_game_rule = dau_preset_land_treasury_1500
-            has_game_rule = dau_preset_land_treasury_2000
-            has_game_rule = dau_preset_land_treasury_5000
-            has_game_rule = dau_preset_land_treasury_10000
-            has_game_rule = dau_preset_land_treasury_50000
-            has_game_rule = dau_preset_land_treasury_100000
-            has_game_rule = dau_preset_land_treasury_1000000
-        }
-        OR = {
-            has_game_rule = dau_preset_land_prestige_0
-            has_game_rule = dau_preset_land_prestige_100
-            has_game_rule = dau_preset_land_prestige_300
-            has_game_rule = dau_preset_land_prestige_500
-            has_game_rule = dau_preset_land_prestige_1000
-            has_game_rule = dau_preset_land_prestige_1500
-            has_game_rule = dau_preset_land_prestige_2000
-            has_game_rule = dau_preset_land_prestige_5000
-            has_game_rule = dau_preset_land_prestige_10000
-            has_game_rule = dau_preset_land_prestige_50000
-            has_game_rule = dau_preset_land_prestige_100000
-            has_game_rule = dau_preset_land_prestige_1000000
-        }
-        OR = {
-            has_game_rule = dau_preset_land_group_1_1
-            has_game_rule = dau_preset_land_group_1_0
-        }
-        OR = {
-            has_game_rule = dau_preset_land_group_2_0
-            has_game_rule = dau_preset_land_group_2_1
-        }
-        OR = {
-            has_game_rule = dau_preset_land_group_3_0
-            has_game_rule = dau_preset_land_group_3_1
-        }
-        OR = {
-            has_game_rule = dau_preset_land_feudalize_0
-            has_game_rule = dau_preset_land_feudalize_1
-        }
-        OR = {
-            has_game_rule = dau_preset_land_batch_5
-            has_game_rule = dau_preset_land_batch_10
-            has_game_rule = dau_preset_land_batch_20
-        }
-        OR = {
-            has_game_rule = dau_preset_land_interval_1
-            has_game_rule = dau_preset_land_interval_2
-            has_game_rule = dau_preset_land_interval_4
-            has_game_rule = dau_preset_land_interval_7
-            has_game_rule = dau_preset_land_interval_3
-        }
     }
     effect = {
-        dau_preset_restore_land_effect = yes
+        dau_upgrade_apply_game_rules_effect = yes
+        dau_upgrade_sync_global_profile_effect = yes
     }
 }

@@ -1,237 +1,3131 @@
-﻿# 纯升级版核心逻辑：只对已存在的建筑执行升级（不动住所）。
+﻿# 领地全权自动建设（CK3 1.21 原生版）
+#
+# 设计理念：
+# - 合法性、科技、文化、信仰、地形与区划解锁全权交由引擎判定，不维护庞大的建筑名单；
+# - 综合读取 1.21 核心维度：伯爵领控制力基线、大众好感度、省份规模与繁荣、直接/条件/加工税收、
+#   贸易市场粮食与商品供需、城镇/乡村路线协同、常备军驻扎与战时防御；
+# - 按玩家勾选范围按“本人直属 → 伯爵领附属 → 其余封臣”优先级推进，全部由玩家付款；
+# - 执行前重核归属/合法性/槽位/报价/预算，只有引擎确认真正开工或建成后才扣款并防双扣。
+
+# Root = 省份。绑定报价与原版判定所需的作用域（dau_land_province / holder / county）。
+dau_land_context_effect = {
+	save_scope_as = dau_land_province
+	if = {
+		limit = { exists = barony.holder }
+		barony.holder = { save_scope_as = holder }
+	}
+	county = { save_scope_as = county }
+}
+
+# Root = 省份。绑定 1.21 原版封建化交互所需的 actor / recipient / holder / county / target 作用域与路线。
+dau_land_feudalization_context_effect = {
+	save_scope_as = dau_land_province
+	scope:dau_land_payer = { save_scope_as = actor }
+	barony.holder = {
+		save_scope_as = recipient
+		save_scope_as = holder
+	}
+	county = { save_scope_as = county }
+	if = {
+		limit = { barony = { is_capital_barony = yes } }
+		county = { save_scope_as = target }
+	}
+	else = {
+		barony = { save_scope_as = target }
+	}
+	set_variable = { name = dau_land_feudalization_route value = 1 }
+	if = {
+		limit = { scope:recipient = { this = scope:actor } }
+		set_variable = { name = dau_land_feudalization_route value = 0 }
+	}
+	set_variable = { name = dau_land_feudalization_type value = 1 }
+	if = {
+		limit = {
+			var:dau_land_feudalization_route = 1
+			scope:actor = { government_has_flag = government_is_mandala }
+		}
+		set_variable = { name = dau_land_feudalization_type value = 2 }
+	}
+}
+
+# 将当前玩家配置同步备份到当前存档全局记录（同档跨角色/新命运/失地复封时自动无缝恢复）。
+dau_upgrade_sync_global_profile_effect = {
+	if = {
+		limit = {
+			is_ai = no
+			has_variable = dau_up_enabled
+		}
+		set_global_variable = { name = dau_up_g_saved value = 1 }
+		set_global_variable = { name = dau_up_g_enabled value = var:dau_up_enabled }
+		if = { limit = { has_variable = dau_up_reserve } set_global_variable = { name = dau_up_g_reserve value = var:dau_up_reserve } }
+		if = { limit = { has_variable = dau_up_cost_percent } set_global_variable = { name = dau_up_g_cost_percent value = var:dau_up_cost_percent } }
+		if = { limit = { has_variable = dau_up_time_percent } set_global_variable = { name = dau_up_g_time_percent value = var:dau_up_time_percent } }
+		if = { limit = { has_variable = dau_up_use_mod_discount } set_global_variable = { name = dau_up_g_use_mod_discount value = var:dau_up_use_mod_discount } }
+		if = { limit = { has_variable = dau_up_batch } set_global_variable = { name = dau_up_g_batch value = var:dau_up_batch } }
+		if = { limit = { has_variable = dau_up_interval } set_global_variable = { name = dau_up_g_interval value = var:dau_up_interval } }
+		if = { limit = { has_variable = dau_up_group_1 } set_global_variable = { name = dau_up_g_group_1 value = var:dau_up_group_1 } }
+		if = { limit = { has_variable = dau_up_group_2 } set_global_variable = { name = dau_up_g_group_2 value = var:dau_up_group_2 } }
+		if = { limit = { has_variable = dau_up_group_3 } set_global_variable = { name = dau_up_g_group_3 value = var:dau_up_group_3 } }
+		if = { limit = { has_variable = dau_up_focus } set_global_variable = { name = dau_up_g_focus value = var:dau_up_focus } }
+		if = { limit = { has_variable = dau_up_guard_mode } set_global_variable = { name = dau_up_g_guard_mode value = var:dau_up_guard_mode } }
+		if = { limit = { has_variable = dau_up_route_mode } set_global_variable = { name = dau_up_g_route_mode value = var:dau_up_route_mode } }
+		if = { limit = { has_variable = dau_up_build_order } set_global_variable = { name = dau_up_g_build_order value = var:dau_up_build_order } }
+		if = { limit = { has_variable = dau_up_allow_upgrades } set_global_variable = { name = dau_up_g_allow_upgrades value = var:dau_up_allow_upgrades } }
+		if = { limit = { has_variable = dau_up_allow_new_buildings } set_global_variable = { name = dau_up_g_allow_new value = var:dau_up_allow_new_buildings } }
+		if = { limit = { has_variable = dau_up_allow_districts } set_global_variable = { name = dau_up_g_allow_districts value = var:dau_up_allow_districts } }
+		if = { limit = { has_variable = dau_up_allow_special } set_global_variable = { name = dau_up_g_allow_special value = var:dau_up_allow_special } }
+		if = { limit = { has_variable = dau_up_respect_market } set_global_variable = { name = dau_up_g_respect_market value = var:dau_up_respect_market } }
+		if = { limit = { has_variable = dau_up_allow_trade_posts } set_global_variable = { name = dau_up_g_allow_trade_posts value = var:dau_up_allow_trade_posts } }
+		if = { limit = { has_variable = dau_up_allow_holdings } set_global_variable = { name = dau_up_g_allow_holdings value = var:dau_up_allow_holdings } }
+		if = { limit = { has_variable = dau_up_holding_mode } set_global_variable = { name = dau_up_g_holding_mode value = var:dau_up_holding_mode } }
+		if = { limit = { has_variable = dau_up_allow_feudalize } set_global_variable = { name = dau_up_g_allow_feudalize value = var:dau_up_allow_feudalize } }
+		if = { limit = { has_variable = dau_up_total_built } set_global_variable = { name = dau_up_g_total_built value = var:dau_up_total_built } }
+	}
+}
+
+# 从当前存档全局记录恢复玩家配置（仅当角色尚未初始化时调用）。
+dau_upgrade_load_global_profile_effect = {
+	if = { limit = { has_global_variable = dau_up_g_enabled } set_variable = { name = dau_up_enabled value = global_var:dau_up_g_enabled } }
+	if = { limit = { has_global_variable = dau_up_g_reserve } set_variable = { name = dau_up_reserve value = global_var:dau_up_g_reserve } }
+	if = { limit = { has_global_variable = dau_up_g_cost_percent } set_variable = { name = dau_up_cost_percent value = global_var:dau_up_g_cost_percent } }
+	if = { limit = { has_global_variable = dau_up_g_time_percent } set_variable = { name = dau_up_time_percent value = global_var:dau_up_g_time_percent } }
+	if = { limit = { has_global_variable = dau_up_g_use_mod_discount } set_variable = { name = dau_up_use_mod_discount value = global_var:dau_up_g_use_mod_discount } }
+	if = { limit = { has_global_variable = dau_up_g_batch } set_variable = { name = dau_up_batch value = global_var:dau_up_g_batch } }
+	if = { limit = { has_global_variable = dau_up_g_interval } set_variable = { name = dau_up_interval value = global_var:dau_up_g_interval } }
+	if = { limit = { has_global_variable = dau_up_g_group_1 } set_variable = { name = dau_up_group_1 value = global_var:dau_up_g_group_1 } }
+	if = { limit = { has_global_variable = dau_up_g_group_2 } set_variable = { name = dau_up_group_2 value = global_var:dau_up_g_group_2 } }
+	if = { limit = { has_global_variable = dau_up_g_group_3 } set_variable = { name = dau_up_group_3 value = global_var:dau_up_g_group_3 } }
+	if = { limit = { has_global_variable = dau_up_g_focus } set_variable = { name = dau_up_focus value = global_var:dau_up_g_focus } }
+	if = { limit = { has_global_variable = dau_up_g_guard_mode } set_variable = { name = dau_up_guard_mode value = global_var:dau_up_g_guard_mode } }
+	if = { limit = { has_global_variable = dau_up_g_route_mode } set_variable = { name = dau_up_route_mode value = global_var:dau_up_g_route_mode } }
+	if = { limit = { has_global_variable = dau_up_g_build_order } set_variable = { name = dau_up_build_order value = global_var:dau_up_g_build_order } }
+	if = { limit = { has_global_variable = dau_up_g_allow_upgrades } set_variable = { name = dau_up_allow_upgrades value = global_var:dau_up_g_allow_upgrades } }
+	if = { limit = { has_global_variable = dau_up_g_allow_new } set_variable = { name = dau_up_allow_new_buildings value = global_var:dau_up_g_allow_new } }
+	if = { limit = { has_global_variable = dau_up_g_allow_districts } set_variable = { name = dau_up_allow_districts value = global_var:dau_up_g_allow_districts } }
+	if = { limit = { has_global_variable = dau_up_g_allow_special } set_variable = { name = dau_up_allow_special value = global_var:dau_up_g_allow_special } }
+	if = { limit = { has_global_variable = dau_up_g_respect_market } set_variable = { name = dau_up_respect_market value = global_var:dau_up_g_respect_market } }
+	if = { limit = { has_global_variable = dau_up_g_allow_trade_posts } set_variable = { name = dau_up_allow_trade_posts value = global_var:dau_up_g_allow_trade_posts } }
+	if = { limit = { has_global_variable = dau_up_g_allow_holdings } set_variable = { name = dau_up_allow_holdings value = global_var:dau_up_g_allow_holdings } }
+	if = { limit = { has_global_variable = dau_up_g_holding_mode } set_variable = { name = dau_up_holding_mode value = global_var:dau_up_g_holding_mode } }
+	if = { limit = { has_global_variable = dau_up_g_allow_feudalize } set_variable = { name = dau_up_allow_feudalize value = global_var:dau_up_g_allow_feudalize } }
+	if = { limit = { has_global_variable = dau_up_g_total_built } set_variable = { name = dau_up_total_built value = global_var:dau_up_g_total_built } }
+}
+
+# 新档首次初始化时，读取 CK3 原生开局游戏规则（方案 + 保留资金 + 花费比例）。
+dau_upgrade_apply_game_rules_effect = {
+	# 1. 开局方案
+	if = {
+		limit = { has_game_rule = dau_up_preset_full_infra }
+		set_variable = { name = dau_up_enabled value = 1 }
+		set_variable = { name = dau_up_batch value = 10 }
+		set_variable = { name = dau_up_interval value = 3 }
+		set_variable = { name = dau_up_group_1 value = 1 }
+		set_variable = { name = dau_up_group_2 value = 1 }
+		set_variable = { name = dau_up_group_3 value = 1 }
+		set_variable = { name = dau_up_focus value = 2 }
+		set_variable = { name = dau_up_guard_mode value = 3 }
+		set_variable = { name = dau_up_route_mode value = 0 }
+		set_variable = { name = dau_up_build_order value = 1 }
+		set_variable = { name = dau_up_allow_upgrades value = 1 }
+		set_variable = { name = dau_up_allow_new_buildings value = 1 }
+		set_variable = { name = dau_up_allow_districts value = 1 }
+		set_variable = { name = dau_up_allow_special value = 1 }
+		set_variable = { name = dau_up_respect_market value = 1 }
+		set_variable = { name = dau_up_allow_trade_posts value = 1 }
+		set_variable = { name = dau_up_allow_holdings value = 1 }
+		set_variable = { name = dau_up_holding_mode value = 0 }
+		set_variable = { name = dau_up_allow_feudalize value = 1 }
+	}
+	else_if = {
+		limit = { has_game_rule = dau_up_preset_military }
+		set_variable = { name = dau_up_enabled value = 1 }
+		set_variable = { name = dau_up_batch value = 5 }
+		set_variable = { name = dau_up_interval value = 3 }
+		set_variable = { name = dau_up_group_1 value = 1 }
+		set_variable = { name = dau_up_group_2 value = 0 }
+		set_variable = { name = dau_up_group_3 value = 0 }
+		set_variable = { name = dau_up_focus value = 4 }
+		set_variable = { name = dau_up_guard_mode value = 1 }
+		set_variable = { name = dau_up_route_mode value = 0 }
+		set_variable = { name = dau_up_build_order value = 0 }
+		set_variable = { name = dau_up_allow_upgrades value = 1 }
+		set_variable = { name = dau_up_allow_new_buildings value = 1 }
+		set_variable = { name = dau_up_allow_districts value = 1 }
+		set_variable = { name = dau_up_allow_special value = 0 }
+		set_variable = { name = dau_up_respect_market value = 1 }
+		set_variable = { name = dau_up_allow_trade_posts value = 1 }
+		set_variable = { name = dau_up_allow_holdings value = 0 }
+		set_variable = { name = dau_up_holding_mode value = 2 }
+		set_variable = { name = dau_up_allow_feudalize value = 1 }
+	}
+	else_if = {
+		limit = { has_game_rule = dau_up_preset_relax }
+		set_variable = { name = dau_up_enabled value = 1 }
+		set_variable = { name = dau_up_batch value = 20 }
+		set_variable = { name = dau_up_interval value = 3 }
+		set_variable = { name = dau_up_group_1 value = 1 }
+		set_variable = { name = dau_up_group_2 value = 1 }
+		set_variable = { name = dau_up_group_3 value = 1 }
+		set_variable = { name = dau_up_focus value = 1 }
+		set_variable = { name = dau_up_guard_mode value = 3 }
+		set_variable = { name = dau_up_route_mode value = 0 }
+		set_variable = { name = dau_up_build_order value = 1 }
+		set_variable = { name = dau_up_allow_upgrades value = 1 }
+		set_variable = { name = dau_up_allow_new_buildings value = 1 }
+		set_variable = { name = dau_up_allow_districts value = 1 }
+		set_variable = { name = dau_up_allow_special value = 1 }
+		set_variable = { name = dau_up_respect_market value = 1 }
+		set_variable = { name = dau_up_allow_trade_posts value = 1 }
+		set_variable = { name = dau_up_allow_holdings value = 1 }
+		set_variable = { name = dau_up_holding_mode value = 0 }
+		set_variable = { name = dau_up_allow_feudalize value = 1 }
+	}
+	else_if = {
+		limit = { has_game_rule = dau_up_preset_paused }
+		set_variable = { name = dau_up_enabled value = 0 }
+		set_variable = { name = dau_up_batch value = 5 }
+		set_variable = { name = dau_up_interval value = 3 }
+		set_variable = { name = dau_up_group_1 value = 1 }
+		set_variable = { name = dau_up_group_2 value = 1 }
+		set_variable = { name = dau_up_group_3 value = 0 }
+		set_variable = { name = dau_up_focus value = 1 }
+		set_variable = { name = dau_up_guard_mode value = 3 }
+		set_variable = { name = dau_up_route_mode value = 0 }
+		set_variable = { name = dau_up_build_order value = 0 }
+		set_variable = { name = dau_up_allow_upgrades value = 1 }
+		set_variable = { name = dau_up_allow_new_buildings value = 1 }
+		set_variable = { name = dau_up_allow_districts value = 1 }
+		set_variable = { name = dau_up_allow_special value = 0 }
+		set_variable = { name = dau_up_respect_market value = 1 }
+		set_variable = { name = dau_up_allow_trade_posts value = 1 }
+		set_variable = { name = dau_up_allow_holdings value = 0 }
+		set_variable = { name = dau_up_holding_mode value = 0 }
+		set_variable = { name = dau_up_allow_feudalize value = 0 }
+	}
+	else = {
+		# 稳健种田（默认）
+		set_variable = { name = dau_up_enabled value = 1 }
+		set_variable = { name = dau_up_batch value = 5 }
+		set_variable = { name = dau_up_interval value = 3 }
+		set_variable = { name = dau_up_group_1 value = 1 }
+		set_variable = { name = dau_up_group_2 value = 1 }
+		set_variable = { name = dau_up_group_3 value = 0 }
+		set_variable = { name = dau_up_focus value = 1 }
+		set_variable = { name = dau_up_guard_mode value = 3 }
+		set_variable = { name = dau_up_route_mode value = 0 }
+		set_variable = { name = dau_up_build_order value = 0 }
+		set_variable = { name = dau_up_allow_upgrades value = 1 }
+		set_variable = { name = dau_up_allow_new_buildings value = 1 }
+		set_variable = { name = dau_up_allow_districts value = 1 }
+		set_variable = { name = dau_up_allow_special value = 0 }
+		set_variable = { name = dau_up_respect_market value = 1 }
+		set_variable = { name = dau_up_allow_trade_posts value = 1 }
+		set_variable = { name = dau_up_allow_holdings value = 0 }
+		set_variable = { name = dau_up_holding_mode value = 0 }
+		set_variable = { name = dau_up_allow_feudalize value = 0 }
+	}
+	# 2. 默认保留资金
+	if = { limit = { has_game_rule = dau_up_reserve_0 } set_variable = { name = dau_up_reserve value = 0 } }
+	else_if = { limit = { has_game_rule = dau_up_reserve_200 } set_variable = { name = dau_up_reserve value = 200 } }
+	else_if = { limit = { has_game_rule = dau_up_reserve_1000 } set_variable = { name = dau_up_reserve value = 1000 } }
+	else_if = { limit = { has_game_rule = dau_up_reserve_2000 } set_variable = { name = dau_up_reserve value = 2000 } }
+	else = { set_variable = { name = dau_up_reserve value = 500 } }
+	# 3. 默认花费比例
+	if = { limit = { has_game_rule = dau_up_cost_0 } set_variable = { name = dau_up_cost_percent value = 0 } }
+	else_if = { limit = { has_game_rule = dau_up_cost_10 } set_variable = { name = dau_up_cost_percent value = 10 } }
+	else_if = { limit = { has_game_rule = dau_up_cost_25 } set_variable = { name = dau_up_cost_percent value = 25 } }
+	else_if = { limit = { has_game_rule = dau_up_cost_50 } set_variable = { name = dau_up_cost_percent value = 50 } }
+	else_if = { limit = { has_game_rule = dau_up_cost_75 } set_variable = { name = dau_up_cost_percent value = 75 } }
+	else = { set_variable = { name = dau_up_cost_percent value = 100 } }
+	# 4. 默认建造耗时（仅影响自动开工）
+	if = { limit = { has_game_rule = dau_up_time_0 } set_variable = { name = dau_up_time_percent value = 0 } }
+	else_if = { limit = { has_game_rule = dau_up_time_10 } set_variable = { name = dau_up_time_percent value = 10 } }
+	else_if = { limit = { has_game_rule = dau_up_time_25 } set_variable = { name = dau_up_time_percent value = 25 } }
+	else_if = { limit = { has_game_rule = dau_up_time_50 } set_variable = { name = dau_up_time_percent value = 50 } }
+	else_if = { limit = { has_game_rule = dau_up_time_75 } set_variable = { name = dau_up_time_percent value = 75 } }
+	else = { set_variable = { name = dau_up_time_percent value = 100 } }
+	# 5. 默认计入角色原版建造花费折扣
+	set_variable = { name = dau_up_use_mod_discount value = 1 }
+}
 
 dau_upgrade_defaults_effect = {
-    if = { limit = { NOT = { has_variable = dau_up_enabled } } set_variable = { name = dau_up_enabled value = 1 } }
-    if = { limit = { NOT = { has_variable = dau_up_cost_percent } } set_variable = { name = dau_up_cost_percent value = 100 } }
-    if = { limit = { NOT = { has_variable = dau_up_interval } } set_variable = { name = dau_up_interval value = 3 } }
-    if = { limit = { NOT = { has_variable = dau_up_batch } } set_variable = { name = dau_up_batch value = 20 } }
-    if = { limit = { NOT = { has_variable = dau_up_group_1 } } set_variable = { name = dau_up_group_1 value = 1 } }
-    if = { limit = { NOT = { has_variable = dau_up_group_2 } } set_variable = { name = dau_up_group_2 value = 1 } }
-    if = { limit = { NOT = { has_variable = dau_up_group_3 } } set_variable = { name = dau_up_group_3 value = 0 } }
-    if = { limit = { NOT = { has_variable = dau_up_generation } } set_variable = { name = dau_up_generation value = 0 } }
-    if = { limit = { NOT = { has_variable = dau_up_last_count } } set_variable = { name = dau_up_last_count value = 0 } }
-    if = { limit = { NOT = { has_variable = dau_up_status } } set_variable = { name = dau_up_status value = 0 } }
+	# 若角色尚未初始化：同档有全局备份则优先恢复，否则按 CK3 开局游戏规则初始化
+	if = {
+		limit = { NOT = { has_variable = dau_up_enabled } }
+		if = {
+			limit = {
+				is_ai = no
+				has_global_variable = dau_up_g_saved
+			}
+			dau_upgrade_load_global_profile_effect = yes
+		}
+		else = {
+			dau_upgrade_apply_game_rules_effect = yes
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_enabled } }
+		set_variable = { name = dau_up_enabled value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_reserve } }
+		set_variable = { name = dau_up_reserve value = 500 }
+	}
+	if = {
+		limit = { var:dau_up_reserve < 0 }
+		set_variable = { name = dau_up_reserve value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_cost_percent } }
+		set_variable = { name = dau_up_cost_percent value = 100 }
+	}
+	dau_snap_tier_var_effect = { VAR = dau_up_cost_percent }
+	if = {
+		limit = { NOT = { has_variable = dau_up_time_percent } }
+		set_variable = { name = dau_up_time_percent value = 100 }
+	}
+	dau_snap_tier_var_effect = { VAR = dau_up_time_percent }
+	if = {
+		limit = { NOT = { has_variable = dau_up_use_mod_discount } }
+		set_variable = { name = dau_up_use_mod_discount value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_batch } }
+		set_variable = { name = dau_up_batch value = 5 }
+	}
+	if = {
+		limit = {
+			NOT = {
+				OR = {
+					var:dau_up_batch = 1
+					var:dau_up_batch = 3
+					var:dau_up_batch = 5
+					var:dau_up_batch = 10
+					var:dau_up_batch = 20
+				}
+			}
+		}
+		set_variable = { name = dau_up_batch value = 5 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_interval } }
+		set_variable = { name = dau_up_interval value = 3 }
+	}
+	if = {
+		limit = {
+			NOT = {
+				OR = {
+					var:dau_up_interval = 1
+					var:dau_up_interval = 3
+					var:dau_up_interval = 7
+				}
+			}
+		}
+		set_variable = { name = dau_up_interval value = 3 }
+	}
+	# 三层管理范围
+	if = {
+		limit = { NOT = { has_variable = dau_up_group_1 } }
+		set_variable = { name = dau_up_group_1 value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_group_2 } }
+		set_variable = { name = dau_up_group_2 value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_group_3 } }
+		set_variable = { name = dau_up_group_3 value = 0 }
+	}
+	# 1.21 发展重心：1=均衡治理(默认), 2=繁荣与规模优先, 3=税收与贸易优先, 4=军事与驻军优先
+	if = {
+		limit = { NOT = { has_variable = dau_up_focus } }
+		set_variable = { name = dau_up_focus value = 1 }
+	}
+	if = {
+		limit = {
+			OR = {
+				var:dau_up_focus < 1
+				var:dau_up_focus > 4
+			}
+		}
+		set_variable = { name = dau_up_focus value = 1 }
+	}
+	# 1.21 治理底线（控制力 + 大众好感）：0=关闭, 1=仅危机(<50/<0), 2=稳健(<65/<15,默认), 3=严格(<80/<30)
+	if = {
+		limit = { NOT = { has_variable = dau_up_guard_mode } }
+		set_variable = { name = dau_up_guard_mode value = 3 }
+	}
+	if = {
+		limit = {
+			OR = {
+				var:dau_up_guard_mode < 0
+				var:dau_up_guard_mode > 3
+			}
+		}
+		set_variable = { name = dau_up_guard_mode value = 3 }
+	}
+	# 1.21 城镇/乡村区划路线：0=因地制宜(默认), 1=全面城镇化, 2=乡村稳健路线, 3=双线兼修
+	if = {
+		limit = { NOT = { has_variable = dau_up_route_mode } }
+		set_variable = { name = dau_up_route_mode value = 0 }
+	}
+	if = {
+		limit = {
+			OR = {
+				var:dau_up_route_mode < 0
+				var:dau_up_route_mode > 3
+			}
+		}
+		set_variable = { name = dau_up_route_mode value = 0 }
+	}
+	# 建造顺序偏好：0=综合智能竞争(默认), 1=优先新建填满, 2=优先升级已有
+	if = {
+		limit = { NOT = { has_variable = dau_up_build_order } }
+		set_variable = { name = dau_up_build_order value = 0 }
+	}
+	if = {
+		limit = {
+			OR = {
+				var:dau_up_build_order < 0
+				var:dau_up_build_order > 2
+			}
+		}
+		set_variable = { name = dau_up_build_order value = 0 }
+	}
+	# 专项开关（升级已有 / 新建建筑 / 新建区划各自独立勾选，旧存档默认自动补齐为 1）
+	if = {
+		limit = { NOT = { has_variable = dau_up_allow_upgrades } }
+		set_variable = { name = dau_up_allow_upgrades value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_allow_new_buildings } }
+		set_variable = { name = dau_up_allow_new_buildings value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_allow_districts } }
+		set_variable = { name = dau_up_allow_districts value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_allow_special } }
+		set_variable = { name = dau_up_allow_special value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_respect_market } }
+		set_variable = { name = dau_up_respect_market value = 1 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_allow_trade_posts } }
+		set_variable = { name = dau_up_allow_trade_posts value = 1 }
+	}
+	# 第二阶段开关：空男爵领自动新建地产 + 选型偏好(0=智能按重心, 1=优先城市, 2=优先城堡, 3=优先神殿) + 自动封建化
+	if = {
+		limit = { NOT = { has_variable = dau_up_allow_holdings } }
+		set_variable = { name = dau_up_allow_holdings value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_holding_mode } }
+		set_variable = { name = dau_up_holding_mode value = 0 }
+	}
+	if = {
+		limit = {
+			has_variable = dau_up_holding_mode
+			OR = {
+				var:dau_up_holding_mode < 0
+				var:dau_up_holding_mode > 3
+			}
+		}
+		set_variable = { name = dau_up_holding_mode value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_allow_feudalize } }
+		set_variable = { name = dau_up_allow_feudalize value = 0 }
+	}
+	# 运行态与统计变量
+	if = {
+		limit = { NOT = { has_variable = dau_up_total_built } }
+		set_variable = { name = dau_up_total_built value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_generation } }
+		set_variable = { name = dau_up_generation value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_last_count } }
+		set_variable = { name = dau_up_last_count value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_last_new } }
+		set_variable = { name = dau_up_last_new value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_last_district } }
+		set_variable = { name = dau_up_last_district value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_last_upgrade } }
+		set_variable = { name = dau_up_last_upgrade value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_last_created } }
+		set_variable = { name = dau_up_last_created value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_last_feudalized } }
+		set_variable = { name = dau_up_last_feudalized value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_last_spent } }
+		set_variable = { name = dau_up_last_spent value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_skip_reason } }
+		set_variable = { name = dau_up_skip_reason value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = dau_up_status } }
+		set_variable = { name = dau_up_status value = 0 }
+	}
+	if = {
+		limit = {
+			is_ai = no
+			NOT = { has_global_variable = dau_up_g_saved }
+		}
+		dau_upgrade_sync_global_profile_effect = yes
+	}
 }
 
 dau_upgrade_start_effect = {
-    if = {
-        limit = {
-            NOT = { has_variable = dau_up_pending }
-            var:dau_up_enabled = 1
-            is_landed = yes
-            is_ai = no
-        }
-        change_variable = { name = dau_up_generation add = 1 }
-        set_variable = dau_up_pending
-        save_scope_value_as = { name = dau_up_ticket value = var:dau_up_generation }
-        if = {
-            limit = { var:dau_up_interval = 3 }
-            trigger_event = { on_action = dau_upgrade_tick days = 3 }
-        }
-        else_if = {
-            limit = { var:dau_up_interval = 7 }
-            trigger_event = { on_action = dau_upgrade_tick days = 7 }
-        }
-        else = {
-            trigger_event = { on_action = dau_upgrade_tick months = 1 }
-        }
-    }
+	if = {
+		limit = {
+			NOT = { has_variable = dau_up_pending }
+			var:dau_up_enabled = 1
+			is_landed = yes
+			is_ai = no
+		}
+		change_variable = { name = dau_up_generation add = 1 }
+		save_scope_value_as = { name = dau_up_ticket value = var:dau_up_generation }
+		if = {
+			limit = { var:dau_up_interval = 3 }
+			set_variable = { name = dau_up_pending value = 1 days = 8 }
+			trigger_event = { on_action = dau_upgrade_tick days = 3 }
+		}
+		else_if = {
+			limit = { var:dau_up_interval = 7 }
+			set_variable = { name = dau_up_pending value = 1 days = 12 }
+			trigger_event = { on_action = dau_upgrade_tick days = 7 }
+		}
+		else = {
+			set_variable = { name = dau_up_pending value = 1 days = 36 }
+			trigger_event = { on_action = dau_upgrade_tick months = 1 }
+		}
+	}
 }
 
 dau_upgrade_restart_effect = {
-    remove_variable = dau_up_pending
-    dau_upgrade_start_effect = yes
+	remove_variable = dau_up_pending
+	dau_upgrade_start_effect = yes
 }
 
-# Root = 玩家角色。一次检查：单遍扫描全部管理范围内的省份，最多升级 batch 处。
-dau_upgrade_check_effect = {
-    remove_variable = dau_up_stop
-    set_variable = { name = dau_up_last_count value = 0 }
-    set_variable = { name = dau_up_status value = 0 }
-    if = {
-        limit = {
-            var:dau_up_group_1 = 0
-            var:dau_up_group_2 = 0
-            var:dau_up_group_3 = 0
-        }
-        set_variable = { name = dau_up_status value = 1 }
-    }
-    else = {
-        if = {
-            limit = {
-                NOT = { has_variable = dau_up_stop }
-                var:dau_up_group_1 = 1
-            }
-            every_directly_owned_province = {
-                dau_upgrade_province_effect = yes
-            }
-        }
-        if = {
-            limit = {
-                NOT = { has_variable = dau_up_stop }
-                var:dau_up_group_2 = 1
-            }
-            every_held_title = {
-                limit = { tier = tier_county }
-                every_county_province = {
-                    dau_upgrade_province_effect = yes
-                }
-            }
-        }
-        if = {
-            limit = {
-                NOT = { has_variable = dau_up_stop }
-                var:dau_up_group_3 = 1
-            }
-            every_sub_realm_county = {
-                limit = {
-                    NOT = {
-                        holder = { this = scope:dau_up_payer }
-                    }
-                }
-                every_county_province = {
-                    dau_upgrade_province_effect = yes
-                }
-            }
-        }
-        if = {
-            limit = {
-                scope:dau_up_payer = { NOT = { has_variable = dau_up_stop } }
-            }
-            every_owned_trade_post_district = {
-                dau_upgrade_trade_post_effect = yes
-            }
-        }
-        if = {
-            limit = { var:dau_up_last_count > 0 }
-            set_variable = { name = dau_up_status value = 4 }
-        }
-        else = {
-            set_variable = { name = dau_up_status value = 2 }
-        }
-    }
+# 轮次候选（不含 target/type；target/type 在离开目标 block 后清理）。
+dau_upgrade_clear_candidate_effect = {
+	remove_variable = dau_up_candidate
+	remove_variable = dau_up_eval_kind
+	remove_variable = dau_up_is_new
+	remove_variable = dau_up_q_category
+	remove_variable = dau_up_q_district_kind
+	remove_variable = dau_up_q_gold
+	remove_variable = dau_up_q_treasury
+	remove_variable = dau_up_q_flex_gold
+	remove_variable = dau_up_q_prestige
+	remove_variable = dau_up_q_piety
+	remove_variable = dau_up_q_influence
+	remove_variable = dau_up_cost_gold
+	remove_variable = dau_up_cost_treasury
+	remove_variable = dau_up_cost_prestige
+	remove_variable = dau_up_cost_piety
+	remove_variable = dau_up_cost_influence
+	remove_variable = dau_up_best_tier
+	remove_variable = dau_up_best_score
+	remove_variable = dau_up_best_cost
 }
 
-# Root = 省份。找到该省第一处可升级建筑并开工。
+dau_upgrade_clear_target_effect = {
+	remove_variable = dau_up_target
+	remove_variable = dau_up_type
+	remove_variable = dau_up_engine_spent
+	remove_variable = dau_up_gold_before
+	remove_variable = dau_up_treasury_before
+	remove_variable = dau_up_prestige_before
+	remove_variable = dau_up_piety_before
+	remove_variable = dau_up_influence_before
+}
+
+# Root = 省份。彻底清理省份上的本轮临时计算与确认变量，防止污染存档。
+dau_upgrade_clear_province_effect = {
+	remove_variable = dau_up_target_built
+	remove_variable = dau_up_confirm_missing
+	remove_variable = dau_up_target_confirmed
+	remove_variable = dau_up_was_built_before
+	remove_variable = dau_up_cand_tier
+	remove_variable = dau_up_cand_score
+	remove_variable = dau_up_candidate_cost
+	remove_variable = dau_land_c_gold
+	remove_variable = dau_land_c_treasury
+	remove_variable = dau_land_c_prestige
+	remove_variable = dau_land_c_piety
+	remove_variable = dau_land_c_influence
+	remove_variable = dau_land_c_score
+	remove_variable = dau_land_feudalization_route
+	remove_variable = dau_land_feudalization_type
+	remove_variable = dau_up_hold_choice
+	remove_variable = dau_up_prov_need_money
+}
+
+# Root = 省份。把基础报价叠加角色原版建造花费修正（modifier_value，可开关）与玩家花费档位（0%~100%），换算成五种实际扣款预算。
+dau_upgrade_compute_cost_effect = {
+	set_variable = {
+		name = dau_land_c_prestige
+		value = {
+			value = scope:dau_land_payer.var:dau_land_q_prestige
+			multiply = scope:dau_land_payer.dau_land_prestige_mod_factor
+			multiply = scope:dau_land_payer.var:dau_up_cost_percent
+			divide = 100
+			min = 0
+		}
+	}
+	set_variable = {
+		name = dau_land_c_piety
+		value = {
+			value = scope:dau_land_payer.var:dau_land_q_piety
+			multiply = scope:dau_land_payer.dau_land_piety_mod_factor
+			multiply = scope:dau_land_payer.var:dau_up_cost_percent
+			divide = 100
+			min = 0
+		}
+	}
+	set_variable = {
+		name = dau_land_c_influence
+		value = {
+			value = scope:dau_land_payer.var:dau_land_q_influence
+			multiply = scope:dau_land_payer.var:dau_up_cost_percent
+			divide = 100
+			min = 0
+		}
+	}
+	if = {
+		limit = { scope:dau_land_payer = { dau_land_uses_treasury_trigger = yes } }
+		set_variable = {
+			name = dau_land_c_treasury
+			value = {
+				value = scope:dau_land_payer.var:dau_land_q_treasury
+				add = scope:dau_land_payer.var:dau_land_q_gold
+				add = scope:dau_land_payer.var:dau_land_q_flex_gold
+				multiply = scope:dau_land_payer.dau_land_gold_mod_factor
+				multiply = scope:dau_land_payer.var:dau_up_cost_percent
+				divide = 100
+				min = 0
+			}
+		}
+		set_variable = { name = dau_land_c_gold value = 0 }
+	}
+	else = {
+		set_variable = {
+			name = dau_land_c_gold
+			value = {
+				value = scope:dau_land_payer.var:dau_land_q_gold
+				add = scope:dau_land_payer.var:dau_land_q_flex_gold
+				multiply = scope:dau_land_payer.dau_land_gold_mod_factor
+				multiply = scope:dau_land_payer.var:dau_up_cost_percent
+				divide = 100
+				min = 0
+			}
+		}
+		set_variable = {
+			name = dau_land_c_treasury
+			value = {
+				value = scope:dau_land_payer.var:dau_land_q_treasury
+				multiply = scope:dau_land_payer.dau_land_gold_mod_factor
+				multiply = scope:dau_land_payer.var:dau_up_cost_percent
+				divide = 100
+				min = 0
+			}
+		}
+	}
+	set_variable = {
+		name = dau_land_c_score
+		value = { add = var:dau_land_c_gold add = var:dau_land_c_treasury }
+	}
+}
+
+# Root = 省份。CK3 1.21 原生多维度评分引擎：
+# 综合评估：控制力基线、大众好感度、省份规模/繁荣、税收回报、贸易市场供需、城镇/乡村路线、常备军驻扎、建造顺序。
+# 依赖付款角色上的 var:dau_up_eval_kind: 0 = 升级已有, 1 = 新建普通建筑, 2 = 新建区划
+dau_upgrade_rate_candidate_effect = {
+	set_variable = {
+		name = dau_up_candidate_cost
+		value = {
+			add = var:dau_land_c_gold
+			add = var:dau_land_c_treasury
+			add = { value = var:dau_land_c_prestige multiply = 0.25 }
+			add = { value = var:dau_land_c_piety multiply = 0.25 }
+			add = { value = var:dau_land_c_influence multiply = 0.25 }
+		}
+	}
+
+	# 读取精简建筑画像（税、基准值、规模、繁荣度、条件繁荣、扩槽、Lv1 满级上限、工期）
+	scope:dau_native_building = { save_scope_as = dau_economy_building }
+	dau_economy_apply_building_profile_effect = yes
+
+	# 实时读取贸易市场余缺（粮食缺口/预警/二跳前驱、非粮短缺、原料盈余）
+	dau_market_clear_candidate_effect = yes
+	clear_saved_scope = dau_market_anchor
+	if = {
+		limit = {
+			scope:dau_up_payer = {
+				var:dau_up_respect_market = 1
+				has_variable = dau_market_batch
+			}
+			exists = barony.trade_market.trade_market_owner
+		}
+		dau_market_evaluate_effect = yes
+	}
+
+	save_scope_value_as = {
+		name = dau_size_lead
+		value = { value = province_size_baseline subtract = province_size }
+	}
+
+	# === 一、不可击穿的三级硬分层档位 (dau_up_cand_tier) ===
+	# T1 食物 (+80/+100)  >  T2 民众好感度 & 控制力基准值 (+40~+60)  >  T3 聚落规模 (+18/+22)  >  T4 繁荣/主建筑/税收/其他
+	set_variable = { name = dau_up_cand_tier value = 10 }
+	# 建造顺序仅作同梯队内微调 (±3)，绝不打乱「食物 > 好感与控制力 > 规模」主顺序
+	if = {
+		limit = { scope:dau_up_payer = { var:dau_up_build_order = 1 } }
+		if = { limit = { scope:dau_up_payer = { var:dau_up_eval_kind = 2 } } change_variable = { name = dau_up_cand_tier add = 3 } }
+		else_if = { limit = { scope:dau_up_payer = { var:dau_up_eval_kind = 1 } } change_variable = { name = dau_up_cand_tier add = 1 } }
+		else = { change_variable = { name = dau_up_cand_tier add = -2 } }
+	}
+	else_if = {
+		limit = { scope:dau_up_payer = { var:dau_up_build_order = 2 } }
+		if = { limit = { scope:dau_up_payer = { var:dau_up_eval_kind = 0 } } change_variable = { name = dau_up_cand_tier add = 3 } }
+		else_if = { limit = { scope:dau_up_payer = { var:dau_up_eval_kind = 1 } } change_variable = { name = dau_up_cand_tier add = -2 } }
+	}
+
+	# --- T1. 食物保障（最高铁律：+100 直救缺粮 / +80 余粮预警与二跳养牛前驱） ---
+	if = {
+		limit = {
+			scope:dau_up_payer = {
+				var:dau_up_respect_market = 1
+				has_variable = dau_market_batch
+			}
+		}
+		if = {
+			limit = { has_variable = dau_market_helps_food var:dau_market_helps_food = 2 }
+			if = {
+				limit = { NOT = { has_variable = dau_market_blocked } }
+				change_variable = { name = dau_up_cand_tier add = 100 }
+				if = {
+					limit = {
+						OR = {
+							NOT = { metropolitan_type_district_trigger = yes }
+							province_has_district = villages_district
+						}
+					}
+					change_variable = { name = dau_up_cand_tier add = 2 }
+				}
+			}
+			else = {
+				# 缺原料的产粮加工坊（如无牛的屠宰场）让位给上游二跳养牛建筑
+				change_variable = { name = dau_up_cand_tier add = 4 }
+			}
+		}
+		else_if = {
+			limit = {
+				has_variable = dau_market_helps_food
+				var:dau_market_helps_food = 1
+				NOT = { has_variable = dau_market_blocked }
+			}
+			change_variable = { name = dau_up_cand_tier add = 80 }
+			if = {
+				limit = {
+					OR = {
+						NOT = { metropolitan_type_district_trigger = yes }
+						province_has_district = villages_district
+					}
+				}
+				change_variable = { name = dau_up_cand_tier add = 2 }
+			}
+		}
+		else_if = {
+			limit = { has_variable = dau_market_helps_need NOT = { has_variable = dau_market_blocked } }
+			change_variable = { name = dau_up_cand_tier add = 4 }
+		}
+
+		if = {
+			limit = { has_variable = dau_market_blocked NOT = { has_variable = dau_market_manual_only } }
+			change_variable = { name = dau_up_cand_tier add = -6 }
+		}
+		# 缺粮或余粮紧张时，压制不产粮的纯拉规模建筑
+		if = {
+			limit = { var:dau_econ_growth > 0 NOT = { has_variable = dau_market_helps_food } }
+			if = {
+				limit = { scope:dau_market_anchor ?= { has_variable = dau_market_food_shortage } }
+				change_variable = { name = dau_up_cand_tier add = -20 }
+			}
+			else_if = {
+				limit = { scope:dau_market_anchor ?= { has_variable = dau_market_food_tight } }
+				change_variable = { name = dau_up_cand_tier add = -10 }
+			}
+		}
+	}
+
+	# --- T2. 民众好感度 & 控制力基准值（第二铁律：不翻倍叠加，绝不击穿 T1 食物） ---
+	# 危机修复 (+55~+60) > 稳健修复 (+40~+44)；同级下好感略先于控制力 (+1)，因好感会反哺控制力基线
+	if = {
+		limit = {
+			OR = {
+				AND = { dau_upgrade_opinion_crisis_trigger = yes var:dau_econ_opinion > 0 }
+				AND = { dau_upgrade_control_crisis_trigger = yes var:dau_econ_control > 0 }
+			}
+		}
+		change_variable = { name = dau_up_cand_tier add = 55 }
+		if = {
+			limit = {
+				dau_upgrade_opinion_crisis_trigger = yes var:dau_econ_opinion > 0
+				dau_upgrade_control_crisis_trigger = yes var:dau_econ_control > 0
+			}
+			change_variable = { name = dau_up_cand_tier add = 5 }
+		}
+		else_if = {
+			limit = { dau_upgrade_opinion_crisis_trigger = yes var:dau_econ_opinion > 0 }
+			change_variable = { name = dau_up_cand_tier add = 1 }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { dau_upgrade_needs_opinion_trigger = yes var:dau_econ_opinion > 0 }
+				AND = { dau_upgrade_needs_control_trigger = yes var:dau_econ_control > 0 }
+			}
+		}
+		change_variable = { name = dau_up_cand_tier add = 40 }
+		if = {
+			limit = {
+				dau_upgrade_needs_opinion_trigger = yes var:dau_econ_opinion > 0
+				dau_upgrade_needs_control_trigger = yes var:dau_econ_control > 0
+			}
+			change_variable = { name = dau_up_cand_tier add = 4 }
+		}
+		else_if = {
+			limit = { dau_upgrade_needs_opinion_trigger = yes var:dau_econ_opinion > 0 }
+			change_variable = { name = dau_up_cand_tier add = 1 }
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { dau_upgrade_opinion_crisis_trigger = yes var:dau_econ_opinion < 0 }
+				AND = { dau_upgrade_control_crisis_trigger = yes var:dau_econ_control < 0 }
+			}
+		}
+		change_variable = { name = dau_up_cand_tier add = -35 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { dau_upgrade_needs_opinion_trigger = yes var:dau_econ_opinion < 0 }
+				AND = { dau_upgrade_needs_control_trigger = yes var:dau_econ_control < 0 }
+			}
+		}
+		change_variable = { name = dau_up_cand_tier add = -25 }
+	}
+	else_if = {
+		limit = { var:dau_econ_growth > 0 }
+		# 好感或控制力尚未达标时，暂缓纯拉规模建筑（保证先稳好感/控制力，再冲规模）
+		if = {
+			limit = {
+				OR = {
+					dau_upgrade_opinion_crisis_trigger = yes
+					dau_upgrade_control_crisis_trigger = yes
+				}
+			}
+			change_variable = { name = dau_up_cand_tier add = -20 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					dau_upgrade_needs_opinion_trigger = yes
+					dau_upgrade_needs_control_trigger = yes
+				}
+			}
+			change_variable = { name = dau_up_cand_tier add = -12 }
+		}
+	}
+
+	# --- T3. 聚落规模（第三铁律：仅在食物充裕 + 好感与控制力均已达标后全速推进） ---
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					scope:dau_up_payer = { var:dau_up_respect_market = 1 has_variable = dau_market_batch }
+					scope:dau_market_anchor ?= {
+						OR = {
+							has_variable = dau_market_food_shortage
+							has_variable = dau_market_food_tight
+						}
+					}
+				}
+			}
+			NOT = { dau_upgrade_needs_opinion_trigger = yes }
+			NOT = { dau_upgrade_needs_control_trigger = yes }
+			# 跨路线溢出的入口区划不抢主路线下级区划的先手
+			NOT = {
+				AND = {
+					scope:dau_up_payer = { var:dau_up_eval_kind = 2 }
+					scope:dau_native_building = building_type:pb_urban_housing_01
+					province_has_district = villages_district
+				}
+			}
+		}
+		if = {
+			limit = { var:dau_econ_growth > 0 }
+			if = {
+				limit = { scope:dau_up_payer = { var:dau_up_focus = 4 } }
+				change_variable = { name = dau_up_cand_tier add = 6 }
+			}
+			else_if = {
+				limit = { scope:dau_size_lead >= 120 }
+				# 基线已领先当前规模 >= 120，先让位给繁荣度与破槽主建筑
+				change_variable = { name = dau_up_cand_tier add = 8 }
+			}
+			else_if = {
+				limit = { scope:dau_up_payer = { var:dau_up_focus = 2 } }
+				change_variable = { name = dau_up_cand_tier add = 22 }
+			}
+			else = {
+				change_variable = { name = dau_up_cand_tier add = 18 }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					var:dau_econ_prosp > 0
+					var:dau_econ_prosp_hi > 0
+					var:dau_econ_prosp_lo > 0
+				}
+			}
+			if = {
+				limit = { scope:dau_up_payer = { var:dau_up_focus = 2 } }
+				change_variable = { name = dau_up_cand_tier add = 15 }
+			}
+			else = {
+				change_variable = { name = dau_up_cand_tier add = 12 }
+			}
+		}
+	}
+
+	# --- T4. 资源区划 / 破槽主建筑 / 入口路线 / 发展方向 ---
+	if = {
+		limit = {
+			scope:dau_up_payer = {
+				var:dau_up_eval_kind = 2
+				var:dau_land_q_district_kind >= 2
+				var:dau_land_q_district_kind <= 6
+			}
+		}
+		change_variable = { name = dau_up_cand_tier add = 6 }
+	}
+	else_if = {
+		limit = {
+			scope:dau_up_payer = { var:dau_up_eval_kind = 0 }
+			scope:dau_native_building = { is_district_type = yes }
+			var:dau_econ_slots > 0
+			free_building_slots <= 1
+		}
+		change_variable = { name = dau_up_cand_tier add = 6 }
+	}
+
+	# 城镇 vs 乡村入口区划路线倾向
+	if = {
+		limit = { scope:dau_up_payer = { var:dau_up_eval_kind = 2 } }
+		if = {
+			limit = { scope:dau_native_building = building_type:pb_urban_housing_01 }
+			if = {
+				limit = { province_has_district = villages_district }
+				if = { limit = { scope:dau_up_payer = { var:dau_up_route_mode = 3 } } change_variable = { name = dau_up_cand_tier add = -4 } }
+				else = { change_variable = { name = dau_up_cand_tier add = -8 } }
+			}
+			else_if = { limit = { scope:dau_up_payer = { var:dau_up_route_mode = 1 } } change_variable = { name = dau_up_cand_tier add = 4 } }
+			else_if = { limit = { scope:dau_up_payer = { var:dau_up_route_mode = 2 } } change_variable = { name = dau_up_cand_tier add = -5 } }
+			else_if = {
+				limit = { OR = { ai_urban_push_trigger = yes scope:dau_up_payer = { var:dau_up_focus = 2 } } }
+				change_variable = { name = dau_up_cand_tier add = 3 }
+			}
+			else = { change_variable = { name = dau_up_cand_tier add = -2 } }
+		}
+		else_if = {
+			limit = { scope:dau_native_building = building_type:pb_villages_01 }
+			if = {
+				limit = { province_has_district = urban_housing_district }
+				if = { limit = { scope:dau_up_payer = { var:dau_up_route_mode = 3 } } change_variable = { name = dau_up_cand_tier add = -4 } }
+				else = { change_variable = { name = dau_up_cand_tier add = -8 } }
+			}
+			else_if = { limit = { scope:dau_up_payer = { var:dau_up_route_mode = 2 } } change_variable = { name = dau_up_cand_tier add = 4 } }
+			else_if = { limit = { scope:dau_up_payer = { var:dau_up_route_mode = 1 } } change_variable = { name = dau_up_cand_tier add = -5 } }
+			else_if = {
+				limit = { OR = { ai_urban_push_trigger = yes scope:dau_up_payer = { var:dau_up_focus = 2 } } }
+				change_variable = { name = dau_up_cand_tier add = -3 }
+			}
+			else = { change_variable = { name = dau_up_cand_tier add = 2 } }
+		}
+	}
+
+	# 发展方向（仅在 T3/T4 层调节，绝不覆盖 T1 食物与 T2 好感/控制力）
+	if = {
+		limit = { scope:dau_up_payer = { var:dau_up_focus = 2 } var:dau_econ_growth < 0 }
+		change_variable = { name = dau_up_cand_tier add = -3 }
+	}
+	else_if = {
+		limit = {
+			scope:dau_up_payer = { var:dau_up_focus = 3 }
+			OR = {
+				var:dau_econ_tax > 0
+				var:dau_econ_supply_tax > 0
+				var:dau_econ_tax_mult > 0
+				scope:dau_land_payer = { var:dau_land_q_category = 1 }
+			}
+		}
+		change_variable = { name = dau_up_cand_tier add = 10 }
+	}
+	else_if = {
+		limit = {
+			scope:dau_up_payer = { var:dau_up_focus = 4 }
+			scope:dau_land_payer = { OR = { var:dau_land_q_category = 2 var:dau_land_q_category = 3 } }
+		}
+		change_variable = { name = dau_up_cand_tier add = 22 }
+		if = {
+			limit = { OR = { has_stationed_regiment = yes county = { any_county_province = { has_stationed_regiment = yes } } } }
+			change_variable = { name = dau_up_cand_tier add = 4 }
+		}
+	}
+	else_if = {
+		limit = { scope:dau_up_payer = { var:dau_up_focus = 1 } }
+		if = { limit = { has_stationed_regiment = yes scope:dau_land_payer = { var:dau_land_q_category = 2 } } change_variable = { name = dau_up_cand_tier add = 2 } }
+		if = { limit = { scope:dau_up_payer = { is_at_war = yes } scope:dau_land_payer = { var:dau_land_q_category = 3 } } change_variable = { name = dau_up_cand_tier add = 2 } }
+	}
+
+	# === 二、同档位内综合性价比评分 (dau_up_cand_score) ===
+	set_variable = {
+		name = dau_up_cand_benefit
+		value = {
+			value = 0.25
+			# 1. 税收增量（all_tax_mult 全权，单一税类倍率已在生成期折算为 0.35）
+			add = {
+				value = var:dau_econ_tax
+				if = {
+					limit = { has_holding = yes exists = barony.trade_market }
+					if = {
+						limit = { has_variable = dau_market_blocked NOT = { has_variable = dau_market_manual_only } }
+						add = { value = var:dau_econ_supply_tax multiply = 0.2 min = -1 max = 2 }
+					}
+					else = {
+						add = { value = var:dau_econ_supply_tax multiply = 0.65 min = -2 max = 4 }
+					}
+				}
+				if = {
+					limit = { has_holding = yes }
+					add = { value = total_monthly_tax_income multiply = var:dau_econ_tax_mult min = -2 max = 4 }
+				}
+				if = { limit = { scope:dau_up_payer = { var:dau_up_focus = 3 } } multiply = 1.6 }
+			}
+			# 2. 聚落规模基线（基线已大幅领先当前规模 >= 120 时自动衰减，避免盲目堆上限）
+			if = {
+				limit = { var:dau_econ_growth != 0 }
+				add = {
+					value = var:dau_econ_growth
+					multiply = 0.035
+					if = { limit = { var:dau_econ_growth > 0 scope:dau_size_lead >= 120 } multiply = 0.4 }
+					if = { limit = { scope:dau_up_payer = { var:dau_up_focus = 2 } } multiply = 1.8 }
+					if = {
+						limit = {
+							var:dau_econ_growth > 0
+							OR = {
+								dau_upgrade_control_crisis_trigger = yes
+								dau_upgrade_opinion_crisis_trigger = yes
+							}
+						}
+						multiply = -0.5
+					}
+					min = -2
+					max = 5
+				}
+			}
+			# 3. 繁荣度成长（直接 + 低规模/疫后恢复 prosp_lo + 高规模后期 prosp_hi；首府额外 1.3x）
+			if = {
+				limit = {
+					OR = {
+						var:dau_econ_prosp != 0
+						var:dau_econ_prosp_lo != 0
+						var:dau_econ_prosp_hi != 0
+					}
+				}
+				add = {
+					value = var:dau_econ_prosp
+					multiply = 10
+					if = {
+						limit = { var:dau_econ_prosp_lo != 0 }
+						add = {
+							value = 10
+							subtract = province_size_level
+							min = 1
+							multiply = var:dau_econ_prosp_lo
+							multiply = 1.5
+						}
+					}
+					if = {
+						limit = { var:dau_econ_prosp_hi != 0 }
+						add = {
+							value = province_size_level
+							min = 1
+							multiply = var:dau_econ_prosp_hi
+							multiply = 1.5
+						}
+					}
+					if = { limit = { is_county_capital = yes } multiply = 1.3 }
+					if = { limit = { scope:dau_up_payer = { var:dau_up_focus = 2 } } multiply = 1.8 }
+					min = -2
+					max = 6
+				}
+			}
+			# 4. 控制力与好感基准值（临近 +25/+50/+75/+100 整档时额外 1.5x 冲档）
+			if = {
+				limit = { var:dau_econ_control != 0 }
+				add = {
+					value = var:dau_econ_control
+					multiply = 0.08
+					if = { limit = { dau_upgrade_control_crisis_trigger = yes } multiply = 3.0 }
+					else_if = { limit = { dau_upgrade_needs_control_trigger = yes } multiply = 2.0 }
+					min = -4
+					max = 6
+				}
+			}
+			if = {
+				limit = { var:dau_econ_opinion != 0 }
+				add = {
+					value = var:dau_econ_opinion
+					multiply = 0.06
+					if = { limit = { dau_upgrade_opinion_crisis_trigger = yes } multiply = 3.0 }
+					else_if = { limit = { dau_upgrade_needs_opinion_trigger = yes } multiply = 2.0 }
+					if = { limit = { var:dau_econ_opinion > 0 dau_upgrade_near_opinion_tier_trigger = yes } multiply = 1.5 }
+					min = -4
+					max = 6
+				}
+			}
+			# 5. 扩槽与主建筑解锁 + 稀缺空槽防“低上限建筑占坑”
+			if = {
+				limit = { var:dau_econ_slots > 0 }
+				add = {
+					value = var:dau_econ_slots
+					multiply = 0.45
+					if = { limit = { free_building_slots <= 1 } multiply = 2.0 }
+					max = 3
+				}
+			}
+			if = {
+				limit = {
+					scope:dau_up_payer = { var:dau_up_eval_kind = 1 }
+					var:dau_econ_max_core > 0
+					free_building_slots <= 2
+				}
+				add = { value = var:dau_econ_max_core multiply = 0.12 max = 2.5 }
+			}
+			# 6. 市场供粮/补缺与军事驻军加分
+			if = {
+				limit = { has_variable = dau_market_helps_food NOT = { has_variable = dau_market_blocked } }
+				add = { value = var:dau_market_helps_food multiply = 1.5 }
+			}
+			else_if = {
+				limit = { has_variable = dau_market_helps_need NOT = { has_variable = dau_market_blocked } }
+				add = 0.8
+			}
+			if = {
+				limit = { scope:dau_land_payer = { var:dau_land_q_category = 2 } }
+				if = { limit = { scope:dau_up_payer = { var:dau_up_focus = 4 } } add = 1.2 }
+				if = { limit = { has_stationed_regiment = yes } add = 0.8 }
+			}
+			if = {
+				limit = { scope:dau_land_payer = { var:dau_land_q_category = 3 } }
+				if = { limit = { scope:dau_up_payer = { var:dau_up_focus = 4 } } add = 0.9 }
+				if = { limit = { scope:dau_up_payer = { is_at_war = yes } } add = 0.6 }
+			}
+			min = 0.05
+		}
+	}
+
+	# 投入产出比：综合收益 / (工期因子 + 成本因子)
+	set_variable = {
+		name = dau_up_cand_score
+		value = {
+			value = var:dau_up_cand_benefit
+			divide = {
+				value = 1
+				add = {
+					value = var:dau_econ_days
+					if = { limit = { var:dau_econ_days <= 0 } add = 365 }
+					divide = 720
+				}
+				add = { value = var:dau_up_candidate_cost divide = 250 }
+				min = 0.5
+			}
+		}
+	}
+
+	# 清理全部临时画像与市场变量，保持省份零残留
+	remove_variable = dau_up_cand_benefit
+	remove_variable = dau_econ_tax
+	remove_variable = dau_econ_supply_tax
+	remove_variable = dau_econ_tax_mult
+	remove_variable = dau_econ_control
+	remove_variable = dau_econ_opinion
+	remove_variable = dau_econ_growth
+	remove_variable = dau_econ_prosp
+	remove_variable = dau_econ_prosp_hi
+	remove_variable = dau_econ_prosp_lo
+	remove_variable = dau_econ_slots
+	remove_variable = dau_econ_max_core
+	remove_variable = dau_econ_days
+	clear_saved_scope = dau_economy_building
+	dau_market_clear_candidate_effect = yes
+}
+
+# Root = 省份。通用防循环护栏：当目标建筑不在生成表 dau_upgrade_confirm.txt 中（第三方模组或未来游戏补丁新增建筑）时，
+# 1) 原生遍历省内所有非商站区划，若已建成同级 building_type 则直接拦截；
+# 2) 检查本省已开工记录表 dau_up_unknown_started，杜绝引擎 can_start_building_construction_for_owner 误判导致的 1↔2 级拆建死循环。
+# 所有已收录的原版建筑（3,605 项）不会进入此分支，零存档膨胀。
+dau_upgrade_check_unknown_built_effect = {
+	if = {
+		limit = {
+			has_variable = dau_up_confirm_missing
+			NOT = { has_variable = dau_up_target_built }
+			exists = scope:dau_native_building
+		}
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						has_variable_list = dau_up_unknown_started
+						is_target_in_variable_list = { name = dau_up_unknown_started target = scope:dau_native_building }
+					}
+					holding_district ?= { any_district_building = { building_type = { this = scope:dau_native_building } } }
+					resource_district ?= { any_district_building = { building_type = { this = scope:dau_native_building } } }
+					any_built_regular_district = { any_district_building = { building_type = { this = scope:dau_native_building } } }
+					duchy_capital_district ?= { any_district_building = { building_type = { this = scope:dau_native_building } } }
+					special_district ?= { any_district_building = { building_type = { this = scope:dau_native_building } } }
+					great_district ?= { any_district_building = { building_type = { this = scope:dau_native_building } } }
+					entrepot_district ?= { any_district_building = { building_type = { this = scope:dau_native_building } } }
+				}
+			}
+			set_variable = { name = dau_up_target_built value = 1 }
+		}
+	}
+}
+
+# Root = 建筑类型。评估单个候选，合格且更优则记录到付款角色上。
+# 参数 IS_NEW: 0 = 升级已有, 1 = 新建普通建筑, 2 = 新建区划
+dau_upgrade_consider_candidate_effect = {
+	if = {
+		limit = {
+			scope:dau_land_province = {
+				NOT = {
+					AND = {
+						has_variable = dau_up_reject_type
+						var:dau_up_reject_type = scope:dau_native_building
+					}
+				}
+			}
+		}
+		scope:dau_land_payer = {
+			set_variable = { name = dau_up_eval_kind value = $IS_NEW$ }
+			dau_land_native_prepare_quote_effect = yes
+		}
+
+		if = {
+			limit = {
+				scope:dau_land_payer = {
+					has_variable = dau_land_q_valid
+					trigger_if = {
+						limit = { var:dau_up_eval_kind = 2 }
+						dau_upgrade_district_kind_allowed_trigger = yes
+					}
+				}
+				scope:dau_land_province = { dau_upgrade_route_allowed_trigger = yes }
+			}
+			# 扫描阶段即过滤省内已建成同级或更高级的建筑/区划（含未知/第三方建筑通用防循环护栏）
+			scope:dau_land_province = {
+				dau_upgrade_confirm_target_built_effect = yes
+				dau_upgrade_check_unknown_built_effect = yes
+			}
+			if = {
+				limit = { scope:dau_land_province = { has_variable = dau_up_target_built } }
+				scope:dau_land_province = {
+					remove_variable = dau_up_target_built
+					remove_variable = dau_up_confirm_missing
+				}
+			}
+			else_if = {
+				limit = { scope:dau_land_payer = { NOT = { dau_land_native_quote_nonnegative_trigger = yes } } }
+				scope:dau_land_payer = {
+					if = { limit = { var:dau_up_skip_reason = 0 } set_variable = { name = dau_up_skip_reason value = 6 } }
+				}
+			}
+			else_if = {
+				limit = { scope:dau_land_payer = { NOT = { dau_upgrade_supported_quote_trigger = yes } } }
+				scope:dau_land_payer = {
+					if = { limit = { var:dau_up_skip_reason = 0 } set_variable = { name = dau_up_skip_reason value = 3 } }
+				}
+			}
+			else = {
+				scope:dau_land_province = { dau_upgrade_compute_cost_effect = yes }
+				if = {
+					limit = { scope:dau_land_payer = { dau_upgrade_affordable_trigger = yes } }
+					scope:dau_land_province = { dau_upgrade_rate_candidate_effect = yes }
+					if = {
+						limit = { scope:dau_land_payer = { NOT = { has_variable = dau_up_candidate } } }
+						scope:dau_land_payer = { dau_upgrade_store_candidate_effect = { IS_NEW = $IS_NEW$ } }
+					}
+					else_if = {
+						limit = {
+							OR = {
+								scope:dau_land_payer = { var:dau_up_best_tier < scope:dau_land_province.var:dau_up_cand_tier }
+								AND = {
+									scope:dau_land_payer = { var:dau_up_best_tier = scope:dau_land_province.var:dau_up_cand_tier }
+									OR = {
+										scope:dau_land_payer = { var:dau_up_best_score < scope:dau_land_province.var:dau_up_cand_score }
+										AND = {
+											scope:dau_land_payer = { var:dau_up_best_score = scope:dau_land_province.var:dau_up_cand_score }
+											scope:dau_land_payer = { var:dau_up_best_cost > scope:dau_land_province.var:dau_up_candidate_cost }
+										}
+									}
+								}
+							}
+						}
+						scope:dau_land_payer = { dau_upgrade_store_candidate_effect = { IS_NEW = $IS_NEW$ } }
+					}
+				}
+				else = {
+					# 标记本省存在买不起的合法候选（避免被打上“无物可建”冷却），并优先覆盖“无空槽(4)”
+					scope:dau_land_province = { set_variable = { name = dau_up_prov_need_money value = 1 } }
+					scope:dau_land_payer = {
+						if = {
+							limit = {
+								OR = {
+									var:dau_up_skip_reason = 0
+									var:dau_up_skip_reason = 4
+								}
+							}
+							set_variable = { name = dau_up_skip_reason value = 2 }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Root = 付款角色。保存最佳候选及执行前复核所需数据。
+dau_upgrade_store_candidate_effect = {
+	set_variable = { name = dau_up_candidate value = 1 }
+	set_variable = { name = dau_up_type value = scope:dau_native_building }
+	set_variable = { name = dau_up_target value = scope:dau_land_province }
+	set_variable = { name = dau_up_is_new value = $IS_NEW$ }
+	set_variable = { name = dau_up_q_category value = var:dau_land_q_category }
+	set_variable = { name = dau_up_q_district_kind value = var:dau_land_q_district_kind }
+	set_variable = { name = dau_up_q_gold value = var:dau_land_q_gold }
+	set_variable = { name = dau_up_q_treasury value = var:dau_land_q_treasury }
+	set_variable = { name = dau_up_q_flex_gold value = var:dau_land_q_flex_gold }
+	set_variable = { name = dau_up_q_prestige value = var:dau_land_q_prestige }
+	set_variable = { name = dau_up_q_piety value = var:dau_land_q_piety }
+	set_variable = { name = dau_up_q_influence value = var:dau_land_q_influence }
+	set_variable = { name = dau_up_cost_gold value = scope:dau_land_province.var:dau_land_c_gold }
+	set_variable = { name = dau_up_cost_treasury value = scope:dau_land_province.var:dau_land_c_treasury }
+	set_variable = { name = dau_up_cost_prestige value = scope:dau_land_province.var:dau_land_c_prestige }
+	set_variable = { name = dau_up_cost_piety value = scope:dau_land_province.var:dau_land_c_piety }
+	set_variable = { name = dau_up_cost_influence value = scope:dau_land_province.var:dau_land_c_influence }
+	set_variable = { name = dau_up_best_tier value = scope:dau_land_province.var:dau_up_cand_tier }
+	set_variable = { name = dau_up_best_score value = scope:dau_land_province.var:dau_up_cand_score }
+	set_variable = { name = dau_up_best_cost value = scope:dau_land_province.var:dau_up_candidate_cost }
+}
+
+# Root = 省份。单遍合并扫描：一次 every_building_type 同时评估升级、新建区划与新建普通建筑（替代旧版 3 次全目录遍历）。
+dau_upgrade_scan_all_effect = {
+	if = {
+		limit = {
+			scope:dau_up_payer = {
+				OR = {
+					var:dau_up_allow_upgrades = 1
+					var:dau_up_allow_new_buildings = 1
+					var:dau_up_allow_districts = 1
+					var:dau_up_allow_special = 1
+				}
+			}
+		}
+		every_building_type = {
+			save_scope_as = dau_native_building
+			if = {
+				limit = {
+					has_previous_building_level = yes
+					scope:dau_up_payer = { var:dau_up_allow_upgrades = 1 }
+				}
+				scope:dau_land_province = {
+					if = {
+						limit = {
+							can_start_building_construction_for_owner = scope:dau_native_building
+							dau_upgrade_not_trade_post_building_trigger = yes
+						}
+						scope:dau_native_building = { dau_upgrade_consider_candidate_effect = { IS_NEW = 0 } }
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					is_district_type = yes
+					NOT = { building_type_has_flag = duchy_building }
+					scope:dau_up_payer = {
+						OR = {
+							var:dau_up_allow_districts = 1
+							var:dau_up_allow_special = 1
+						}
+					}
+				}
+				scope:dau_land_province = {
+					if = {
+						limit = {
+							OR = {
+								can_start_building_construction_for_owner = scope:dau_native_building
+								dau_upgrade_can_found_regular_district_trigger = yes
+							}
+							dau_upgrade_not_trade_post_building_trigger = yes
+						}
+						scope:dau_native_building = { dau_upgrade_consider_candidate_effect = { IS_NEW = 2 } }
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					is_district_type = no
+					scope:dau_up_payer = { var:dau_up_allow_new_buildings = 1 }
+				}
+				scope:dau_land_province = {
+					if = {
+						limit = {
+							can_start_building_construction_for_owner = scope:dau_native_building
+							dau_upgrade_not_trade_post_building_trigger = yes
+						}
+						scope:dau_native_building = { dau_upgrade_consider_candidate_effect = { IS_NEW = 1 } }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Root = 省份。当引擎 start_building_construction_for_holder 拒绝空槽常规区划时，调用原生 add_regular_district 建区划并确认生效。
+dau_upgrade_add_regular_district_effect = {
+	if = {
+		limit = {
+			has_free_district_slot = yes
+			dau_upgrade_can_found_regular_district_trigger = yes
+		}
+		switch = {
+			trigger = scope:dau_native_building
+			building_type:pb_urban_housing_01 = {
+				add_regular_district = urban_housing_district
+				if = { limit = { province_has_district = urban_housing_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_villages_01 = {
+				add_regular_district = villages_district
+				if = { limit = { province_has_district = villages_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_market_01 = {
+				add_regular_district = market_district
+				if = { limit = { province_has_district = market_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_guild_01 = {
+				add_regular_district = guild_district
+				if = { limit = { province_has_district = guild_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_port_01 = {
+				add_regular_district = port_district
+				if = { limit = { province_has_district = port_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_entertainment_01 = {
+				add_regular_district = entertainment_district
+				if = { limit = { province_has_district = entertainment_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_patrician_01 = {
+				add_regular_district = patrician_district
+				if = { limit = { province_has_district = patrician_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_temple_01 = {
+				add_regular_district = temple_district
+				if = { limit = { province_has_district = temple_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_walls_01 = {
+				add_regular_district = walls_district
+				if = { limit = { province_has_district = walls_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_border_forts_01 = {
+				add_regular_district = border_forts_district
+				if = { limit = { province_has_district = border_forts_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_military_01 = {
+				add_regular_district = military_district
+				if = { limit = { province_has_district = military_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_bureaucratic_01 = {
+				add_regular_district = bureaucratic_district
+				if = { limit = { province_has_district = bureaucratic_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_royal_palace_01 = {
+				add_regular_district = household_district
+				if = { limit = { province_has_district = household_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_manor_houses_01 = {
+				add_regular_district = manor_houses_district
+				if = { limit = { province_has_district = manor_houses_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_religious_community_01 = {
+				add_regular_district = religious_community_district
+				if = { limit = { province_has_district = religious_community_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_mandala_01 = {
+				add_regular_district = mandala_district
+				if = { limit = { province_has_district = mandala_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_tribal_economy_prestige_01 = {
+				add_regular_district = tribal_economy_prestige_district
+				if = { limit = { province_has_district = tribal_economy_prestige_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_tribal_military_01 = {
+				add_regular_district = tribal_military_district
+				if = { limit = { province_has_district = tribal_military_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+			building_type:pb_tribal_wanua_01 = {
+				add_regular_district = tribal_wanua_district
+				if = { limit = { province_has_district = tribal_wanua_district } set_variable = { name = dau_up_target_confirmed value = 1 } }
+			}
+		}
+	}
+}
+
+# Root = 省份。执行付款后计数；engine_spent 由调用方先算好。
+dau_upgrade_success_effect = {
+	scope:dau_up_payer = {
+		change_variable = { name = dau_up_last_count add = 1 }
+		change_variable = { name = dau_up_total_built add = 1 }
+		set_global_variable = { name = dau_up_g_total_built value = var:dau_up_total_built }
+		if = {
+			limit = { var:dau_up_is_new = 1 }
+			change_variable = { name = dau_up_last_new add = 1 }
+		}
+		else_if = {
+			limit = { var:dau_up_is_new = 2 }
+			change_variable = { name = dau_up_last_district add = 1 }
+		}
+		else = {
+			change_variable = { name = dau_up_last_upgrade add = 1 }
+		}
+		change_variable = { name = dau_up_last_spent add = var:dau_up_engine_spent }
+		set_variable = { name = dau_up_status value = 3 }
+		set_variable = { name = dau_up_skip_reason value = 0 }
+		dau_upgrade_clear_candidate_effect = yes
+	}
+	set_variable = { name = dau_up_done_today value = 1 days = 1 }
+}
+
+# Root = 省份。单省失败路径不付款，也不设全局停止标记，确保其余省份继续正常建设。
+dau_upgrade_fail_effect = {
+	scope:dau_up_payer = {
+		if = {
+			limit = { var:dau_up_skip_reason = 0 }
+			set_variable = { name = dau_up_skip_reason value = $REASON$ }
+		}
+		dau_upgrade_clear_candidate_effect = yes
+	}
+}
+
+# Root = 付款角色。完整复核并开工/付款（全货币防双扣 + 实时更新市场账本）。
+dau_upgrade_execute_effect = {
+	if = {
+		limit = {
+			exists = var:dau_up_target
+			exists = var:dau_up_type
+		}
+		var:dau_up_target = {
+			save_scope_as = dau_up_province
+			save_scope_as = dau_land_province
+			dau_land_context_effect = yes
+
+			if = {
+				limit = {
+					dau_upgrade_province_eligible_trigger = yes
+					scope:dau_up_payer = { has_variable = dau_up_type }
+				}
+				scope:dau_up_payer = { save_scope_as = dau_land_payer }
+				scope:dau_up_payer.var:dau_up_type = { save_scope_as = dau_native_building }
+
+				if = {
+					limit = {
+						OR = {
+							can_start_building_construction_for_owner = scope:dau_native_building
+							AND = {
+								scope:dau_up_payer = { var:dau_up_is_new = 2 }
+								dau_upgrade_can_found_regular_district_trigger = yes
+							}
+						}
+						dau_upgrade_not_trade_post_building_trigger = yes
+					}
+					if = {
+						limit = {
+							scope:dau_up_payer = {
+								trigger_if = {
+									limit = { var:dau_up_is_new = 1 }
+									var:dau_up_allow_new_buildings = 1
+									scope:dau_native_building = { dau_upgrade_new_type_trigger = yes }
+								}
+								trigger_else_if = {
+									limit = { var:dau_up_is_new = 2 }
+									OR = {
+										var:dau_up_allow_districts = 1
+										var:dau_up_allow_special = 1
+									}
+									scope:dau_native_building = { dau_upgrade_new_district_type_trigger = yes }
+								}
+								trigger_else = {
+									var:dau_up_allow_upgrades = 1
+									scope:dau_native_building = { dau_upgrade_upgrade_type_trigger = yes }
+								}
+							}
+						}
+						scope:dau_up_payer = {
+							set_variable = { name = dau_up_eval_kind value = var:dau_up_is_new }
+							dau_land_native_prepare_quote_effect = yes
+						}
+						if = {
+							limit = {
+								dau_upgrade_route_allowed_trigger = yes
+								scope:dau_land_payer = {
+									has_variable = dau_land_q_valid
+									dau_upgrade_supported_quote_trigger = yes
+									dau_land_native_quote_nonnegative_trigger = yes
+									trigger_if = {
+										limit = { var:dau_up_is_new = 2 }
+										dau_upgrade_district_kind_allowed_trigger = yes
+										var:dau_land_q_district_kind = var:dau_up_q_district_kind
+									}
+									var:dau_land_q_category = var:dau_up_q_category
+									var:dau_land_q_gold = var:dau_up_q_gold
+									var:dau_land_q_treasury = var:dau_up_q_treasury
+									var:dau_land_q_flex_gold = var:dau_up_q_flex_gold
+									var:dau_land_q_prestige = var:dau_up_q_prestige
+									var:dau_land_q_piety = var:dau_up_q_piety
+									var:dau_land_q_influence = var:dau_up_q_influence
+								}
+							}
+							scope:dau_land_province = { dau_upgrade_compute_cost_effect = yes }
+							if = {
+								limit = {
+									scope:dau_up_payer = {
+										var:dau_up_cost_gold = scope:dau_land_province.var:dau_land_c_gold
+										var:dau_up_cost_treasury = scope:dau_land_province.var:dau_land_c_treasury
+										var:dau_up_cost_prestige = scope:dau_land_province.var:dau_land_c_prestige
+										var:dau_up_cost_piety = scope:dau_land_province.var:dau_land_c_piety
+										var:dau_up_cost_influence = scope:dau_land_province.var:dau_land_c_influence
+									}
+								}
+								if = {
+									limit = { scope:dau_up_payer = { dau_upgrade_affordable_trigger = yes } }
+									# 开工前二次安全兜底：若目标建筑/区划已存在同级或更高级（含未知/第三方防循环），绝不覆盖或降级。
+									dau_upgrade_confirm_target_built_effect = yes
+									dau_upgrade_check_unknown_built_effect = yes
+									if = {
+										limit = { has_variable = dau_up_target_built }
+										dau_upgrade_fail_effect = { REASON = 4 }
+									}
+									else = {
+										scope:dau_up_payer = {
+											set_variable = { name = dau_up_gold_before value = gold }
+											set_variable = { name = dau_up_prestige_before value = prestige }
+											set_variable = { name = dau_up_piety_before value = piety }
+											if = {
+												limit = { has_treasury = yes }
+												set_variable = { name = dau_up_treasury_before value = treasury }
+											}
+											else = { set_variable = { name = dau_up_treasury_before value = 0 } }
+											if = {
+												limit = { government_has_flag = government_has_influence }
+												set_variable = { name = dau_up_influence_before value = influence }
+											}
+											else = { set_variable = { name = dau_up_influence_before value = 0 } }
+										}
+										remove_variable = dau_up_target_confirmed
+										# 1.21 常规区划空槽新建直走原生 add_regular_district，避免先调用 start_building_construction_for_holder 产生 error.log 噪音。
+										if = {
+											limit = {
+												scope:dau_up_payer = {
+													var:dau_up_is_new = 2
+													var:dau_land_q_district_kind = 1
+												}
+												dau_upgrade_can_found_regular_district_trigger = yes
+											}
+											dau_upgrade_add_regular_district_effect = yes
+										}
+										else = {
+											dau_prepare_holding_time_effect = yes
+											start_building_construction_for_holder = scope:dau_native_building
+											dau_cleanup_holding_time_effect = yes
+											if = {
+												limit = { has_ongoing_holding_construction = yes }
+												set_variable = { name = dau_up_target_confirmed value = 1 }
+											}
+											else_if = {
+												limit = { NOT = { has_variable = dau_up_confirm_missing } }
+												dau_upgrade_confirm_target_built_effect = yes
+												if = {
+													limit = {
+														NOT = { has_variable = dau_up_confirm_missing }
+														has_variable = dau_up_target_built
+													}
+													set_variable = { name = dau_up_target_confirmed value = 1 }
+												}
+											}
+											else_if = {
+												limit = { NOT = { can_start_building_construction_for_owner = scope:dau_native_building } }
+												# 兼容其他模组新增的 0 天瞬建建筑：开工后可建性立刻变为否即视为已瞬建
+												set_variable = { name = dau_up_target_confirmed value = 1 }
+											}
+										}
+										if = {
+											limit = { has_variable = dau_up_target_confirmed }
+											# 若为未收录的第三方/新补丁建筑，登记本省已开工记录，彻底杜绝 1↔2 级拆建循环（手取消时自动撤回）。
+											if = {
+												limit = { has_variable = dau_up_confirm_missing }
+												add_to_variable_list = { name = dau_up_unknown_started target = scope:dau_native_building }
+												if = {
+													limit = { has_ongoing_holding_construction = yes }
+													set_variable = { name = dau_up_last_unknown_type value = scope:dau_native_building years = 15 }
+												}
+											}
+											# 若开启市场供需感知，将本次开工同步记入本轮市场账本，避免同批次抢同一份原料
+											if = {
+												limit = {
+													scope:dau_up_payer = {
+														var:dau_up_respect_market = 1
+														has_variable = dau_market_batch
+													}
+													exists = barony.trade_market.trade_market_owner
+												}
+												scope:dau_native_building = { save_scope_as = dau_land_chosen_type }
+												dau_market_commit_effect = yes
+											}
+											scope:dau_up_payer = {
+												set_variable = { name = dau_up_engine_spent value = 0 }
+												if = {
+													limit = { gold < var:dau_up_gold_before }
+													change_variable = {
+														name = dau_up_engine_spent
+														add = { value = var:dau_up_gold_before subtract = gold min = 0 }
+													}
+												}
+												else_if = {
+													limit = { scope:dau_land_province.var:dau_land_c_gold > 0 }
+													remove_short_term_gold = scope:dau_land_province.var:dau_land_c_gold
+													change_variable = { name = dau_up_engine_spent add = scope:dau_land_province.var:dau_land_c_gold }
+												}
+												if = {
+													limit = { has_treasury = yes treasury < var:dau_up_treasury_before }
+													change_variable = {
+														name = dau_up_engine_spent
+														add = { value = var:dau_up_treasury_before subtract = treasury min = 0 }
+													}
+												}
+												else_if = {
+													limit = { has_treasury = yes scope:dau_land_province.var:dau_land_c_treasury > 0 }
+													remove_treasury = scope:dau_land_province.var:dau_land_c_treasury
+													change_variable = { name = dau_up_engine_spent add = scope:dau_land_province.var:dau_land_c_treasury }
+												}
+												if = {
+													limit = {
+														scope:dau_land_province.var:dau_land_c_prestige > 0
+														prestige >= var:dau_up_prestige_before
+													}
+													add_prestige_no_experience = { value = 0 subtract = scope:dau_land_province.var:dau_land_c_prestige }
+												}
+												if = {
+													limit = {
+														scope:dau_land_province.var:dau_land_c_piety > 0
+														piety >= var:dau_up_piety_before
+													}
+													add_piety_no_experience = { value = 0 subtract = scope:dau_land_province.var:dau_land_c_piety }
+												}
+												if = {
+													limit = {
+														government_has_flag = government_has_influence
+														scope:dau_land_province.var:dau_land_c_influence > 0
+														influence >= var:dau_up_influence_before
+													}
+													change_influence_no_experience = { value = 0 subtract = scope:dau_land_province.var:dau_land_c_influence }
+												}
+											}
+											dau_upgrade_success_effect = yes
+										}
+										else = {
+											# 引擎未确认开工：绝不扣款，并在本省暂避此建筑 30 天，避免卡住本省或其他领地
+											set_variable = { name = dau_up_reject_type value = scope:dau_native_building days = 30 }
+											dau_upgrade_fail_effect = { REASON = 5 }
+										}
+									}
+								}
+								else = { dau_upgrade_fail_effect = { REASON = 2 } }
+							}
+							else = { dau_upgrade_fail_effect = { REASON = 6 } }
+						}
+						else = { dau_upgrade_fail_effect = { REASON = 6 } }
+					}
+					else = { dau_upgrade_fail_effect = { REASON = 4 } }
+				}
+				else = { dau_upgrade_fail_effect = { REASON = 4 } }
+			}
+			else = { dau_upgrade_fail_effect = { REASON = 4 } }
+			dau_upgrade_clear_province_effect = yes
+		}
+	}
+	else = {
+		scope:dau_up_payer = {
+			if = {
+				limit = { var:dau_up_skip_reason = 0 }
+				set_variable = { name = dau_up_skip_reason value = 4 }
+			}
+			dau_upgrade_clear_candidate_effect = yes
+		}
+	}
+	dau_upgrade_clear_target_effect = yes
+}
+
+# === 第二阶段：空男爵领自动新建地产 & 部落/游牧自动封建化 ===
+
+# Root = 空省份。按 1.21 原版新建地产成本（main_building_tier_1_cost）、角色原版新建地产折扣与玩家花费档位自动折算国库或金币。
+dau_upgrade_holding_cost_effect = {
+	set_variable = { name = dau_land_c_prestige value = 0 }
+	set_variable = { name = dau_land_c_piety value = 0 }
+	set_variable = { name = dau_land_c_influence value = 0 }
+	if = {
+		limit = { scope:dau_up_payer = { dau_land_uses_treasury_trigger = yes } }
+		set_variable = {
+			name = dau_land_c_treasury
+			value = {
+				value = main_building_tier_1_cost
+				multiply = scope:dau_up_payer.dau_holding_found_gold_mod_factor
+				multiply = scope:dau_up_payer.var:dau_up_cost_percent
+				divide = 100
+				min = 0
+			}
+		}
+		set_variable = { name = dau_land_c_gold value = 0 }
+	}
+	else = {
+		set_variable = {
+			name = dau_land_c_gold
+			value = {
+				value = main_building_tier_1_cost
+				multiply = scope:dau_up_payer.dau_holding_found_gold_mod_factor
+				multiply = scope:dau_up_payer.var:dau_up_cost_percent
+				divide = 100
+				min = 0
+			}
+		}
+		set_variable = { name = dau_land_c_treasury value = 0 }
+	}
+	set_variable = {
+		name = dau_land_c_score
+		value = { add = var:dau_land_c_gold add = var:dau_land_c_treasury }
+	}
+}
+
+# Root = 空省份。执行新建指定地产类型，确认引擎开工后再扣款（防双扣），失败暂避 30 天且绝不中断其余领地。
+dau_upgrade_execute_new_holding_effect = {
+	dau_upgrade_holding_cost_effect = yes
+	if = {
+		limit = { scope:dau_up_payer = { dau_upgrade_affordable_trigger = yes } }
+		scope:dau_up_payer = {
+			set_variable = { name = dau_up_gold_before value = gold }
+			if = {
+				limit = { has_treasury = yes }
+				set_variable = { name = dau_up_treasury_before value = treasury }
+			}
+			else = { set_variable = { name = dau_up_treasury_before value = 0 } }
+		}
+		dau_prepare_holding_time_effect = yes
+		if = {
+			limit = { var:dau_land_c_gold > 0 }
+			begin_create_holding = {
+				type = $HOLDING$
+				refund_cost = { gold = var:dau_land_c_gold }
+			}
+		}
+		else = {
+			begin_create_holding = { type = $HOLDING$ }
+		}
+		dau_cleanup_holding_time_effect = yes
+		if = {
+			limit = {
+				OR = {
+					has_ongoing_holding_construction = yes
+					has_holding_type = $HOLDING$
+				}
+			}
+			scope:dau_up_payer = {
+				set_variable = { name = dau_up_engine_spent value = 0 }
+				if = {
+					limit = { gold < var:dau_up_gold_before }
+					change_variable = {
+						name = dau_up_engine_spent
+						add = { value = var:dau_up_gold_before subtract = gold min = 0 }
+					}
+				}
+				else_if = {
+					limit = { scope:dau_land_province.var:dau_land_c_gold > 0 }
+					remove_short_term_gold = scope:dau_land_province.var:dau_land_c_gold
+					change_variable = { name = dau_up_engine_spent add = scope:dau_land_province.var:dau_land_c_gold }
+				}
+				if = {
+					limit = { has_treasury = yes treasury < var:dau_up_treasury_before }
+					change_variable = {
+						name = dau_up_engine_spent
+						add = { value = var:dau_up_treasury_before subtract = treasury min = 0 }
+					}
+				}
+				else_if = {
+					limit = { has_treasury = yes scope:dau_land_province.var:dau_land_c_treasury > 0 }
+					remove_treasury = scope:dau_land_province.var:dau_land_c_treasury
+					change_variable = { name = dau_up_engine_spent add = scope:dau_land_province.var:dau_land_c_treasury }
+				}
+				change_variable = { name = dau_up_last_count add = 1 }
+				change_variable = { name = dau_up_last_created add = 1 }
+				change_variable = { name = dau_up_total_built add = 1 }
+				set_global_variable = { name = dau_up_g_total_built value = var:dau_up_total_built }
+				change_variable = { name = dau_up_last_spent add = var:dau_up_engine_spent }
+				set_variable = { name = dau_up_status value = 3 }
+				set_variable = { name = dau_up_skip_reason value = 0 }
+			}
+			set_variable = { name = dau_up_done_today value = 1 days = 1 }
+		}
+		else = {
+			set_variable = { name = dau_up_holding_reject value = 1 days = 30 }
+			scope:dau_up_payer = {
+				if = { limit = { var:dau_up_skip_reason = 0 } set_variable = { name = dau_up_skip_reason value = 5 } }
+			}
+		}
+		scope:dau_up_payer = {
+			remove_variable = dau_up_gold_before
+			remove_variable = dau_up_treasury_before
+			remove_variable = dau_up_engine_spent
+		}
+	}
+	else = {
+		scope:dau_up_payer = {
+			if = {
+				limit = {
+					OR = {
+						var:dau_up_skip_reason = 0
+						var:dau_up_skip_reason = 4
+					}
+				}
+				set_variable = { name = dau_up_skip_reason value = 2 }
+			}
+		}
+	}
+}
+
+# Root = 空省份。按 1.21 伯爵领三类齐备规则 + 玩家新建地产偏好（0=智能按重心, 1=优先城市, 2=优先城堡, 3=优先神殿）自动选型并开工。
+dau_upgrade_try_empty_barony_effect = {
+	if = {
+		limit = {
+			scope:dau_up_payer = {
+				var:dau_up_allow_holdings = 1
+				NOT = { has_variable = dau_up_stop }
+				var:dau_up_last_count < var:dau_up_batch
+			}
+			dau_upgrade_empty_barony_in_scope_trigger = yes
+			dau_upgrade_empty_barony_available_trigger = yes
+		}
+		save_scope_as = dau_up_province
+		save_scope_as = dau_land_province
+		county = { save_scope_as = county }
+		county.holder = { save_scope_as = holder }
+		set_variable = { name = dau_up_hold_choice value = 0 }
+
+		# 1. 若尚未齐备伯爵领必须持有的三类地产（或曼陀罗两类），优先按最契合次序补齐缺口
+		if = {
+			limit = { NOT = { dau_land_new_required_complete_trigger = yes } }
+			if = {
+				limit = { dau_upgrade_can_create_citadel_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 4 }
+			}
+			else_if = {
+				limit = { dau_upgrade_can_create_city_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 2 }
+			}
+			else_if = {
+				limit = { dau_upgrade_can_create_temple_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 3 }
+			}
+			else_if = {
+				limit = { dau_upgrade_can_create_castle_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 1 }
+			}
+		}
+		# 2. 已齐备基础类型：按玩家选型偏好与当前 1.21 发展重心自动挑选
+		else_if = {
+			limit = { scope:dau_up_payer = { var:dau_up_holding_mode = 1 } }
+			# 优先城市
+			if = { limit = { dau_upgrade_can_create_city_trigger = yes } set_variable = { name = dau_up_hold_choice value = 2 } }
+			else_if = { limit = { dau_upgrade_can_create_castle_trigger = yes } set_variable = { name = dau_up_hold_choice value = 1 } }
+			else_if = { limit = { dau_upgrade_can_create_citadel_trigger = yes } set_variable = { name = dau_up_hold_choice value = 4 } }
+			else_if = { limit = { dau_upgrade_can_create_temple_trigger = yes } set_variable = { name = dau_up_hold_choice value = 3 } }
+		}
+		else_if = {
+			limit = { scope:dau_up_payer = { var:dau_up_holding_mode = 2 } }
+			# 优先城堡（曼陀罗政体则优先寺庙城塞）
+			if = { limit = { dau_upgrade_can_create_castle_trigger = yes } set_variable = { name = dau_up_hold_choice value = 1 } }
+			else_if = { limit = { dau_upgrade_can_create_citadel_trigger = yes } set_variable = { name = dau_up_hold_choice value = 4 } }
+			else_if = { limit = { dau_upgrade_can_create_city_trigger = yes } set_variable = { name = dau_up_hold_choice value = 2 } }
+			else_if = { limit = { dau_upgrade_can_create_temple_trigger = yes } set_variable = { name = dau_up_hold_choice value = 3 } }
+		}
+		else_if = {
+			limit = { scope:dau_up_payer = { var:dau_up_holding_mode = 3 } }
+			# 优先神殿（曼陀罗政体则优先寺庙城塞）
+			if = { limit = { dau_upgrade_can_create_temple_trigger = yes } set_variable = { name = dau_up_hold_choice value = 3 } }
+			else_if = { limit = { dau_upgrade_can_create_citadel_trigger = yes } set_variable = { name = dau_up_hold_choice value = 4 } }
+			else_if = { limit = { dau_upgrade_can_create_city_trigger = yes } set_variable = { name = dau_up_hold_choice value = 2 } }
+			else_if = { limit = { dau_upgrade_can_create_castle_trigger = yes } set_variable = { name = dau_up_hold_choice value = 1 } }
+		}
+		else = {
+			# 智能按重心：军事优先且直辖未爆(或封臣地)选城堡；曼陀罗直辖有余选寺庙城塞；其余优先城市（繁荣+税收+不爆直辖上限）
+			if = {
+				limit = {
+					dau_upgrade_can_create_citadel_trigger = yes
+					scope:holder = {
+						OR = {
+							NOT = { government_has_flag = government_uses_domain_limit }
+							domain_limit_available >= 1
+						}
+					}
+				}
+				set_variable = { name = dau_up_hold_choice value = 4 }
+			}
+			else_if = {
+				limit = {
+					scope:dau_up_payer = { var:dau_up_focus = 4 }
+					dau_upgrade_can_create_castle_trigger = yes
+					OR = {
+						NOT = { county.holder = { this = scope:dau_up_payer } }
+						scope:dau_up_payer = {
+							OR = {
+								NOT = { government_has_flag = government_uses_domain_limit }
+								domain_limit_available >= 1
+							}
+						}
+					}
+				}
+				set_variable = { name = dau_up_hold_choice value = 1 }
+			}
+			else_if = {
+				limit = { dau_upgrade_can_create_city_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 2 }
+			}
+			else_if = {
+				limit = { dau_upgrade_can_create_castle_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 1 }
+			}
+			else_if = {
+				limit = { dau_upgrade_can_create_citadel_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 4 }
+			}
+			else_if = {
+				limit = { dau_upgrade_can_create_temple_trigger = yes }
+				set_variable = { name = dau_up_hold_choice value = 3 }
+			}
+		}
+
+		if = {
+			limit = { var:dau_up_hold_choice = 1 }
+			dau_upgrade_execute_new_holding_effect = { HOLDING = castle_holding }
+		}
+		else_if = {
+			limit = { var:dau_up_hold_choice = 2 }
+			dau_upgrade_execute_new_holding_effect = { HOLDING = city_holding }
+		}
+		else_if = {
+			limit = { var:dau_up_hold_choice = 3 }
+			dau_upgrade_execute_new_holding_effect = { HOLDING = church_holding }
+		}
+		else_if = {
+			limit = { var:dau_up_hold_choice = 4 }
+			dau_upgrade_execute_new_holding_effect = { HOLDING = temple_citadel_holding }
+		}
+		dau_upgrade_clear_province_effect = yes
+	}
+}
+
+# Root = 省份。按 1.21 原版封建化费用（feudalize_holding_interaction_cost）与玩家花费比例自动折算国库或金币。
+dau_upgrade_feudalize_cost_effect = {
+	set_variable = { name = dau_land_c_prestige value = 0 }
+	set_variable = { name = dau_land_c_piety value = 0 }
+	set_variable = { name = dau_land_c_influence value = 0 }
+	if = {
+		limit = { scope:dau_up_payer = { dau_land_uses_treasury_trigger = yes } }
+		set_variable = {
+			name = dau_land_c_treasury
+			value = {
+				value = scope:actor.feudalize_holding_interaction_cost
+				multiply = scope:dau_up_payer.var:dau_up_cost_percent
+				divide = 100
+				min = 0
+			}
+		}
+		set_variable = { name = dau_land_c_gold value = 0 }
+	}
+	else = {
+		set_variable = {
+			name = dau_land_c_gold
+			value = {
+				value = scope:actor.feudalize_holding_interaction_cost
+				multiply = scope:dau_up_payer.var:dau_up_cost_percent
+				divide = 100
+				min = 0
+			}
+		}
+		set_variable = { name = dau_land_c_treasury value = 0 }
+	}
+	set_variable = {
+		name = dau_land_c_score
+		value = { add = var:dau_land_c_gold add = var:dau_land_c_treasury }
+	}
+}
+
+# Root = 省份。检测部落/游牧/牧民地产并按 1.21 原版交互规则自动封建化（含资助封臣奖励与防双扣）。
+dau_upgrade_try_feudalize_province_effect = {
+	if = {
+		limit = {
+			scope:dau_up_payer = {
+				var:dau_up_allow_feudalize = 1
+				NOT = { has_variable = dau_up_stop }
+				var:dau_up_last_count < var:dau_up_batch
+			}
+			OR = {
+				has_holding_type = tribal_holding
+				has_holding_type = nomad_holding
+				has_holding_type = herder_holding
+			}
+			dau_upgrade_province_eligible_trigger = yes
+		}
+		save_scope_as = dau_up_province
+		dau_land_feudalization_context_effect = yes
+		if = {
+			limit = { dau_upgrade_can_feudalize_trigger = yes }
+			dau_upgrade_feudalize_cost_effect = yes
+			if = {
+				limit = { scope:dau_up_payer = { dau_upgrade_affordable_trigger = yes } }
+				scope:dau_up_payer = {
+					set_variable = { name = dau_up_gold_before value = gold }
+					if = {
+						limit = { has_treasury = yes }
+						set_variable = { name = dau_up_treasury_before value = treasury }
+					}
+					else = { set_variable = { name = dau_up_treasury_before value = 0 } }
+				}
+				holding_pre_feudalize_effect = yes
+				if = {
+					limit = { var:dau_land_feudalization_type = 2 }
+					set_holding_type = temple_citadel_holding
+				}
+				else = {
+					set_holding_type = castle_holding
+				}
+				if = {
+					limit = {
+						OR = {
+							AND = {
+								var:dau_land_feudalization_type = 1
+								has_holding_type = castle_holding
+							}
+							AND = {
+								var:dau_land_feudalization_type = 2
+								has_holding_type = temple_citadel_holding
+							}
+						}
+					}
+					scope:dau_up_payer = {
+						set_variable = { name = dau_up_engine_spent value = 0 }
+						if = {
+							limit = { gold < var:dau_up_gold_before }
+							change_variable = {
+								name = dau_up_engine_spent
+								add = { value = var:dau_up_gold_before subtract = gold min = 0 }
+							}
+						}
+						else_if = {
+							limit = { scope:dau_land_province.var:dau_land_c_gold > 0 }
+							remove_short_term_gold = scope:dau_land_province.var:dau_land_c_gold
+							change_variable = { name = dau_up_engine_spent add = scope:dau_land_province.var:dau_land_c_gold }
+						}
+						if = {
+							limit = { has_treasury = yes treasury < var:dau_up_treasury_before }
+							change_variable = {
+								name = dau_up_engine_spent
+								add = { value = var:dau_up_treasury_before subtract = treasury min = 0 }
+							}
+						}
+						else_if = {
+							limit = { has_treasury = yes scope:dau_land_province.var:dau_land_c_treasury > 0 }
+							remove_treasury = scope:dau_land_province.var:dau_land_c_treasury
+							change_variable = { name = dau_up_engine_spent add = scope:dau_land_province.var:dau_land_c_treasury }
+						}
+						# 资助封臣封建化按原版发放正统性 / 影响力 / 曼陀罗虔诚奖励
+						if = {
+							limit = { scope:dau_land_province.var:dau_land_feudalization_route = 1 }
+							if = {
+								limit = { scope:dau_land_province.var:dau_land_feudalization_type = 2 }
+								mandala_piety_gain_effect = { PIETY_AMOUNT = massive_piety_gain }
+							}
+							add_legitimacy_effect = { LEGITIMACY = medium_legitimacy_gain }
+							if = {
+								limit = { government_has_flag = government_has_influence }
+								change_influence = medium_influence_gain
+							}
+						}
+						change_variable = { name = dau_up_last_count add = 1 }
+						change_variable = { name = dau_up_last_feudalized add = 1 }
+						change_variable = { name = dau_up_total_built add = 1 }
+						set_global_variable = { name = dau_up_g_total_built value = var:dau_up_total_built }
+						change_variable = { name = dau_up_last_spent add = var:dau_up_engine_spent }
+						set_variable = { name = dau_up_status value = 3 }
+						set_variable = { name = dau_up_skip_reason value = 0 }
+					}
+					set_variable = { name = dau_up_done_today value = 1 days = 1 }
+				}
+				else = {
+					set_variable = { name = dau_up_feudalize_reject value = 1 days = 30 }
+					scope:dau_up_payer = {
+						if = { limit = { var:dau_up_skip_reason = 0 } set_variable = { name = dau_up_skip_reason value = 5 } }
+					}
+				}
+				scope:dau_up_payer = {
+					remove_variable = dau_up_gold_before
+					remove_variable = dau_up_treasury_before
+					remove_variable = dau_up_engine_spent
+				}
+			}
+			else = {
+				scope:dau_up_payer = {
+					if = {
+						limit = {
+							OR = {
+								var:dau_up_skip_reason = 0
+								var:dau_up_skip_reason = 4
+							}
+						}
+						set_variable = { name = dau_up_skip_reason value = 2 }
+					}
+				}
+			}
+		}
+		dau_upgrade_clear_province_effect = yes
+	}
+}
+
+# Root = 省份。新建区划、新建普通建筑、升级已有建筑在同一轮单遍扫描中按 1.21 多维度统一比较，执行最佳者。
+# 若开启自动封建化且当前为合法的部落/游牧/牧民地产，优先完成封建化，避免先花钱建部落建筑再被转化覆盖。
 dau_upgrade_province_effect = {
-    if = {
-        limit = {
-            scope:dau_up_payer = { NOT = { has_variable = dau_up_stop } }
-            has_ongoing_holding_construction = no
-            has_ongoing_trade_post_construction = no
-            is_occupied = no
-            NOT = { has_variable = dau_up_done_today }
-        }
-        save_scope_as = dau_up_province
-        set_variable = { name = dau_up_found value = 0 }
-        scope:dau_up_payer = {
-            set_variable = {
-                name = dau_up_pay_gold
-                value = var:dau_up_cost_percent
-            }
-        }
-        every_building_type = {
-            limit = { has_previous_building_level = yes }
-            if = {
-                limit = {
-                    scope:dau_up_province = { var:dau_up_found = 0 }
-                    scope:dau_up_payer = { gold >= var:dau_up_pay_gold }
-                }
-                save_scope_as = dau_up_building
-                scope:dau_up_province = {
-                    if = {
-                        limit = {
-                            can_start_building_construction_for_owner = scope:dau_up_building
-                        }
-                        set_variable = { name = dau_up_found value = 1 }
-                        scope:dau_up_payer = {
-                            if = {
-                                limit = { var:dau_up_pay_gold > 0 }
-                                remove_short_term_gold = var:dau_up_pay_gold
-                            }
-                            change_variable = { name = dau_up_last_count add = 1 }
-                            if = {
-                                limit = { var:dau_up_last_count >= var:dau_up_batch }
-                                set_variable = dau_up_stop
-                            }
-                        }
-                        start_building_construction_for_holder = scope:dau_up_building
-                        set_variable = {
-                            name = dau_up_done_today
-                            value = 1
-                            days = 1
-                        }
-                    }
-                }
-            }
-        }
-    }
+	dau_upgrade_try_feudalize_province_effect = yes
+	if = {
+		limit = {
+			scope:dau_up_payer = { NOT = { has_variable = dau_up_stop } }
+			scope:dau_up_payer = { var:dau_up_last_count < var:dau_up_batch }
+			dau_upgrade_province_eligible_trigger = yes
+		}
+		dau_clear_land_time_modifier_effect = yes
+		remove_variable = dau_market_project
+		remove_variable = dau_up_prov_need_money
+		save_scope_as = dau_up_province
+		save_scope_as = dau_land_province
+		dau_land_context_effect = yes
+		# 若当前省份所属贸易市场尚未登记（如封臣市场），即时登记
+		if = {
+			limit = {
+				scope:dau_up_payer = {
+					var:dau_up_respect_market = 1
+					has_variable = dau_market_batch
+				}
+				exists = barony.trade_market.trade_market_owner
+			}
+			dau_market_register_effect = yes
+		}
+		scope:dau_up_payer = { dau_upgrade_clear_candidate_effect = yes }
+
+		dau_upgrade_scan_all_effect = yes
+
+		if = {
+			limit = { scope:dau_up_payer = { has_variable = dau_up_candidate } }
+			remove_variable = dau_up_idle_cd
+			scope:dau_up_payer = { dau_upgrade_execute_effect = yes }
+		}
+		else = {
+			# 若本省并非因资金不足，而是确实无任何合法可建/可升级项目，打 45 天智能冷却（建筑完工或手点立即检查会立即唤醒）
+			if = {
+				limit = { NOT = { has_variable = dau_up_prov_need_money } }
+				set_variable = { name = dau_up_idle_cd value = 1 days = 45 }
+			}
+			if = {
+				limit = { scope:dau_up_payer = { var:dau_up_skip_reason = 0 } }
+				scope:dau_up_payer = { set_variable = { name = dau_up_skip_reason value = 4 } }
+			}
+		}
+		dau_upgrade_clear_province_effect = yes
+	}
+}
+
+# === 封臣领地持久化分层对象池：法理王国池 → 法理公国池 ===
+
+# Root = 付款角色。清空旧的对象池与游标状态（继承/换人时调用）。
+dau_upgrade_clear_pool_effect = {
+	clear_variable_list = dau_up_kingdom_pool
+	clear_variable_list = dau_up_duchy_pool
+	clear_variable_list = dau_up_orphan_pool
+	remove_variable = dau_up_cur_kingdom
+	remove_variable = dau_up_cur_duchy
+	remove_variable = dau_up_pool_k_total
+	remove_variable = dau_up_pool_k_done
+	remove_variable = dau_up_duchies_tried
+	remove_variable = dau_up_pool_rebuilt
+	remove_variable = dau_up_pool_break
+}
+
+# Root = 付款角色。重建全帝国封臣领地的法理王国池（首都所在王国最先入队，无归属孤县入兜底池）。
+dau_upgrade_rebuild_kingdom_pool_effect = {
+	clear_variable_list = dau_up_kingdom_pool
+	clear_variable_list = dau_up_duchy_pool
+	clear_variable_list = dau_up_orphan_pool
+	remove_variable = dau_up_cur_kingdom
+	remove_variable = dau_up_cur_duchy
+	set_variable = { name = dau_up_pool_k_total value = 0 }
+	set_variable = { name = dau_up_pool_k_done value = 0 }
+
+	# 1. 若首都所在法理王国内有我方封臣领地，优先排在队列首位
+	if = {
+		limit = { exists = capital_county.kingdom }
+		capital_county.kingdom = { save_scope_as = dau_up_cap_kingdom }
+		if = {
+			limit = {
+				scope:dau_up_cap_kingdom = {
+					any_in_de_jure_hierarchy = {
+						tier = tier_county
+						exists = holder
+						holder = {
+							is_vassal_or_below_of = scope:dau_up_payer
+							NOT = { this = scope:dau_up_payer }
+						}
+					}
+				}
+			}
+			add_to_variable_list = { name = dau_up_kingdom_pool target = scope:dau_up_cap_kingdom }
+			change_variable = { name = dau_up_pool_k_total add = 1 }
+		}
+	}
+
+	# 2. 收集帝国其余包含封臣领地的法理王国（去重）；无王国/公国归属的极少数孤县放入兜底池
+	every_sub_realm_county = {
+		limit = {
+			exists = holder
+			holder = {
+				is_vassal_or_below_of = scope:dau_up_payer
+				NOT = { this = scope:dau_up_payer }
+			}
+		}
+		if = {
+			limit = { exists = kingdom exists = duchy }
+			kingdom = { save_scope_as = dau_up_cand_kingdom }
+			scope:dau_up_payer = {
+				if = {
+					limit = {
+						NOT = { is_target_in_variable_list = { name = dau_up_kingdom_pool target = scope:dau_up_cand_kingdom } }
+					}
+					add_to_variable_list = { name = dau_up_kingdom_pool target = scope:dau_up_cand_kingdom }
+					change_variable = { name = dau_up_pool_k_total add = 1 }
+				}
+			}
+		}
+		else = {
+			save_scope_as = dau_up_orphan_county
+			scope:dau_up_payer = {
+				if = {
+					limit = {
+						NOT = { is_target_in_variable_list = { name = dau_up_orphan_pool target = scope:dau_up_orphan_county } }
+					}
+					add_to_variable_list = { name = dau_up_orphan_pool target = scope:dau_up_orphan_county }
+				}
+			}
+		}
+	}
+}
+
+# Root = 付款角色。从王国池头部弹出 1 个法理王国，展开其下包含我方封臣领地的法理公国池。
+dau_upgrade_advance_kingdom_effect = {
+	clear_variable_list = dau_up_duchy_pool
+	remove_variable = dau_up_cur_duchy
+	clear_saved_scope = dau_up_next_kingdom
+
+	every_in_list = {
+		variable = dau_up_kingdom_pool
+		if = {
+			limit = { NOT = { exists = scope:dau_up_next_kingdom } }
+			save_scope_as = dau_up_next_kingdom
+		}
+	}
+
+	if = {
+		limit = { exists = scope:dau_up_next_kingdom }
+		remove_list_variable = { name = dau_up_kingdom_pool target = scope:dau_up_next_kingdom }
+		set_variable = { name = dau_up_cur_kingdom value = scope:dau_up_next_kingdom }
+
+		# 首都所在法理公国若属于当前王国且有我方封臣县，排在首位
+		if = {
+			limit = {
+				exists = capital_county.duchy
+				exists = capital_county.kingdom
+				capital_county.kingdom = scope:dau_up_next_kingdom
+			}
+			capital_county.duchy = { save_scope_as = dau_up_cap_duchy }
+			if = {
+				limit = {
+					scope:dau_up_cap_duchy = {
+						any_in_de_jure_hierarchy = {
+							tier = tier_county
+							exists = holder
+							holder = {
+								is_vassal_or_below_of = scope:dau_up_payer
+								NOT = { this = scope:dau_up_payer }
+							}
+						}
+					}
+				}
+				add_to_variable_list = { name = dau_up_duchy_pool target = scope:dau_up_cap_duchy }
+			}
+		}
+
+		# 遍历该法理王国下的所有法理公国，仅将含我方封臣县的公国入队
+		scope:dau_up_next_kingdom = {
+			every_in_de_jure_hierarchy = {
+				limit = {
+					tier = tier_duchy
+					any_in_de_jure_hierarchy = {
+						tier = tier_county
+						exists = holder
+						holder = {
+							is_vassal_or_below_of = scope:dau_up_payer
+							NOT = { this = scope:dau_up_payer }
+						}
+					}
+				}
+				save_scope_as = dau_up_cand_duchy
+				scope:dau_up_payer = {
+					if = {
+						limit = {
+							NOT = { is_target_in_variable_list = { name = dau_up_duchy_pool target = scope:dau_up_cand_duchy } }
+						}
+						add_to_variable_list = { name = dau_up_duchy_pool target = scope:dau_up_cand_duchy }
+					}
+				}
+			}
+		}
+
+		# 若该王国已不再含任何封臣县，直接计为已完成
+		if = {
+			limit = { NOT = { dau_upgrade_has_duchy_pool_trigger = yes } }
+			change_variable = { name = dau_up_pool_k_done add = 1 }
+		}
+	}
+}
+
+# Root = 付款角色。按「法理王国 → 法理公国」对象池分片扫描第 3 层封臣领地（含封臣空男爵领）。
+# 单次最多顺延扫描 4 个公国，将大帝国单帧开销锁死在极小常数级，永不掉帧。
+dau_upgrade_scan_vassal_pool_effect = {
+	set_variable = { name = dau_up_duchies_tried value = 0 }
+	remove_variable = dau_up_pool_rebuilt
+	remove_variable = dau_up_pool_break
+	if = { limit = { NOT = { has_variable = dau_up_pool_k_total } } set_variable = { name = dau_up_pool_k_total value = 0 } }
+	if = { limit = { NOT = { has_variable = dau_up_pool_k_done } } set_variable = { name = dau_up_pool_k_done value = 0 } }
+
+	while = {
+		limit = {
+			var:dau_up_duchies_tried < 4
+			NOT = { has_variable = dau_up_pool_break }
+			NOT = { has_variable = dau_up_stop }
+			var:dau_up_last_count < var:dau_up_batch
+		}
+		# 若当前公国池为空，按顺序推进下一个王国 → 处理孤县 → 重建新一轮王国池
+		if = {
+			limit = { NOT = { dau_upgrade_has_duchy_pool_trigger = yes } }
+			if = {
+				limit = { dau_upgrade_has_kingdom_pool_trigger = yes }
+				dau_upgrade_advance_kingdom_effect = yes
+				# 即使展开了空王国也计入 1 步，杜绝极端情况下无限循环
+				if = {
+					limit = { NOT = { dau_upgrade_has_duchy_pool_trigger = yes } }
+					change_variable = { name = dau_up_duchies_tried add = 1 }
+				}
+			}
+			else_if = {
+				limit = { dau_upgrade_has_orphan_pool_trigger = yes }
+				change_variable = { name = dau_up_duchies_tried add = 1 }
+				clear_saved_scope = dau_up_next_orphan
+				every_in_list = {
+					variable = dau_up_orphan_pool
+					if = {
+						limit = { NOT = { exists = scope:dau_up_next_orphan } }
+						save_scope_as = dau_up_next_orphan
+					}
+				}
+				if = {
+					limit = { exists = scope:dau_up_next_orphan }
+					scope:dau_up_next_orphan = {
+						if = {
+							limit = {
+								exists = holder
+								holder = {
+									is_vassal_or_below_of = scope:dau_up_payer
+									NOT = { this = scope:dau_up_payer }
+								}
+							}
+							every_county_province = {
+								if = {
+									limit = {
+										has_holding = yes
+										exists = barony.holder
+										NOT = { barony.holder = { this = scope:dau_up_payer } }
+										scope:dau_up_payer = {
+											NOT = { has_variable = dau_up_stop }
+											var:dau_up_last_count < var:dau_up_batch
+										}
+									}
+									dau_upgrade_province_effect = yes
+								}
+								else_if = {
+									limit = {
+										province_has_no_holding_trigger = yes
+										scope:dau_up_payer = {
+											var:dau_up_allow_holdings = 1
+											NOT = { has_variable = dau_up_stop }
+											var:dau_up_last_count < var:dau_up_batch
+										}
+									}
+									dau_upgrade_try_empty_barony_effect = yes
+								}
+							}
+						}
+					}
+					if = {
+						limit = { var:dau_up_last_count < var:dau_up_batch }
+						remove_list_variable = { name = dau_up_orphan_pool target = scope:dau_up_next_orphan }
+					}
+				}
+			}
+			else_if = {
+				limit = { NOT = { has_variable = dau_up_pool_rebuilt } }
+				set_variable = { name = dau_up_pool_rebuilt value = 1 }
+				dau_upgrade_rebuild_kingdom_pool_effect = yes
+				if = {
+					limit = {
+						NOT = { dau_upgrade_has_kingdom_pool_trigger = yes }
+						NOT = { dau_upgrade_has_orphan_pool_trigger = yes }
+					}
+					set_variable = { name = dau_up_pool_break value = 1 }
+				}
+			}
+			else = {
+				set_variable = { name = dau_up_pool_break value = 1 }
+			}
+		}
+
+		# 消费当前公国池头部 1 个法理公国
+		if = {
+			limit = {
+				dau_upgrade_has_duchy_pool_trigger = yes
+				var:dau_up_duchies_tried < 4
+				NOT = { has_variable = dau_up_pool_break }
+				NOT = { has_variable = dau_up_stop }
+				var:dau_up_last_count < var:dau_up_batch
+			}
+			change_variable = { name = dau_up_duchies_tried add = 1 }
+			clear_saved_scope = dau_up_next_duchy
+			every_in_list = {
+				variable = dau_up_duchy_pool
+				if = {
+					limit = { NOT = { exists = scope:dau_up_next_duchy } }
+					save_scope_as = dau_up_next_duchy
+				}
+			}
+			if = {
+				limit = { exists = scope:dau_up_next_duchy }
+				set_variable = { name = dau_up_cur_duchy value = scope:dau_up_next_duchy }
+				scope:dau_up_next_duchy = {
+					every_in_de_jure_hierarchy = {
+						limit = {
+							tier = tier_county
+							exists = holder
+							holder = {
+								is_vassal_or_below_of = scope:dau_up_payer
+								NOT = { this = scope:dau_up_payer }
+							}
+						}
+						every_county_province = {
+							if = {
+								limit = {
+									has_holding = yes
+									exists = barony.holder
+									NOT = { barony.holder = { this = scope:dau_up_payer } }
+									scope:dau_up_payer = {
+										NOT = { has_variable = dau_up_stop }
+										var:dau_up_last_count < var:dau_up_batch
+									}
+								}
+								dau_upgrade_province_effect = yes
+							}
+							else_if = {
+								limit = {
+									province_has_no_holding_trigger = yes
+									scope:dau_up_payer = {
+										var:dau_up_allow_holdings = 1
+										NOT = { has_variable = dau_up_stop }
+										var:dau_up_last_count < var:dau_up_batch
+									}
+								}
+								dau_upgrade_try_empty_barony_effect = yes
+							}
+						}
+					}
+				}
+				# 若本公国完整扫完且未触及本批上限，弹出该公国；若中途撞到批次上限，保留在队头下次无缝继续！
+				if = {
+					limit = { var:dau_up_last_count < var:dau_up_batch }
+					remove_list_variable = { name = dau_up_duchy_pool target = scope:dau_up_next_duchy }
+					if = {
+						limit = { NOT = { dau_upgrade_has_duchy_pool_trigger = yes } }
+						change_variable = { name = dau_up_pool_k_done add = 1 }
+					}
+				}
+			}
+		}
+	}
+
+	remove_variable = dau_up_duchies_tried
+	remove_variable = dau_up_pool_rebuilt
+	remove_variable = dau_up_pool_break
+}
+
+# Root = 付款角色。仅自动升级「归玩家所有且位于玩家本人直辖领地」的贸易站内已有建筑（不新建商站、不乱填内部空槽、不碰封臣与外国商站）。
+# 走原版 start_building_construction_for_holder 原生工期进度条，按私库金币与花费比例/保留资金安全扣款。
+dau_upgrade_trade_posts_effect = {
+	if = {
+		limit = {
+			var:dau_up_allow_trade_posts = 1
+			var:dau_up_group_1 = 1
+			can_have_trade_posts = yes
+			trade_post_count > 0
+			var:dau_up_last_count < var:dau_up_batch
+			OR = {
+				var:dau_up_cost_percent <= 0
+				gold > var:dau_up_reserve
+			}
+		}
+		every_owned_trade_post_district = {
+			limit = {
+				exists = district_province
+				district_province = {
+					has_holding = yes
+					is_occupied = no
+					has_ongoing_trade_post_construction = no
+					exists = barony.holder
+					barony.holder = { this = scope:dau_up_payer }
+				}
+				scope:dau_up_payer = {
+					var:dau_up_last_count < var:dau_up_batch
+					OR = {
+						var:dau_up_cost_percent <= 0
+						gold > var:dau_up_reserve
+					}
+				}
+			}
+			save_scope_as = dau_tp_district
+			district_province = {
+				dau_land_context_effect = yes
+			}
+			scope:dau_up_payer = {
+				clear_saved_scope = dau_tp_best_building
+				set_variable = { name = dau_tp_best_main value = -1 }
+				set_variable = { name = dau_tp_best_gold value = 999999 }
+				set_variable = { name = dau_tp_best_prestige value = 0 }
+				set_variable = { name = dau_tp_best_piety value = 0 }
+				set_variable = { name = dau_tp_best_influence value = 0 }
+			}
+			scope:dau_land_province = {
+				every_building_type = {
+					limit = { has_previous_building_level = yes }
+					save_scope_as = dau_native_building
+					if = {
+						limit = {
+							scope:dau_tp_district = {
+								can_start_building_construction_for_owner = scope:dau_native_building
+							}
+						}
+						scope:dau_up_payer = {
+							dau_land_native_prepare_quote_effect = yes
+							if = {
+								limit = { has_variable = dau_land_q_valid }
+								set_variable = {
+									name = dau_tp_cand_gold
+									value = {
+										value = var:dau_land_q_gold
+										add = var:dau_land_q_flex_gold
+										multiply = dau_land_gold_mod_factor
+										multiply = var:dau_up_cost_percent
+										divide = 100
+										min = 0
+									}
+								}
+								set_variable = {
+									name = dau_tp_cand_prestige
+									value = {
+										value = var:dau_land_q_prestige
+										multiply = dau_land_prestige_mod_factor
+										multiply = var:dau_up_cost_percent
+										divide = 100
+										min = 0
+									}
+								}
+								set_variable = {
+									name = dau_tp_cand_piety
+									value = {
+										value = var:dau_land_q_piety
+										multiply = dau_land_piety_mod_factor
+										multiply = var:dau_up_cost_percent
+										divide = 100
+										min = 0
+									}
+								}
+								set_variable = {
+									name = dau_tp_cand_influence
+									value = {
+										value = var:dau_land_q_influence
+										multiply = var:dau_up_cost_percent
+										divide = 100
+										min = 0
+									}
+								}
+								if = {
+									limit = {
+										OR = {
+											var:dau_up_cost_percent <= 0
+											AND = {
+												gold >= var:dau_tp_cand_gold
+												var:dau_tp_cand_gold <= { value = gold subtract = var:dau_up_reserve min = 0 }
+												prestige >= var:dau_tp_cand_prestige
+												piety >= var:dau_tp_cand_piety
+												trigger_if = {
+													limit = { var:dau_tp_cand_influence > 0 }
+													influence >= var:dau_tp_cand_influence
+												}
+											}
+										}
+									}
+									set_variable = { name = dau_tp_cand_main value = 0 }
+									if = {
+										limit = { scope:dau_native_building = { is_district_type = yes } }
+										set_variable = { name = dau_tp_cand_main value = 1 }
+									}
+									if = {
+										limit = {
+											OR = {
+												NOT = { exists = scope:dau_tp_best_building }
+												var:dau_tp_cand_main > var:dau_tp_best_main
+												AND = {
+													var:dau_tp_cand_main = var:dau_tp_best_main
+													var:dau_tp_cand_gold < var:dau_tp_best_gold
+												}
+											}
+										}
+										scope:dau_native_building = { save_scope_as = dau_tp_best_building }
+										set_variable = { name = dau_tp_best_main value = var:dau_tp_cand_main }
+										set_variable = { name = dau_tp_best_gold value = var:dau_tp_cand_gold }
+										set_variable = { name = dau_tp_best_prestige value = var:dau_tp_cand_prestige }
+										set_variable = { name = dau_tp_best_piety value = var:dau_tp_cand_piety }
+										set_variable = { name = dau_tp_best_influence value = var:dau_tp_cand_influence }
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+			scope:dau_up_payer = {
+				if = {
+					limit = { exists = scope:dau_tp_best_building }
+					set_variable = { name = dau_up_gold_before value = gold }
+					set_variable = { name = dau_up_prestige_before value = prestige }
+					set_variable = { name = dau_up_piety_before value = piety }
+					if = {
+						limit = { var:dau_tp_best_influence > 0 }
+						set_variable = { name = dau_up_influence_before value = influence }
+					}
+					scope:dau_land_province = {
+						dau_prepare_tp_time_effect = yes
+						start_building_construction_for_holder = scope:dau_tp_best_building
+						dau_cleanup_tp_time_effect = yes
+					}
+					if = {
+						limit = {
+							OR = {
+								scope:dau_land_province = { has_ongoing_trade_post_construction = yes }
+								NOT = {
+									scope:dau_tp_district = {
+										can_start_building_construction_for_owner = scope:dau_tp_best_building
+									}
+								}
+							}
+						}
+						set_variable = { name = dau_up_engine_spent value = 0 }
+						if = {
+							limit = { gold < var:dau_up_gold_before }
+							change_variable = {
+								name = dau_up_engine_spent
+								add = { value = var:dau_up_gold_before subtract = gold min = 0 }
+							}
+						}
+						else_if = {
+							limit = { var:dau_tp_best_gold > 0 }
+							remove_short_term_gold = var:dau_tp_best_gold
+							change_variable = { name = dau_up_engine_spent add = var:dau_tp_best_gold }
+						}
+						if = {
+							limit = {
+								var:dau_tp_best_prestige > 0
+								prestige >= var:dau_up_prestige_before
+							}
+							add_prestige_no_experience = { value = 0 subtract = var:dau_tp_best_prestige }
+						}
+						if = {
+							limit = {
+								var:dau_tp_best_piety > 0
+								piety >= var:dau_up_piety_before
+							}
+							add_piety_no_experience = { value = 0 subtract = var:dau_tp_best_piety }
+						}
+						if = {
+							limit = {
+								var:dau_tp_best_influence > 0
+								has_variable = dau_up_influence_before
+								influence >= var:dau_up_influence_before
+							}
+							change_influence_no_experience = { value = 0 subtract = var:dau_tp_best_influence }
+						}
+						change_variable = { name = dau_up_last_count add = 1 }
+						change_variable = { name = dau_up_last_upgrade add = 1 }
+						change_variable = { name = dau_up_total_built add = 1 }
+						set_global_variable = { name = dau_up_g_total_built value = var:dau_up_total_built }
+						change_variable = { name = dau_up_last_spent add = var:dau_up_engine_spent }
+					}
+					remove_variable = dau_up_gold_before
+					remove_variable = dau_up_prestige_before
+					remove_variable = dau_up_piety_before
+					remove_variable = dau_up_influence_before
+					remove_variable = dau_up_engine_spent
+				}
+				clear_saved_scope = dau_tp_best_building
+				remove_variable = dau_tp_best_main
+				remove_variable = dau_tp_best_gold
+				remove_variable = dau_tp_best_prestige
+				remove_variable = dau_tp_best_piety
+				remove_variable = dau_tp_best_influence
+				remove_variable = dau_tp_cand_main
+				remove_variable = dau_tp_cand_gold
+				remove_variable = dau_tp_cand_prestige
+				remove_variable = dau_tp_cand_piety
+				remove_variable = dau_tp_cand_influence
+			}
+		}
+	}
+}
+
+# Root = 付款角色。入口资金早退 → 直属/直辖贸易站/直辖附属快车道 → 封臣领地「法理王国→法理公国」持久化对象池。
+dau_upgrade_check_effect = {
+	dau_upgrade_defaults_effect = yes
+	dau_upgrade_sync_global_profile_effect = yes
+	remove_variable = dau_up_stop
+	dau_upgrade_clear_candidate_effect = yes
+	dau_upgrade_clear_target_effect = yes
+	set_variable = { name = dau_up_last_count value = 0 }
+	set_variable = { name = dau_up_last_new value = 0 }
+	set_variable = { name = dau_up_last_district value = 0 }
+	set_variable = { name = dau_up_last_upgrade value = 0 }
+	set_variable = { name = dau_up_last_created value = 0 }
+	set_variable = { name = dau_up_last_feudalized value = 0 }
+	set_variable = { name = dau_up_last_spent value = 0 }
+	set_variable = { name = dau_up_skip_reason value = 0 }
+	set_variable = { name = dau_up_status value = 0 }
+
+	if = {
+		limit = { var:dau_up_enabled = 0 }
+		set_variable = { name = dau_up_status value = 1 }
+	}
+	else_if = {
+		limit = { NOT = { is_landed = yes } }
+		set_variable = { name = dau_up_status value = 1 }
+	}
+	else_if = {
+		limit = { NOT = { dau_upgrade_any_scope_enabled_trigger = yes } }
+		set_variable = { name = dau_up_status value = 1 }
+	}
+	else_if = {
+		# 入口资金早退：非免费模式下余额未超过保留资金时直接零耗时退出，不跑市场快照与省份扫描
+		limit = { NOT = { dau_upgrade_budget_ready_trigger = yes } }
+		set_variable = { name = dau_up_skip_reason value = 2 }
+		set_variable = { name = dau_up_status value = 4 }
+	}
+	else = {
+		save_scope_as = dau_up_payer
+		save_scope_as = dau_land_payer
+		# 初始化本轮实时贸易市场粮食快照
+		if = {
+			limit = { var:dau_up_respect_market = 1 }
+			dau_market_prepare_effect = yes
+		}
+		# 1. 本人直属地产（独立快车道 · 最高优先）
+		if = {
+			limit = { var:dau_up_group_1 = 1 }
+			every_directly_owned_province = {
+				if = {
+					limit = {
+						scope:dau_up_payer = {
+							NOT = { has_variable = dau_up_stop }
+							var:dau_up_last_count < var:dau_up_batch
+						}
+					}
+					dau_upgrade_province_effect = yes
+				}
+			}
+		}
+		# 1.5 本人直辖地产上的己方贸易站（仅升级已有建筑，独立核验私库金币，绝不碰封臣/外国贸易站）
+		dau_upgrade_trade_posts_effect = yes
+		# 2. 直辖伯爵领内的附属地产（城市/神殿等 · 快车道）
+		if = {
+			limit = {
+				var:dau_up_group_2 = 1
+				NOT = { has_variable = dau_up_stop }
+				var:dau_up_last_count < var:dau_up_batch
+			}
+			every_held_title = {
+				limit = { tier = tier_county }
+				every_county_province = {
+					limit = {
+						has_holding = yes
+						exists = barony.holder
+						NOT = { barony.holder = { this = scope:dau_up_payer } }
+					}
+					if = {
+						limit = {
+							scope:dau_up_payer = {
+								NOT = { has_variable = dau_up_stop }
+								var:dau_up_last_count < var:dau_up_batch
+							}
+						}
+						dau_upgrade_province_effect = yes
+					}
+				}
+			}
+		}
+		# 3. 本人直辖伯爵领内的空男爵领新建地产（直辖优先于封臣）
+		if = {
+			limit = {
+				var:dau_up_allow_holdings = 1
+				OR = {
+					var:dau_up_group_1 = 1
+					var:dau_up_group_2 = 1
+				}
+				NOT = { has_variable = dau_up_stop }
+				var:dau_up_last_count < var:dau_up_batch
+			}
+			every_held_title = {
+				limit = { tier = tier_county }
+				every_county_province = {
+					limit = { province_has_no_holding_trigger = yes }
+					dau_upgrade_try_empty_barony_effect = yes
+				}
+			}
+		}
+		# 4. 其余封臣领地与封臣空男爵领：走「法理王国 → 法理公国」持久化对象池分片推进
+		if = {
+			limit = {
+				var:dau_up_group_3 = 1
+				NOT = { has_variable = dau_up_stop }
+				var:dau_up_last_count < var:dau_up_batch
+			}
+			dau_upgrade_scan_vassal_pool_effect = yes
+		}
+		# 清理本轮临时市场账本
+		if = {
+			limit = { has_variable = dau_market_batch }
+			dau_market_finish_effect = yes
+		}
+		if = {
+			limit = { var:dau_up_last_count > 0 }
+			set_variable = { name = dau_up_status value = 3 }
+		}
+		else_if = {
+			limit = { var:dau_up_skip_reason > 0 }
+			set_variable = { name = dau_up_status value = 4 }
+		}
+		else = {
+			set_variable = { name = dau_up_status value = 2 }
+		}
+	}
 }
 
 dau_upgrade_manual_check_effect = {
-    save_scope_as = dau_up_payer
-    dau_upgrade_defaults_effect = yes
-    remove_variable = dau_up_pending
-    if = {
-        limit = { var:dau_up_enabled = 1 }
-        dau_upgrade_check_effect = yes
-    }
-    dau_upgrade_start_effect = yes
+	save_scope_as = dau_up_payer
+	dau_upgrade_defaults_effect = yes
+	dau_upgrade_sync_global_profile_effect = yes
+	remove_variable = dau_up_pending
+	if = {
+		limit = { var:dau_up_enabled = 1 }
+		# 手动点「立即检查」无视省份冷却标记，立即重新核验
+		set_variable = { name = dau_up_bypass_cd value = 1 }
+		dau_upgrade_check_effect = yes
+		remove_variable = dau_up_bypass_cd
+	}
+	else = {
+		set_variable = { name = dau_up_status value = 1 }
+	}
+	dau_upgrade_start_effect = yes
 }
 
-# Root = 玩家拥有的贸易站区划。引擎不允许脚本对贸易站建筑走普通施工，
-# 这里用 add_building 完成升级，并按固定价格扣费。
-dau_upgrade_trade_post_effect = {
-    save_scope_as = dau_up_tp_district
-    if = {
-        limit = {
-            scope:dau_up_payer = { NOT = { has_variable = dau_up_stop } }
-        }
-        set_variable = {
-            name = dau_up_pay_gold
-            value = scope:dau_up_payer.var:dau_up_cost_percent
-        }
-        set_variable = { name = dau_up_tp_found value = 0 }
-        every_building_type = {
-            limit = { has_previous_building_level = yes }
-            if = {
-                limit = {
-                    scope:dau_up_tp_district = { var:dau_up_tp_found = 0 }
-                    OR = {
-                        scope:dau_up_tp_district = { var:dau_up_pay_gold = 0 }
-                        scope:dau_up_payer = {
-                            gold >= scope:dau_up_tp_district.var:dau_up_pay_gold
-                        }
-                    }
-                }
-                save_scope_as = dau_up_tp_bld
-                if = {
-                    limit = {
-                        scope:dau_up_tp_district = {
-                            can_start_building_construction_for_owner = scope:dau_up_tp_bld
-                        }
-                    }
-                    scope:dau_up_tp_district = {
-                        set_variable = { name = dau_up_tp_found value = 1 }
-                    }
-                    scope:dau_up_payer = {
-                        if = {
-                            limit = { scope:dau_up_tp_district.var:dau_up_pay_gold > 0 }
-                            remove_short_term_gold = scope:dau_up_tp_district.var:dau_up_pay_gold
-                        }
-                        change_variable = { name = dau_up_last_count add = 1 }
-                        if = {
-                            limit = { var:dau_up_last_count >= var:dau_up_batch }
-                            set_variable = dau_up_stop
-                        }
-                    }
-                    scope:dau_up_tp_district = {
-                        add_building = scope:dau_up_tp_bld
-                    }
-                }
-            }
-        }
-        remove_variable = dau_up_pay_gold
-        remove_variable = dau_up_tp_found
-    }
+dau_upgrade_inherit_effect = {
+	if = {
+		limit = { exists = scope:previous_player_character }
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_enabled } }
+			set_variable = { name = dau_up_enabled value = scope:previous_player_character.var:dau_up_enabled }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_reserve } }
+			set_variable = { name = dau_up_reserve value = scope:previous_player_character.var:dau_up_reserve }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_cost_percent } }
+			set_variable = { name = dau_up_cost_percent value = scope:previous_player_character.var:dau_up_cost_percent }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_time_percent } }
+			set_variable = { name = dau_up_time_percent value = scope:previous_player_character.var:dau_up_time_percent }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_use_mod_discount } }
+			set_variable = { name = dau_up_use_mod_discount value = scope:previous_player_character.var:dau_up_use_mod_discount }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_batch } }
+			set_variable = { name = dau_up_batch value = scope:previous_player_character.var:dau_up_batch }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_interval } }
+			set_variable = { name = dau_up_interval value = scope:previous_player_character.var:dau_up_interval }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_group_1 } }
+			set_variable = { name = dau_up_group_1 value = scope:previous_player_character.var:dau_up_group_1 }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_group_2 } }
+			set_variable = { name = dau_up_group_2 value = scope:previous_player_character.var:dau_up_group_2 }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_group_3 } }
+			set_variable = { name = dau_up_group_3 value = scope:previous_player_character.var:dau_up_group_3 }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_focus } }
+			set_variable = { name = dau_up_focus value = scope:previous_player_character.var:dau_up_focus }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_guard_mode } }
+			set_variable = { name = dau_up_guard_mode value = scope:previous_player_character.var:dau_up_guard_mode }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_route_mode } }
+			set_variable = { name = dau_up_route_mode value = scope:previous_player_character.var:dau_up_route_mode }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_build_order } }
+			set_variable = { name = dau_up_build_order value = scope:previous_player_character.var:dau_up_build_order }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_allow_upgrades } }
+			set_variable = { name = dau_up_allow_upgrades value = scope:previous_player_character.var:dau_up_allow_upgrades }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_allow_new_buildings } }
+			set_variable = { name = dau_up_allow_new_buildings value = scope:previous_player_character.var:dau_up_allow_new_buildings }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_allow_districts } }
+			set_variable = { name = dau_up_allow_districts value = scope:previous_player_character.var:dau_up_allow_districts }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_allow_special } }
+			set_variable = { name = dau_up_allow_special value = scope:previous_player_character.var:dau_up_allow_special }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_respect_market } }
+			set_variable = { name = dau_up_respect_market value = scope:previous_player_character.var:dau_up_respect_market }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_allow_trade_posts } }
+			set_variable = { name = dau_up_allow_trade_posts value = scope:previous_player_character.var:dau_up_allow_trade_posts }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_allow_holdings } }
+			set_variable = { name = dau_up_allow_holdings value = scope:previous_player_character.var:dau_up_allow_holdings }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_holding_mode } }
+			set_variable = { name = dau_up_holding_mode value = scope:previous_player_character.var:dau_up_holding_mode }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_allow_feudalize } }
+			set_variable = { name = dau_up_allow_feudalize value = scope:previous_player_character.var:dau_up_allow_feudalize }
+		}
+		if = {
+			limit = { scope:previous_player_character = { has_variable = dau_up_total_built } }
+			set_variable = { name = dau_up_total_built value = scope:previous_player_character.var:dau_up_total_built }
+		}
+	}
+	dau_upgrade_defaults_effect = yes
+	dau_upgrade_sync_global_profile_effect = yes
+	remove_variable = dau_up_pending
+	remove_variable = dau_up_stop
+	dau_upgrade_clear_candidate_effect = yes
+	dau_upgrade_clear_target_effect = yes
+	dau_upgrade_clear_pool_effect = yes
+	set_variable = { name = dau_up_status value = 0 }
+	set_variable = { name = dau_up_skip_reason value = 0 }
 }

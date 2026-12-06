@@ -1,0 +1,734 @@
+﻿# ==============================================================================
+# 自动建设助手 / Auto Construction Assistant - Native Cost Modifier Readers
+# Uses CK3 1.21 official mod-only modifier_value(...) on character scope.
+# Note: modifier_value() returns decimal offsets (e.g. -0.15 for -15% cost).
+# Clamped to min = 0.05 (max -95% vanilla discount) before player tier ratio
+# so stacked vanilla modifiers can never turn negative; 0% tier is strictly free.
+# ==============================================================================
+
+# --- Helper: Regular / Resource / Entrepot / Trade Post district-specific discounts ---
+# Root = payer character; expects scope:dau_native_building & scope:dau_land_province.
+# Covers all 19 regular districts, trade_post_location_district, entrepot_location_district,
+# and all 10 resource districts that carry district_build_*_cost modifiers in vanilla 1.21.
+
+dau_land_district_gold_mod_add = {
+	value = 0
+	if = {
+		limit = {
+			exists = scope:dau_native_building
+			scope:dau_native_building = { is_district_type = yes }
+		}
+		if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_guild_01
+						this = building_type:pb_guild_02
+						this = building_type:pb_guild_03
+						this = building_type:pb_guild_04
+					}
+				}
+			}
+			add = "modifier_value(guild_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_market_01
+						this = building_type:pb_market_02
+						this = building_type:pb_market_03
+						this = building_type:pb_market_04
+					}
+				}
+			}
+			add = "modifier_value(market_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_port_01
+						this = building_type:pb_port_02
+						this = building_type:pb_port_03
+						this = building_type:pb_port_04
+					}
+				}
+			}
+			add = "modifier_value(port_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_border_forts_01
+						this = building_type:pb_border_forts_02
+						this = building_type:pb_border_forts_03
+						this = building_type:pb_border_forts_04
+					}
+				}
+			}
+			add = "modifier_value(border_forts_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_walls_01
+						this = building_type:pb_walls_02
+						this = building_type:pb_walls_03
+						this = building_type:pb_walls_04
+					}
+				}
+			}
+			add = "modifier_value(walls_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_military_01
+						this = building_type:pb_military_02
+						this = building_type:pb_military_03
+						this = building_type:pb_military_04
+					}
+				}
+			}
+			add = "modifier_value(military_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_bureaucratic_01
+						this = building_type:pb_bureaucratic_02
+						this = building_type:pb_bureaucratic_03
+						this = building_type:pb_bureaucratic_04
+					}
+				}
+			}
+			add = "modifier_value(bureaucratic_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_royal_palace_01
+						this = building_type:pb_royal_palace_02
+						this = building_type:pb_royal_palace_03
+						this = building_type:pb_royal_palace_04
+					}
+				}
+			}
+			add = "modifier_value(household_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_temple_01
+						this = building_type:pb_temple_02
+						this = building_type:pb_temple_03
+						this = building_type:pb_temple_04
+					}
+				}
+			}
+			add = "modifier_value(temple_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_religious_community_01
+						this = building_type:pb_religious_community_02
+						this = building_type:pb_religious_community_03
+						this = building_type:pb_religious_community_04
+					}
+				}
+			}
+			add = "modifier_value(religious_community_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_mandala_01
+						this = building_type:pb_mandala_02
+						this = building_type:pb_mandala_03
+						this = building_type:pb_mandala_04
+					}
+				}
+			}
+			add = "modifier_value(mandala_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_patrician_01
+						this = building_type:pb_patrician_02
+						this = building_type:pb_patrician_03
+						this = building_type:pb_patrician_04
+					}
+				}
+			}
+			add = "modifier_value(patrician_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_entertainment_01
+						this = building_type:pb_entertainment_02
+						this = building_type:pb_entertainment_03
+						this = building_type:pb_entertainment_04
+					}
+				}
+			}
+			add = "modifier_value(entertainment_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_urban_housing_01
+						this = building_type:pb_urban_housing_02
+						this = building_type:pb_urban_housing_03
+						this = building_type:pb_urban_housing_04
+					}
+				}
+			}
+			add = "modifier_value(urban_housing_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_manor_houses_01
+						this = building_type:pb_manor_houses_02
+						this = building_type:pb_manor_houses_03
+						this = building_type:pb_manor_houses_04
+					}
+				}
+			}
+			add = "modifier_value(manor_houses_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_villages_01
+						this = building_type:pb_villages_02
+						this = building_type:pb_villages_03
+						this = building_type:pb_villages_04
+					}
+				}
+			}
+			add = "modifier_value(villages_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_tribal_economy_prestige_01
+						this = building_type:pb_tribal_economy_prestige_02
+						this = building_type:pb_tribal_economy_prestige_03
+						this = building_type:pb_tribal_economy_prestige_04
+					}
+				}
+			}
+			add = "modifier_value(tribal_economy_prestige_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_tribal_military_01
+						this = building_type:pb_tribal_military_02
+						this = building_type:pb_tribal_military_03
+						this = building_type:pb_tribal_military_04
+					}
+				}
+			}
+			add = "modifier_value(tribal_military_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_tribal_wanua_01
+						this = building_type:pb_tribal_wanua_02
+						this = building_type:pb_tribal_wanua_03
+						this = building_type:pb_tribal_wanua_04
+					}
+				}
+			}
+			add = "modifier_value(tribal_wanua_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_entrepot_01
+						this = building_type:pb_entrepot_02
+						this = building_type:pb_entrepot_03
+						this = building_type:pb_entrepot_04
+					}
+				}
+			}
+			add = "modifier_value(entrepot_location_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_trade_office_01
+						this = building_type:pb_trade_office_02
+						this = building_type:pb_trade_office_03
+						this = building_type:pb_trade_office_04
+					}
+				}
+			}
+			add = "modifier_value(trade_post_location_district_district_build_gold_cost)"
+		}
+		# Resource district primary buildings (founding level 1 or upgrading existing resource_district)
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:cattle_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = cattle_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(cattle_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:cotton_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = cotton_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(cotton_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:flax_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = flax_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(flax_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:fruit_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = fruit_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(fruit_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:grain_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = grain_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(grain_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:horses_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = horses_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(horses_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:millet_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = millet_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(millet_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:rice_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = rice_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(rice_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:sugar_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = sugar_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(sugar_district_district_build_gold_cost)"
+		}
+		else_if = {
+			limit = {
+				OR = {
+					scope:dau_native_building = building_type:wool_resource_building_1
+					AND = {
+						exists = scope:dau_land_province
+						scope:dau_land_province = {
+							province_has_district = wool_district
+							resource_district ?= { can_start_building_construction_for_owner = scope:dau_native_building }
+						}
+					}
+				}
+			}
+			add = "modifier_value(wool_district_district_build_gold_cost)"
+		}
+	}
+}
+
+dau_land_district_prestige_mod_add = {
+	value = 0
+	if = {
+		limit = {
+			exists = scope:dau_native_building
+			scope:dau_native_building = { is_district_type = yes }
+		}
+		if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_guild_01
+						this = building_type:pb_guild_02
+						this = building_type:pb_guild_03
+						this = building_type:pb_guild_04
+					}
+				}
+			}
+			add = "modifier_value(guild_district_district_build_prestige_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_tribal_economy_prestige_01
+						this = building_type:pb_tribal_economy_prestige_02
+						this = building_type:pb_tribal_economy_prestige_03
+						this = building_type:pb_tribal_economy_prestige_04
+					}
+				}
+			}
+			add = "modifier_value(tribal_economy_prestige_district_district_build_prestige_cost)"
+		}
+		else_if = {
+			limit = {
+				scope:dau_native_building = {
+					OR = {
+						this = building_type:pb_tribal_military_01
+						this = building_type:pb_tribal_military_02
+						this = building_type:pb_tribal_military_03
+						this = building_type:pb_tribal_military_04
+					}
+				}
+			}
+			add = "modifier_value(tribal_military_district_district_build_prestige_cost)"
+		}
+	}
+}
+
+dau_land_district_piety_mod_add = {
+	value = 0
+	if = {
+		limit = {
+			exists = scope:dau_native_building
+			scope:dau_native_building = { is_district_type = yes }
+			scope:dau_native_building = {
+				OR = {
+					this = building_type:pb_guild_01
+					this = building_type:pb_guild_02
+					this = building_type:pb_guild_03
+					this = building_type:pb_guild_04
+				}
+			}
+		}
+		add = "modifier_value(guild_district_district_build_piety_cost)"
+	}
+}
+
+# --- Land building / district / trade post multipliers (Root = payer character) ---
+
+dau_land_gold_mod_factor = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = dau_up_use_mod_discount }
+				var:dau_up_use_mod_discount = 1
+			}
+		}
+		add = "modifier_value(build_gold_cost)"
+		if = {
+			limit = { exists = scope:dau_land_province }
+			if = { limit = { scope:dau_land_province = { has_holding_type = castle_holding } } add = "modifier_value(castle_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = city_holding } } add = "modifier_value(city_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = church_holding } } add = "modifier_value(church_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = tribal_holding } } add = "modifier_value(tribal_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = temple_citadel_holding } } add = "modifier_value(temple_citadel_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = nomad_holding } } add = "modifier_value(nomad_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = herder_holding } } add = "modifier_value(herder_holding_build_gold_cost)" }
+		}
+		if = {
+			limit = {
+				exists = scope:dau_native_building
+				scope:dau_native_building = { is_district_type = yes }
+			}
+			add = "modifier_value(district_build_gold_cost)"
+			if = {
+				limit = { exists = scope:dau_land_province }
+				if = { limit = { scope:dau_land_province = { has_holding_type = castle_holding } } add = "modifier_value(castle_holding_district_build_gold_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = city_holding } } add = "modifier_value(city_holding_district_build_gold_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = church_holding } } add = "modifier_value(church_holding_district_build_gold_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = tribal_holding } } add = "modifier_value(tribal_holding_district_build_gold_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = temple_citadel_holding } } add = "modifier_value(temple_citadel_holding_district_build_gold_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = nomad_holding } } add = "modifier_value(nomad_holding_district_build_gold_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = herder_holding } } add = "modifier_value(herder_holding_district_build_gold_cost)" }
+			}
+			add = dau_land_district_gold_mod_add
+		}
+		min = 0.05
+	}
+}
+
+dau_land_prestige_mod_factor = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = dau_up_use_mod_discount }
+				var:dau_up_use_mod_discount = 1
+			}
+		}
+		add = "modifier_value(build_prestige_cost)"
+		if = {
+			limit = { exists = scope:dau_land_province }
+			if = { limit = { scope:dau_land_province = { has_holding_type = castle_holding } } add = "modifier_value(castle_holding_build_prestige_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = city_holding } } add = "modifier_value(city_holding_build_prestige_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = church_holding } } add = "modifier_value(church_holding_build_prestige_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = tribal_holding } } add = "modifier_value(tribal_holding_build_prestige_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = temple_citadel_holding } } add = "modifier_value(temple_citadel_holding_build_prestige_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = nomad_holding } } add = "modifier_value(nomad_holding_build_prestige_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = herder_holding } } add = "modifier_value(herder_holding_build_prestige_cost)" }
+		}
+		if = {
+			limit = {
+				exists = scope:dau_native_building
+				scope:dau_native_building = { is_district_type = yes }
+			}
+			add = "modifier_value(district_build_prestige_cost)"
+			if = {
+				limit = { exists = scope:dau_land_province }
+				if = { limit = { scope:dau_land_province = { has_holding_type = castle_holding } } add = "modifier_value(castle_holding_district_build_prestige_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = city_holding } } add = "modifier_value(city_holding_district_build_prestige_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = church_holding } } add = "modifier_value(church_holding_district_build_prestige_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = tribal_holding } } add = "modifier_value(tribal_holding_district_build_prestige_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = temple_citadel_holding } } add = "modifier_value(temple_citadel_holding_district_build_prestige_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = nomad_holding } } add = "modifier_value(nomad_holding_district_build_prestige_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = herder_holding } } add = "modifier_value(herder_holding_district_build_prestige_cost)" }
+			}
+			add = dau_land_district_prestige_mod_add
+		}
+		min = 0.05
+	}
+}
+
+dau_land_piety_mod_factor = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = dau_up_use_mod_discount }
+				var:dau_up_use_mod_discount = 1
+			}
+		}
+		add = "modifier_value(build_piety_cost)"
+		if = {
+			limit = { exists = scope:dau_land_province }
+			if = { limit = { scope:dau_land_province = { has_holding_type = castle_holding } } add = "modifier_value(castle_holding_build_piety_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = city_holding } } add = "modifier_value(city_holding_build_piety_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = church_holding } } add = "modifier_value(church_holding_build_piety_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = tribal_holding } } add = "modifier_value(tribal_holding_build_piety_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = temple_citadel_holding } } add = "modifier_value(temple_citadel_holding_build_piety_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = nomad_holding } } add = "modifier_value(nomad_holding_build_piety_cost)" }
+			else_if = { limit = { scope:dau_land_province = { has_holding_type = herder_holding } } add = "modifier_value(herder_holding_build_piety_cost)" }
+		}
+		if = {
+			limit = {
+				exists = scope:dau_native_building
+				scope:dau_native_building = { is_district_type = yes }
+			}
+			add = "modifier_value(district_build_piety_cost)"
+			if = {
+				limit = { exists = scope:dau_land_province }
+				if = { limit = { scope:dau_land_province = { has_holding_type = castle_holding } } add = "modifier_value(castle_holding_district_build_piety_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = city_holding } } add = "modifier_value(city_holding_district_build_piety_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = church_holding } } add = "modifier_value(church_holding_district_build_piety_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = tribal_holding } } add = "modifier_value(tribal_holding_district_build_piety_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = temple_citadel_holding } } add = "modifier_value(temple_citadel_holding_district_build_piety_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = nomad_holding } } add = "modifier_value(nomad_holding_district_build_piety_cost)" }
+				else_if = { limit = { scope:dau_land_province = { has_holding_type = herder_holding } } add = "modifier_value(herder_holding_district_build_piety_cost)" }
+			}
+			add = dau_land_district_piety_mod_add
+		}
+		min = 0.05
+	}
+}
+
+# --- New holding founding multiplier (Root = payer character; reads scope:dau_land_province.var:dau_up_hold_choice) ---
+# 1 = castle_holding, 2 = city_holding, 3 = church_holding, 4 = temple_citadel_holding
+dau_holding_found_gold_mod_factor = {
+	value = 1
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = dau_up_use_mod_discount }
+				var:dau_up_use_mod_discount = 1
+			}
+		}
+		add = "modifier_value(holding_build_gold_cost)"
+		if = {
+			limit = { exists = scope:dau_land_province scope:dau_land_province = { has_variable = dau_up_hold_choice } }
+			if = { limit = { scope:dau_land_province = { var:dau_up_hold_choice = 1 } } add = "modifier_value(castle_holding_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { var:dau_up_hold_choice = 2 } } add = "modifier_value(city_holding_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { var:dau_up_hold_choice = 3 } } add = "modifier_value(church_holding_holding_build_gold_cost)" }
+			else_if = { limit = { scope:dau_land_province = { var:dau_up_hold_choice = 4 } } add = "modifier_value(temple_citadel_holding_holding_build_gold_cost)" }
+		}
+		min = 0.05
+	}
+}
+
+# --- Domicile multipliers (Root = owner character) ---
+# Compatible with all generated catalogs AND both official compat patches (no generated price files touched).
+
+dau_domicile_gold_mod_factor = {
+	value = 1
+	if = {
+		limit = {
+			has_domicile = yes
+			domicile = {
+				OR = {
+					NOT = { has_variable = dau_use_mod_discount }
+					var:dau_use_mod_discount = 1
+				}
+			}
+		}
+		add = "modifier_value(domicile_build_gold_cost)"
+		min = 0.05
+	}
+}
+
+dau_domicile_prestige_mod_factor = {
+	value = 1
+	if = {
+		limit = {
+			has_domicile = yes
+			domicile = {
+				OR = {
+					NOT = { has_variable = dau_use_mod_discount }
+					var:dau_use_mod_discount = 1
+				}
+			}
+		}
+		add = "modifier_value(domicile_build_prestige_cost)"
+		min = 0.05
+	}
+}
+
+dau_domicile_herd_mod_factor = {
+	value = 1
+	if = {
+		limit = {
+			has_domicile = yes
+			domicile = {
+				OR = {
+					NOT = { has_variable = dau_use_mod_discount }
+					var:dau_use_mod_discount = 1
+				}
+			}
+		}
+		add = "modifier_value(build_herd_cost)"
+		min = 0.05
+	}
+}
+
+# --- GUI Live Readout Percentages (100 = vanilla, 85 = -15% discount) ---
+dau_land_base_gold_mod_pct = {
+	value = 1
+	add = "modifier_value(build_gold_cost)"
+	min = 0.05
+	multiply = 100
+}
+
+dau_domicile_base_gold_mod_pct = {
+	value = 1
+	add = "modifier_value(domicile_build_gold_cost)"
+	min = 0.05
+	multiply = 100
+}

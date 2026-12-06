@@ -2,32 +2,95 @@
 	type = character
 	text = {
 		trigger = {
-			NOT = { has_variable = dau_up_enabled }
+			OR = {
+				NOT = { has_variable = dau_up_enabled }
+				var:dau_up_enabled = 0
+			}
 		}
 		localization_key = dau_upgrade_status_off
 	}
 	text = {
 		trigger = {
-			var:dau_up_group_1 = 0
-			var:dau_up_group_2 = 0
-			var:dau_up_group_3 = 0
+			NOT = { dau_upgrade_any_scope_enabled_trigger = yes }
 		}
 		localization_key = dau_upgrade_status_no_scope
 	}
 	text = {
-		trigger = {
-			var:dau_up_last_count > 0
-		}
+		trigger = { var:dau_up_status = 3 }
 		localization_key = dau_upgrade_status_done
 	}
 	text = {
-		trigger = {
-			var:dau_up_status = 2
-		}
+		trigger = { var:dau_up_status = 4 var:dau_up_skip_reason = 2 }
+		localization_key = dau_upgrade_status_skip_budget
+	}
+	text = {
+		trigger = { var:dau_up_status = 4 var:dau_up_skip_reason = 3 }
+		localization_key = dau_upgrade_status_skip_currency
+	}
+	text = {
+		trigger = { var:dau_up_status = 4 var:dau_up_skip_reason = 4 }
+		localization_key = dau_upgrade_status_skip_slot
+	}
+	text = {
+		trigger = { var:dau_up_status = 4 var:dau_up_skip_reason = 5 }
+		localization_key = dau_upgrade_status_skip_failed
+	}
+	text = {
+		trigger = { var:dau_up_status = 4 var:dau_up_skip_reason = 6 }
+		localization_key = dau_upgrade_status_skip_cost
+	}
+	text = {
+		trigger = { var:dau_up_status = 4 var:dau_up_skip_reason = 7 }
+		localization_key = dau_upgrade_status_skip_return
+	}
+	text = {
+		trigger = { var:dau_up_status = 2 }
 		localization_key = dau_upgrade_status_none
 	}
 	text = {
+		trigger = { var:dau_up_status = 1 }
+		localization_key = dau_upgrade_status_no_scope
+	}
+	text = {
 		localization_key = dau_upgrade_status_ready
+	}
+}
+
+dau_upgrade_focus_desc_text = {
+	type = character
+	text = {
+		trigger = { var:dau_up_focus = 2 }
+		localization_key = dau_upgrade_focus_desc_2
+	}
+	text = {
+		trigger = { var:dau_up_focus = 3 }
+		localization_key = dau_upgrade_focus_desc_3
+	}
+	text = {
+		trigger = { var:dau_up_focus = 4 }
+		localization_key = dau_upgrade_focus_desc_4
+	}
+	text = {
+		localization_key = dau_upgrade_focus_desc_1
+	}
+}
+
+dau_upgrade_guard_desc_text = {
+	type = character
+	text = {
+		trigger = { var:dau_up_guard_mode = 0 }
+		localization_key = dau_upgrade_guard_desc_0
+	}
+	text = {
+		trigger = { var:dau_up_guard_mode = 1 }
+		localization_key = dau_upgrade_guard_desc_1
+	}
+	text = {
+		trigger = { var:dau_up_guard_mode = 2 }
+		localization_key = dau_upgrade_guard_desc_2
+	}
+	text = {
+		localization_key = dau_upgrade_guard_desc_3
 	}
 }
 
@@ -49,6 +112,14 @@ dau_upgrade_interval_text = {
 dau_upgrade_batch_text = {
 	type = character
 	text = {
+		trigger = { var:dau_up_batch = 1 }
+		localization_key = dau_upgrade_batch_1
+	}
+	text = {
+		trigger = { var:dau_up_batch = 3 }
+		localization_key = dau_upgrade_batch_3
+	}
+	text = {
 		trigger = { var:dau_up_batch = 5 }
 		localization_key = dau_upgrade_batch_5
 	}
@@ -58,5 +129,24 @@ dau_upgrade_batch_text = {
 	}
 	text = {
 		localization_key = dau_upgrade_batch_20
+	}
+}
+
+dau_upgrade_holding_mode_desc_text = {
+	type = character
+	text = {
+		trigger = { has_variable = dau_up_holding_mode var:dau_up_holding_mode = 1 }
+		localization_key = dau_upgrade_holding_mode_desc_1
+	}
+	text = {
+		trigger = { has_variable = dau_up_holding_mode var:dau_up_holding_mode = 2 }
+		localization_key = dau_upgrade_holding_mode_desc_2
+	}
+	text = {
+		trigger = { has_variable = dau_up_holding_mode var:dau_up_holding_mode = 3 }
+		localization_key = dau_upgrade_holding_mode_desc_3
+	}
+	text = {
+		localization_key = dau_upgrade_holding_mode_desc_0
 	}
 }

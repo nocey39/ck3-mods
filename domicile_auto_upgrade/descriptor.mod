@@ -1,7 +1,8 @@
-﻿version="0.14.4"
+version="0.17.0"
 tags={
 	"Utilities"
 }
 name="自动建设助手 / Auto Construction Assistant"
-supported_version="1.21.0.3"
+picture="thumbnail.png"
+supported_version="1.21.*"
 remote_file_id="3811920217"

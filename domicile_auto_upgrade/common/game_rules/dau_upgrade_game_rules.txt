@@ -1,0 +1,55 @@
+﻿# 领地建设助手：开局默认游戏规则（仅决定新档初始配置，局内面板随时可改，不影响成就）
+
+dau_up_rule_preset = {
+	default = dau_up_preset_steady
+	categories = {
+		dau_upgrade_rules tweaks
+	}
+
+	dau_up_preset_steady = {}
+	dau_up_preset_full_infra = {}
+	dau_up_preset_military = {}
+	dau_up_preset_relax = {}
+	dau_up_preset_paused = {}
+}
+
+dau_up_rule_reserve = {
+	default = dau_up_reserve_500
+	categories = {
+		dau_upgrade_rules tweaks
+	}
+
+	dau_up_reserve_0 = {}
+	dau_up_reserve_200 = {}
+	dau_up_reserve_500 = {}
+	dau_up_reserve_1000 = {}
+	dau_up_reserve_2000 = {}
+}
+
+dau_up_rule_cost = {
+	default = dau_up_cost_100
+	categories = {
+		dau_upgrade_rules tweaks
+	}
+
+	dau_up_cost_100 = {}
+	dau_up_cost_75 = {}
+	dau_up_cost_50 = {}
+	dau_up_cost_25 = {}
+	dau_up_cost_10 = {}
+	dau_up_cost_0 = {}
+}
+
+dau_up_rule_time = {
+	default = dau_up_time_100
+	categories = {
+		dau_upgrade_rules tweaks
+	}
+
+	dau_up_time_100 = {}
+	dau_up_time_75 = {}
+	dau_up_time_50 = {}
+	dau_up_time_25 = {}
+	dau_up_time_10 = {}
+	dau_up_time_0 = {}
+}

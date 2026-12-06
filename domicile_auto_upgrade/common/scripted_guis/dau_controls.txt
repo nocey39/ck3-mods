@@ -3,6 +3,26 @@
     is_shown = { has_variable = dau_panel_open }
     effect = { remove_variable = dau_panel_open }
 }
+dau_switch_to_land_gui = {
+    scope = character
+    is_shown = { is_landed = yes }
+    is_valid = { is_ai = no is_landed = yes }
+    effect = {
+        dau_save_settings_effect = yes
+        remove_variable = dau_panel_open
+        dau_upgrade_defaults_effect = yes
+        set_variable = dau_land_panel_open
+    }
+}
+dau_reset_choices_gui = {
+    scope = character
+    is_shown = { has_domicile = yes }
+    is_valid = { is_ai = no has_domicile = yes dau_any_choice_suppression_trigger = yes }
+    effect = {
+        dau_reset_choices_effect = yes
+        dau_check_effect = yes
+    }
+}
 dau_toggle_gui = {
     scope = character
     is_shown = { domicile ?= { has_variable = dau_enabled } }
@@ -117,24 +137,96 @@ dau_priority_1_gui = {
     effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_priority value = 1 } } dau_save_settings_effect = yes }
 }
 
-dau_cost_sub_gui = {
+# 住所花费比例（纯减费 6 档：100% / 75% / 50% / 25% / 10% / 0% 免费）
+dau_cost_100_gui = {
     scope = character
-    is_valid = { is_ai = no has_domicile = yes domicile = { var:dau_cost_percent > 0 } }
-    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = { value = var:dau_cost_percent add = -10 min = 0 max = 100 } } } dau_save_settings_effect = yes }
+    is_shown = { domicile ?= { OR = { NOT = { has_variable = dau_cost_percent } var:dau_cost_percent = 100 } } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = 100 } } dau_save_settings_effect = yes }
 }
-dau_cost_add_gui = {
+dau_cost_75_gui = {
     scope = character
-    is_valid = { is_ai = no has_domicile = yes domicile = { var:dau_cost_percent < 100 } }
-    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = { value = var:dau_cost_percent add = 10 min = 0 max = 100 } } } dau_save_settings_effect = yes }
+    is_shown = { domicile ?= { has_variable = dau_cost_percent var:dau_cost_percent = 75 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = 75 } } dau_save_settings_effect = yes }
+}
+dau_cost_50_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_cost_percent var:dau_cost_percent = 50 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = 50 } } dau_save_settings_effect = yes }
+}
+dau_cost_25_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_cost_percent var:dau_cost_percent = 25 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = 25 } } dau_save_settings_effect = yes }
+}
+dau_cost_10_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_cost_percent var:dau_cost_percent = 10 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = 10 } } dau_save_settings_effect = yes }
+}
+dau_cost_0_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_cost_percent var:dau_cost_percent = 0 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_cost_percent value = 0 } } dau_save_settings_effect = yes }
 }
 
-dau_time_sub_gui = {
+# 住所建造耗时（纯加速 6 档：100% / 75% / 50% / 25% / 10% / 0% 极速；仅作用于自动开工项目）
+dau_time_100_gui = {
     scope = character
-    is_valid = { is_ai = no has_domicile = yes domicile = { var:dau_time_percent > 0 } }
-    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = { value = var:dau_time_percent add = -10 min = 0 max = 100 } } } dau_save_settings_effect = yes }
+    is_shown = { domicile ?= { OR = { NOT = { has_variable = dau_time_percent } var:dau_time_percent = 100 } } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = 100 } } dau_save_settings_effect = yes }
 }
-dau_time_add_gui = {
+dau_time_75_gui = {
     scope = character
-    is_valid = { is_ai = no has_domicile = yes domicile = { var:dau_time_percent < 100 } }
-    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = { value = var:dau_time_percent add = 10 min = 0 max = 100 } } } dau_save_settings_effect = yes }
+    is_shown = { domicile ?= { has_variable = dau_time_percent var:dau_time_percent = 75 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = 75 } } dau_save_settings_effect = yes }
+}
+dau_time_50_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_time_percent var:dau_time_percent = 50 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = 50 } } dau_save_settings_effect = yes }
+}
+dau_time_25_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_time_percent var:dau_time_percent = 25 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = 25 } } dau_save_settings_effect = yes }
+}
+dau_time_10_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_time_percent var:dau_time_percent = 10 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = 10 } } dau_save_settings_effect = yes }
+}
+dau_time_0_gui = {
+    scope = character
+    is_shown = { domicile ?= { has_variable = dau_time_percent var:dau_time_percent = 0 } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = { dau_initialize_effect = yes domicile = { set_variable = { name = dau_time_percent value = 0 } } dau_save_settings_effect = yes }
+}
+
+# 住所计入角色原版建造花费折扣（modifier_value，默认开启）
+dau_use_mod_discount_gui = {
+    scope = character
+    is_shown = { domicile ?= { OR = { NOT = { has_variable = dau_use_mod_discount } var:dau_use_mod_discount = 1 } } }
+    is_valid = { is_ai = no has_domicile = yes }
+    effect = {
+        dau_initialize_effect = yes
+        domicile = {
+            if = {
+                limit = { var:dau_use_mod_discount = 1 }
+                set_variable = { name = dau_use_mod_discount value = 0 }
+            }
+            else = { set_variable = { name = dau_use_mod_discount value = 1 } }
+        }
+        dau_save_settings_effect = yes
+    }
 }

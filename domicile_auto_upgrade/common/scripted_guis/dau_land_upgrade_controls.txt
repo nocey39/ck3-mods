@@ -1,7 +1,22 @@
 ﻿dau_land_panel_gui = {
 	scope = character
 	is_valid = { is_ai = no }
-	effect = { remove_variable = dau_land_panel_open }
+	effect = {
+		dau_upgrade_sync_global_profile_effect = yes
+		remove_variable = dau_land_panel_open
+	}
+}
+
+dau_switch_to_domicile_gui = {
+	scope = character
+	is_shown = { has_domicile = yes }
+	is_valid = { is_ai = no has_domicile = yes }
+	effect = {
+		dau_upgrade_sync_global_profile_effect = yes
+		remove_variable = dau_land_panel_open
+		dau_initialize_effect = yes
+		set_variable = dau_panel_open
+	}
 }
 
 dau_land_toggle_gui = {
@@ -10,17 +25,26 @@ dau_land_toggle_gui = {
 		is_ai = no
 		is_landed = yes
 	}
-	is_shown = { var:dau_up_enabled = 1 }
+	is_shown = { has_variable = dau_up_enabled var:dau_up_enabled = 1 }
 	effect = {
 		if = {
-			limit = { var:dau_up_enabled = 1 }
+			limit = { has_variable = dau_up_enabled var:dau_up_enabled = 1 }
 			set_variable = { name = dau_up_enabled value = 0 }
+			set_variable = { name = dau_up_status value = 1 }
 			remove_variable = dau_up_pending
+			remove_variable = dau_up_stop
+			dau_upgrade_clear_candidate_effect = yes
 		}
 		else = {
 			set_variable = { name = dau_up_enabled value = 1 }
+			dau_upgrade_defaults_effect = yes
+			remove_variable = dau_up_stop
+			dau_upgrade_clear_candidate_effect = yes
+			set_variable = { name = dau_up_status value = 0 }
+			set_variable = { name = dau_up_skip_reason value = 0 }
 			dau_upgrade_restart_effect = yes
 		}
+		dau_upgrade_sync_global_profile_effect = yes
 	}
 }
 
@@ -35,12 +59,17 @@ dau_land_check_gui = {
 	effect = { dau_upgrade_manual_check_effect = yes }
 }
 
+# 管理范围（三层可多选）
 dau_land_group_1_gui = {
 	scope = character
 	is_valid = { is_ai = no is_landed = yes }
 	is_shown = { var:dau_up_group_1 = 1 }
 	effect = {
-		if = { limit = { var:dau_up_group_1 = 1 } set_variable = { name = dau_up_group_1 value = 0 } }
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_group_1 = 1 }
+			set_variable = { name = dau_up_group_1 value = 0 }
+		}
 		else = { set_variable = { name = dau_up_group_1 value = 1 } }
 	}
 }
@@ -50,7 +79,11 @@ dau_land_group_2_gui = {
 	is_valid = { is_ai = no is_landed = yes }
 	is_shown = { var:dau_up_group_2 = 1 }
 	effect = {
-		if = { limit = { var:dau_up_group_2 = 1 } set_variable = { name = dau_up_group_2 value = 0 } }
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_group_2 = 1 }
+			set_variable = { name = dau_up_group_2 value = 0 }
+		}
 		else = { set_variable = { name = dau_up_group_2 value = 1 } }
 	}
 }
@@ -60,35 +93,492 @@ dau_land_group_3_gui = {
 	is_valid = { is_ai = no is_landed = yes }
 	is_shown = { var:dau_up_group_3 = 1 }
 	effect = {
-		if = { limit = { var:dau_up_group_3 = 1 } set_variable = { name = dau_up_group_3 value = 0 } }
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_group_3 = 1 }
+			set_variable = { name = dau_up_group_3 value = 0 }
+		}
 		else = { set_variable = { name = dau_up_group_3 value = 1 } }
 	}
 }
 
-dau_land_cost_sub_gui = {
+# 1.21 核心发展重心（1=均衡治理, 2=繁荣与规模, 3=税收与贸易, 4=军事与驻军）
+dau_land_focus_1_gui = {
 	scope = character
-	is_valid = {
-		is_ai = no
-		is_landed = yes
-		var:dau_up_cost_percent > 0
-	}
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_focus = 1 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_focus value = 1 } }
+}
+
+dau_land_focus_2_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_focus = 2 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_focus value = 2 } }
+}
+
+dau_land_focus_3_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_focus = 3 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_focus value = 3 } }
+}
+
+dau_land_focus_4_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_focus = 4 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_focus value = 4 } }
+}
+
+# 1.21 治理底线守护（0=关闭, 1=仅危机, 2=稳健, 3=严格）
+dau_land_guard_0_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_guard_mode = 0 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_guard_mode value = 0 } }
+}
+
+dau_land_guard_1_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_guard_mode = 1 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_guard_mode value = 1 } }
+}
+
+dau_land_guard_2_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_guard_mode = 2 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_guard_mode value = 2 } }
+}
+
+dau_land_guard_3_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_guard_mode = 3 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_guard_mode value = 3 } }
+}
+
+# 1.21 城镇 / 乡村区划路线（0=因地制宜, 1=全面城镇化, 2=乡村稳健, 3=双线兼修）
+dau_land_route_0_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_route_mode = 0 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_route_mode value = 0 } }
+}
+
+dau_land_route_1_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_route_mode = 1 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_route_mode value = 1 } }
+}
+
+dau_land_route_2_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_route_mode = 2 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_route_mode value = 2 } }
+}
+
+dau_land_route_3_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_route_mode = 3 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_route_mode value = 3 } }
+}
+
+# 建造顺序偏好（0=智能综合竞争, 1=优先新建填满, 2=优先升级已有）
+dau_land_order_0_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_build_order = 0 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_build_order value = 0 } }
+}
+
+dau_land_order_1_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_build_order = 1 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_build_order value = 1 } }
+}
+
+dau_land_order_2_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_build_order = 2 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_build_order value = 2 } }
+}
+
+# 专项升级、新建与市场供需开关
+dau_land_allow_upgrades_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_allow_upgrades = 1 }
 	effect = {
-		change_variable = { name = dau_up_cost_percent add = -10 }
-		if = { limit = { var:dau_up_cost_percent < 0 } set_variable = { name = dau_up_cost_percent value = 0 } }
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_allow_upgrades = 1 }
+			set_variable = { name = dau_up_allow_upgrades value = 0 }
+		}
+		else = { set_variable = { name = dau_up_allow_upgrades value = 1 } }
 	}
 }
 
-dau_land_cost_add_gui = {
+dau_land_allow_new_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_allow_new_buildings = 1 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_allow_new_buildings = 1 }
+			set_variable = { name = dau_up_allow_new_buildings value = 0 }
+		}
+		else = { set_variable = { name = dau_up_allow_new_buildings value = 1 } }
+	}
+}
+
+dau_land_allow_districts_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_allow_districts = 1 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_allow_districts = 1 }
+			set_variable = { name = dau_up_allow_districts value = 0 }
+		}
+		else = { set_variable = { name = dau_up_allow_districts value = 1 } }
+	}
+}
+
+dau_land_allow_special_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_allow_special = 1 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_allow_special = 1 }
+			set_variable = { name = dau_up_allow_special value = 0 }
+		}
+		else = { set_variable = { name = dau_up_allow_special value = 1 } }
+	}
+}
+
+dau_land_respect_market_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_respect_market = 1 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_respect_market = 1 }
+			set_variable = { name = dau_up_respect_market value = 0 }
+		}
+		else = { set_variable = { name = dau_up_respect_market value = 1 } }
+	}
+}
+
+dau_land_allow_trade_posts_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_allow_trade_posts var:dau_up_allow_trade_posts = 1 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_allow_trade_posts = 1 }
+			set_variable = { name = dau_up_allow_trade_posts value = 0 }
+		}
+		else = { set_variable = { name = dau_up_allow_trade_posts value = 1 } }
+	}
+}
+
+# 第二阶段：空男爵领新建地产、选型偏好与部落/游牧自动封建化
+dau_land_allow_holdings_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_allow_holdings var:dau_up_allow_holdings = 1 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_allow_holdings = 1 }
+			set_variable = { name = dau_up_allow_holdings value = 0 }
+		}
+		else = { set_variable = { name = dau_up_allow_holdings value = 1 } }
+	}
+}
+
+dau_land_allow_feudalize_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_allow_feudalize var:dau_up_allow_feudalize = 1 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_allow_feudalize = 1 }
+			set_variable = { name = dau_up_allow_feudalize value = 0 }
+		}
+		else = { set_variable = { name = dau_up_allow_feudalize value = 1 } }
+	}
+}
+
+dau_land_holding_mode_0_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = {
+		OR = {
+			NOT = { has_variable = dau_up_holding_mode }
+			var:dau_up_holding_mode = 0
+		}
+	}
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_holding_mode value = 0 } }
+}
+
+dau_land_holding_mode_1_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_holding_mode var:dau_up_holding_mode = 1 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_holding_mode value = 1 } }
+}
+
+dau_land_holding_mode_2_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_holding_mode var:dau_up_holding_mode = 2 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_holding_mode value = 2 } }
+}
+
+dau_land_holding_mode_3_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_holding_mode var:dau_up_holding_mode = 3 }
+	effect = { dau_upgrade_defaults_effect = yes set_variable = { name = dau_up_holding_mode value = 3 } }
+}
+
+# 保留资金：金币政体查金币，国库政体查国库；支持 ±100 与 ±500 快捷步进。
+dau_land_reserve_sub_500_gui = {
 	scope = character
 	is_valid = {
 		is_ai = no
 		is_landed = yes
-		var:dau_up_cost_percent < 100
+		var:dau_up_reserve > 0
 	}
 	effect = {
-		change_variable = { name = dau_up_cost_percent add = 10 }
-		if = { limit = { var:dau_up_cost_percent > 100 } set_variable = { name = dau_up_cost_percent value = 100 } }
+		change_variable = { name = dau_up_reserve add = -500 }
+		if = { limit = { var:dau_up_reserve < 0 } set_variable = { name = dau_up_reserve value = 0 } }
 	}
+}
+
+dau_land_reserve_sub_gui = {
+	scope = character
+	is_valid = {
+		is_ai = no
+		is_landed = yes
+		var:dau_up_reserve >= 100
+	}
+	effect = {
+		change_variable = { name = dau_up_reserve add = -100 }
+		if = { limit = { var:dau_up_reserve < 0 } set_variable = { name = dau_up_reserve value = 0 } }
+	}
+}
+
+dau_land_reserve_add_gui = {
+	scope = character
+	is_valid = {
+		is_ai = no
+		is_landed = yes
+		var:dau_up_reserve < 1000000
+	}
+	effect = {
+		change_variable = { name = dau_up_reserve add = 100 }
+		if = { limit = { var:dau_up_reserve > 1000000 } set_variable = { name = dau_up_reserve value = 1000000 } }
+	}
+}
+
+dau_land_reserve_add_500_gui = {
+	scope = character
+	is_valid = {
+		is_ai = no
+		is_landed = yes
+		var:dau_up_reserve < 1000000
+	}
+	effect = {
+		change_variable = { name = dau_up_reserve add = 500 }
+		if = { limit = { var:dau_up_reserve > 1000000 } set_variable = { name = dau_up_reserve value = 1000000 } }
+	}
+}
+
+# 花费比例（纯减费 6 档：100% / 75% / 50% / 25% / 10% / 0% 免费；仅影响自动建设）
+dau_land_cost_100_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = {
+		OR = {
+			NOT = { has_variable = dau_up_cost_percent }
+			var:dau_up_cost_percent = 100
+		}
+	}
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_cost_percent value = 100 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_cost_75_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_cost_percent var:dau_up_cost_percent = 75 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_cost_percent value = 75 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_cost_50_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_cost_percent var:dau_up_cost_percent = 50 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_cost_percent value = 50 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_cost_25_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_cost_percent var:dau_up_cost_percent = 25 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_cost_percent value = 25 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_cost_10_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_cost_percent var:dau_up_cost_percent = 10 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_cost_percent value = 10 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_cost_0_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_cost_percent var:dau_up_cost_percent = 0 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_cost_percent value = 0 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+
+# 建造耗时（纯加速 6 档：100% / 75% / 50% / 25% / 10% / 0% 极速；仅作用于此后自动开工项目，完工/取消自动撤除）
+dau_land_time_100_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = {
+		OR = {
+			NOT = { has_variable = dau_up_time_percent }
+			var:dau_up_time_percent = 100
+		}
+	}
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_time_percent value = 100 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_time_75_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_time_percent var:dau_up_time_percent = 75 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_time_percent value = 75 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_time_50_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_time_percent var:dau_up_time_percent = 50 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_time_percent value = 50 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_time_25_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_time_percent var:dau_up_time_percent = 25 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_time_percent value = 25 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_time_10_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_time_percent var:dau_up_time_percent = 10 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_time_percent value = 10 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+dau_land_time_0_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { has_variable = dau_up_time_percent var:dau_up_time_percent = 0 }
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		set_variable = { name = dau_up_time_percent value = 0 }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+
+# 计入角色原版建造花费折扣（modifier_value，默认开启）
+dau_land_use_mod_discount_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = {
+		OR = {
+			NOT = { has_variable = dau_up_use_mod_discount }
+			var:dau_up_use_mod_discount = 1
+		}
+	}
+	effect = {
+		dau_upgrade_defaults_effect = yes
+		if = {
+			limit = { var:dau_up_use_mod_discount = 1 }
+			set_variable = { name = dau_up_use_mod_discount value = 0 }
+		}
+		else = { set_variable = { name = dau_up_use_mod_discount value = 1 } }
+		dau_upgrade_sync_global_profile_effect = yes
+	}
+}
+
+# 每批数量（1 / 3 / 5 / 10 / 20）
+dau_land_batch_1_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_batch = 1 }
+	effect = { set_variable = { name = dau_up_batch value = 1 } }
+}
+
+dau_land_batch_3_gui = {
+	scope = character
+	is_valid = { is_ai = no is_landed = yes }
+	is_shown = { var:dau_up_batch = 3 }
+	effect = { set_variable = { name = dau_up_batch value = 3 } }
 }
 
 dau_land_batch_5_gui = {
@@ -112,6 +602,7 @@ dau_land_batch_20_gui = {
 	effect = { set_variable = { name = dau_up_batch value = 20 } }
 }
 
+# 检查间隔（每3天 / 每周 / 每月）
 dau_land_interval_3_gui = {
 	scope = character
 	is_valid = { is_ai = no is_landed = yes }

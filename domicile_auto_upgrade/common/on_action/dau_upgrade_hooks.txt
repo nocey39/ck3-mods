@@ -1,4 +1,4 @@
-﻿# 纯升级版：启动/恢复检查链，只做建筑升级。
+﻿# 直属领地经济自动建设 v1：启动/恢复/继承检查链。
 
 on_game_start_after_lobby = { on_actions = { dau_upgrade_new_game } }
 dau_upgrade_new_game = {
@@ -26,10 +26,7 @@ dau_upgrade_recover = {
 	effect = {
 		save_scope_as = dau_up_payer
 		dau_upgrade_defaults_effect = yes
-		if = {
-			limit = { NOT = { has_variable = dau_up_pending } }
-			dau_upgrade_start_effect = yes
-		}
+		dau_upgrade_restart_effect = yes
 	}
 }
 
@@ -43,10 +40,7 @@ dau_upgrade_recover_year = {
 	effect = {
 		save_scope_as = dau_up_payer
 		dau_upgrade_defaults_effect = yes
-		if = {
-			limit = { NOT = { has_variable = dau_up_pending } }
-			dau_upgrade_start_effect = yes
-		}
+		dau_upgrade_restart_effect = yes
 	}
 }
 
@@ -59,7 +53,7 @@ dau_upgrade_succession = {
 	}
 	effect = {
 		save_scope_as = dau_up_payer
-		dau_upgrade_defaults_effect = yes
+		dau_upgrade_inherit_effect = yes
 		dau_upgrade_start_effect = yes
 	}
 }
@@ -90,9 +84,7 @@ dau_upgrade_tick = {
 				dau_upgrade_start_effect = yes
 			}
 		}
-		else = {
-			remove_variable = dau_up_pending
-		}
+		# Stale tickets must not clear a newer scheduled task.
 		if = {
 			limit = {
 				is_ai = no

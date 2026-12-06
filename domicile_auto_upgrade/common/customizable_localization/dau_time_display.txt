@@ -5,6 +5,6 @@
 }
 dau_land_time_display = {
     type = character
-    text = { trigger = { var:dau_land_time_percent = 0 } localization_key = dau_time_fastest }
+    text = { trigger = { has_variable = dau_up_time_percent var:dau_up_time_percent = 0 } localization_key = dau_time_fastest }
     text = { localization_key = dau_land_time_percentage }
 }

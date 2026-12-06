@@ -1,12 +1,348 @@
-﻿dau_prepare_domicile_time_effect = {
+﻿# ==============================================================================
+# Auto-construction-only build time modifier helpers & discrete tier snapping.
+# Preserves dau_prepare_domicile_time_effect / dau_cleanup_domicile_time_effect
+# signatures for 100% compatibility with generated files and official patches.
+# ==============================================================================
 
+# Any scope: snaps a legacy percentage variable to the nearest of {0, 10, 25, 50, 75, 100}.
+dau_snap_tier_var_effect = {
+	if = {
+		limit = { has_variable = $VAR$ }
+		if = {
+			limit = { var:$VAR$ <= 4 }
+			set_variable = { name = $VAR$ value = 0 }
+		}
+		else_if = {
+			limit = { var:$VAR$ <= 17 }
+			set_variable = { name = $VAR$ value = 10 }
+		}
+		else_if = {
+			limit = { var:$VAR$ <= 37 }
+			set_variable = { name = $VAR$ value = 25 }
+		}
+		else_if = {
+			limit = { var:$VAR$ <= 62 }
+			set_variable = { name = $VAR$ value = 50 }
+		}
+		else_if = {
+			limit = { var:$VAR$ <= 87 }
+			set_variable = { name = $VAR$ value = 75 }
+		}
+		else = {
+			set_variable = { name = $VAR$ value = 100 }
+		}
+	}
 }
+
+# --- Domicile (Root = owner character) ---
+
+dau_clear_domicile_time_modifier_effect = {
+	hidden_effect = {
+		if = {
+			limit = {
+				OR = {
+					has_character_modifier = dau_domicile_time_75_modifier
+					has_character_modifier = dau_domicile_time_50_modifier
+					has_character_modifier = dau_domicile_time_25_modifier
+					has_character_modifier = dau_domicile_time_10_modifier
+					has_character_modifier = dau_domicile_time_0_modifier
+				}
+			}
+			if = { limit = { has_character_modifier = dau_domicile_time_75_modifier } remove_character_modifier = dau_domicile_time_75_modifier }
+			if = { limit = { has_character_modifier = dau_domicile_time_50_modifier } remove_character_modifier = dau_domicile_time_50_modifier }
+			if = { limit = { has_character_modifier = dau_domicile_time_25_modifier } remove_character_modifier = dau_domicile_time_25_modifier }
+			if = { limit = { has_character_modifier = dau_domicile_time_10_modifier } remove_character_modifier = dau_domicile_time_10_modifier }
+			if = { limit = { has_character_modifier = dau_domicile_time_0_modifier } remove_character_modifier = dau_domicile_time_0_modifier }
+			scriptedtests_recalculate_character_modifier = yes
+		}
+		domicile ?= {
+			if = {
+				limit = { has_variable = dau_domicile_auto_time }
+				remove_variable = dau_domicile_auto_time
+			}
+		}
+	}
+}
+
+dau_apply_domicile_time_tier_value_effect = {
+	hidden_effect = {
+		set_local_variable = { name = dau_tmp_dom_time value = $PCT$ }
+		if = {
+			limit = { local_var:dau_tmp_dom_time <= 0 }
+			add_character_modifier = { modifier = dau_domicile_time_0_modifier years = 15 }
+			scriptedtests_recalculate_character_modifier = yes
+		}
+		else_if = {
+			limit = { local_var:dau_tmp_dom_time <= 10 }
+			add_character_modifier = { modifier = dau_domicile_time_10_modifier years = 15 }
+			scriptedtests_recalculate_character_modifier = yes
+		}
+		else_if = {
+			limit = { local_var:dau_tmp_dom_time <= 25 }
+			add_character_modifier = { modifier = dau_domicile_time_25_modifier years = 15 }
+			scriptedtests_recalculate_character_modifier = yes
+		}
+		else_if = {
+			limit = { local_var:dau_tmp_dom_time <= 50 }
+			add_character_modifier = { modifier = dau_domicile_time_50_modifier years = 15 }
+			scriptedtests_recalculate_character_modifier = yes
+		}
+		else_if = {
+			limit = { local_var:dau_tmp_dom_time <= 75 }
+			add_character_modifier = { modifier = dau_domicile_time_75_modifier years = 15 }
+			scriptedtests_recalculate_character_modifier = yes
+		}
+	}
+}
+
+dau_prepare_domicile_time_effect = {
+	hidden_effect = {
+		dau_clear_domicile_time_modifier_effect = yes
+		if = {
+			limit = {
+				has_domicile = yes
+				domicile = {
+					has_variable = dau_time_percent
+					var:dau_time_percent < 100
+				}
+			}
+			domicile = {
+				set_variable = { name = dau_domicile_auto_time value = var:dau_time_percent years = 15 }
+			}
+			dau_apply_domicile_time_tier_value_effect = { PCT = domicile.var:dau_time_percent }
+		}
+	}
+}
+
 dau_cleanup_domicile_time_effect = {
-
+	hidden_effect = {
+		if = {
+			limit = {
+				OR = {
+					has_domicile = no
+					domicile = { has_ongoing_domicile_construction = no }
+				}
+			}
+			dau_clear_domicile_time_modifier_effect = yes
+		}
+	}
 }
+
+dau_sync_domicile_time_on_player_change_effect = {
+	hidden_effect = {
+		if = {
+			limit = {
+				exists = scope:previous_player_character
+				scope:previous_player_character = { is_alive = yes }
+			}
+			scope:previous_player_character = {
+				if = {
+					limit = {
+						OR = {
+							has_character_modifier = dau_domicile_time_75_modifier
+							has_character_modifier = dau_domicile_time_50_modifier
+							has_character_modifier = dau_domicile_time_25_modifier
+							has_character_modifier = dau_domicile_time_10_modifier
+							has_character_modifier = dau_domicile_time_0_modifier
+						}
+					}
+					if = { limit = { has_character_modifier = dau_domicile_time_75_modifier } remove_character_modifier = dau_domicile_time_75_modifier }
+					if = { limit = { has_character_modifier = dau_domicile_time_50_modifier } remove_character_modifier = dau_domicile_time_50_modifier }
+					if = { limit = { has_character_modifier = dau_domicile_time_25_modifier } remove_character_modifier = dau_domicile_time_25_modifier }
+					if = { limit = { has_character_modifier = dau_domicile_time_10_modifier } remove_character_modifier = dau_domicile_time_10_modifier }
+					if = { limit = { has_character_modifier = dau_domicile_time_0_modifier } remove_character_modifier = dau_domicile_time_0_modifier }
+					scriptedtests_recalculate_character_modifier = yes
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_domicile = yes
+				domicile = {
+					has_ongoing_domicile_construction = yes
+					has_variable = dau_domicile_auto_time
+					var:dau_domicile_auto_time < 100
+				}
+			}
+			dau_apply_domicile_time_tier_value_effect = { PCT = domicile.var:dau_domicile_auto_time }
+		}
+		else = {
+			dau_clear_domicile_time_modifier_effect = yes
+		}
+	}
+}
+
+# --- Land Holdings / Districts / New Holdings / Personal Trade Posts (Root = province) ---
+
+dau_remove_land_time_modifiers_only_effect = {
+	hidden_effect = {
+		if = { limit = { has_province_modifier = dau_land_time_75_modifier } remove_province_modifier = dau_land_time_75_modifier }
+		if = { limit = { has_province_modifier = dau_land_time_50_modifier } remove_province_modifier = dau_land_time_50_modifier }
+		if = { limit = { has_province_modifier = dau_land_time_25_modifier } remove_province_modifier = dau_land_time_25_modifier }
+		if = { limit = { has_province_modifier = dau_land_time_10_modifier } remove_province_modifier = dau_land_time_10_modifier }
+		if = { limit = { has_province_modifier = dau_land_time_0_modifier } remove_province_modifier = dau_land_time_0_modifier }
+	}
+}
+
+dau_clear_land_time_modifier_effect = {
+	hidden_effect = {
+		dau_remove_land_time_modifiers_only_effect = yes
+		if = { limit = { has_variable = dau_up_time_holding } remove_variable = dau_up_time_holding }
+		if = { limit = { has_variable = dau_up_time_tp } remove_variable = dau_up_time_tp }
+	}
+}
+
+dau_apply_land_time_modifier_for_payer_effect = {
+	hidden_effect = {
+		dau_remove_land_time_modifiers_only_effect = yes
+		if = {
+			limit = {
+				exists = scope:dau_up_payer
+				scope:dau_up_payer = {
+					has_variable = dau_up_time_percent
+					var:dau_up_time_percent < 100
+				}
+			}
+			if = {
+				limit = { scope:dau_up_payer = { var:dau_up_time_percent <= 0 } }
+				add_province_modifier = { modifier = dau_land_time_0_modifier years = 15 }
+			}
+			else_if = {
+				limit = { scope:dau_up_payer = { var:dau_up_time_percent <= 10 } }
+				add_province_modifier = { modifier = dau_land_time_10_modifier years = 15 }
+			}
+			else_if = {
+				limit = { scope:dau_up_payer = { var:dau_up_time_percent <= 25 } }
+				add_province_modifier = { modifier = dau_land_time_25_modifier years = 15 }
+			}
+			else_if = {
+				limit = { scope:dau_up_payer = { var:dau_up_time_percent <= 50 } }
+				add_province_modifier = { modifier = dau_land_time_50_modifier years = 15 }
+			}
+			else_if = {
+				limit = { scope:dau_up_payer = { var:dau_up_time_percent <= 75 } }
+				add_province_modifier = { modifier = dau_land_time_75_modifier years = 15 }
+			}
+		}
+	}
+}
+
 dau_prepare_holding_time_effect = {
-
+	hidden_effect = {
+		if = {
+			limit = {
+				OR = {
+					has_ongoing_trade_post_construction = no
+					has_variable = dau_up_time_tp
+				}
+			}
+			dau_apply_land_time_modifier_for_payer_effect = yes
+		}
+	}
 }
-dau_cleanup_holding_time_effect = {
 
+dau_cleanup_holding_time_effect = {
+	hidden_effect = {
+		if = {
+			limit = {
+				has_ongoing_holding_construction = yes
+				OR = {
+					has_province_modifier = dau_land_time_75_modifier
+					has_province_modifier = dau_land_time_50_modifier
+					has_province_modifier = dau_land_time_25_modifier
+					has_province_modifier = dau_land_time_10_modifier
+					has_province_modifier = dau_land_time_0_modifier
+				}
+			}
+			set_variable = { name = dau_up_time_holding value = 1 years = 15 }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = dau_up_time_tp } }
+			dau_clear_land_time_modifier_effect = yes
+		}
+	}
+}
+
+dau_prepare_tp_time_effect = {
+	hidden_effect = {
+		# Strict Option 1A: never accelerate a simultaneous player-started manual holding build in the same province.
+		if = {
+			limit = {
+				OR = {
+					has_ongoing_holding_construction = no
+					has_variable = dau_up_time_holding
+				}
+			}
+			dau_apply_land_time_modifier_for_payer_effect = yes
+		}
+	}
+}
+
+dau_cleanup_tp_time_effect = {
+	hidden_effect = {
+		if = {
+			limit = {
+				has_ongoing_trade_post_construction = yes
+				OR = {
+					has_province_modifier = dau_land_time_75_modifier
+					has_province_modifier = dau_land_time_50_modifier
+					has_province_modifier = dau_land_time_25_modifier
+					has_province_modifier = dau_land_time_10_modifier
+					has_province_modifier = dau_land_time_0_modifier
+				}
+			}
+			set_variable = { name = dau_up_time_tp value = 1 years = 15 }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = dau_up_time_holding } }
+			dau_clear_land_time_modifier_effect = yes
+		}
+	}
+}
+
+dau_reconcile_land_time_modifier_effect = {
+	hidden_effect = {
+		if = {
+			limit = {
+				OR = {
+					has_variable = dau_up_time_holding
+					has_variable = dau_up_time_tp
+					has_province_modifier = dau_land_time_75_modifier
+					has_province_modifier = dau_land_time_50_modifier
+					has_province_modifier = dau_land_time_25_modifier
+					has_province_modifier = dau_land_time_10_modifier
+					has_province_modifier = dau_land_time_0_modifier
+				}
+			}
+			if = {
+				limit = { has_variable = dau_up_time_holding has_ongoing_holding_construction = no }
+				remove_variable = dau_up_time_holding
+			}
+			if = {
+				limit = { has_variable = dau_up_time_tp has_ongoing_trade_post_construction = no }
+				remove_variable = dau_up_time_tp
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							NOT = { has_variable = dau_up_time_holding }
+							NOT = { has_variable = dau_up_time_tp }
+						}
+						AND = {
+							has_variable = dau_up_time_holding
+							NOT = { has_variable = dau_up_time_tp }
+							has_ongoing_trade_post_construction = no
+						}
+						AND = {
+							has_variable = dau_up_time_tp
+							NOT = { has_variable = dau_up_time_holding }
+							has_ongoing_holding_construction = no
+						}
+					}
+				}
+				dau_clear_land_time_modifier_effect = yes
+			}
+		}
+	}
 }

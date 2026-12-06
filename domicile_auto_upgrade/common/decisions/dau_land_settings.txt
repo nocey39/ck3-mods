@@ -3,14 +3,33 @@
 	decision_group_type = dau_automation
 	is_shown = {
 		is_ai = no
-		is_landed = yes
+		OR = {
+			is_landed = yes
+			has_domicile = yes
+		}
 	}
-	is_valid = { is_landed = yes }
+	is_valid = {
+		OR = {
+			is_landed = yes
+			has_domicile = yes
+		}
+	}
 	effect = {
 		hidden_effect = {
-			dau_upgrade_defaults_effect = yes
-			remove_variable = dau_land_panel_open
-			set_variable = dau_land_panel_open
+			if = {
+				limit = { is_landed = yes }
+				dau_upgrade_defaults_effect = yes
+				remove_variable = dau_panel_open
+				remove_variable = dau_land_panel_open
+				set_variable = dau_land_panel_open
+			}
+			else_if = {
+				limit = { has_domicile = yes }
+				dau_initialize_effect = yes
+				remove_variable = dau_land_panel_open
+				remove_variable = dau_panel_open
+				set_variable = dau_panel_open
+			}
 		}
 	}
 	ai_check_interval = 0

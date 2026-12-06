@@ -11,6 +11,7 @@ dau_initialize_effect = {
             domicile = {
                 set_variable = { name = dau_cost_percent value = scope:dau_settings_store.var:dau_saved_cost_percent }
 if = { limit = { scope:dau_settings_store = { has_variable = dau_saved_time_percent } } set_variable = { name = dau_time_percent value = scope:dau_settings_store.var:dau_saved_time_percent } }
+if = { limit = { scope:dau_settings_store = { has_variable = dau_saved_use_mod_discount } } set_variable = { name = dau_use_mod_discount value = scope:dau_settings_store.var:dau_saved_use_mod_discount } }
 set_variable = { name = dau_gold_reserve value = scope:dau_settings_store.var:dau_saved_gold_reserve }
 set_variable = { name = dau_treasury_reserve value = scope:dau_settings_store.var:dau_saved_treasury_reserve }
 set_variable = { name = dau_prestige_reserve value = scope:dau_settings_store.var:dau_saved_prestige_reserve }
@@ -18,6 +19,7 @@ set_variable = { name = dau_herd_reserve value = scope:dau_settings_store.var:da
 set_variable = { name = dau_interval value = scope:dau_settings_store.var:dau_saved_interval }
 set_variable = { name = dau_priority value = scope:dau_settings_store.var:dau_saved_priority }
 set_variable = { name = dau_elapsed value = scope:dau_settings_store.var:dau_saved_elapsed }
+                if = { limit = { scope:dau_settings_store = { has_variable = dau_saved_total_built } } set_variable = { name = dau_total_built value = scope:dau_settings_store.var:dau_saved_total_built } }
                 if = { limit = { scope:dau_settings_store = { var:dau_saved_enabled = 1 } } set_variable = dau_enabled }
                 else = { remove_variable = dau_enabled }
                 if = {
@@ -30,6 +32,9 @@ set_variable = { name = dau_elapsed value = scope:dau_settings_store.var:dau_sav
         domicile = {
         if = { limit = { NOT = { has_variable = dau_cost_percent } } set_variable = { name = dau_cost_percent value = 100 } }
         if = { limit = { NOT = { has_variable = dau_time_percent } } set_variable = { name = dau_time_percent value = 100 } }
+        if = { limit = { NOT = { has_variable = dau_use_mod_discount } } set_variable = { name = dau_use_mod_discount value = 1 } }
+        dau_snap_tier_var_effect = { VAR = dau_cost_percent }
+        dau_snap_tier_var_effect = { VAR = dau_time_percent }
         if = { limit = { NOT = { has_variable = dau_gold_reserve } } set_variable = { name = dau_gold_reserve value = 500 } }
         if = { limit = { NOT = { has_variable = dau_treasury_reserve } } set_variable = { name = dau_treasury_reserve value = 500 } }
         if = { limit = { NOT = { has_variable = dau_prestige_reserve } } set_variable = { name = dau_prestige_reserve value = 0 } }
@@ -38,9 +43,18 @@ set_variable = { name = dau_elapsed value = scope:dau_settings_store.var:dau_sav
         if = { limit = { NOT = { has_variable = dau_priority } } set_variable = { name = dau_priority value = 1 } }
         if = { limit = { NOT = { has_variable = dau_elapsed } } set_variable = { name = dau_elapsed value = 0 } }
         if = { limit = { NOT = { has_variable = dau_status } } set_variable = { name = dau_status value = 0 } }
+        if = { limit = { NOT = { has_variable = dau_total_built } } set_variable = { name = dau_total_built value = 0 } }
         set_variable = dau_settings_loaded
         }
         dau_preset_apply_residence_effect = yes
+        domicile = {
+            dau_snap_tier_var_effect = { VAR = dau_cost_percent }
+            dau_snap_tier_var_effect = { VAR = dau_time_percent }
+        }
+        if = {
+            limit = { domicile = { has_ongoing_domicile_construction = no } }
+            dau_clear_domicile_time_modifier_effect = yes
+        }
         if = {
             limit = { domicile = { NOT = { has_variable = dau_manual_choice } } }
             remove_variable = dau_choice_pending
@@ -86,12 +100,27 @@ dau_check_effect = {
             set_variable = { name = dau_best_main value = 0 }
             set_variable = { name = dau_best_score value = 0 }
             remove_variable = dau_native_domicile_selected
-            dau_scan_routes_effect = yes
+            # 1.21 去重分发：商业公司仅走原生目录，营地/蒙古包/东亚与日本庄园跳过原生目录，避免无效大表重复扫描
             if = {
-                limit = { domicile = { NOT = { has_variable = dau_manual_choice } } }
-                dau_scan_automatic_choices_effect = yes
+                limit = { domicile = { NOT = { is_domicile_type = merchant_company } } }
+                dau_scan_routes_effect = yes
+                if = {
+                    limit = { domicile = { NOT = { has_variable = dau_manual_choice } } }
+                    dau_scan_automatic_choices_effect = yes
+                }
             }
-            dau_native_domicile_scan_effect = yes
+            if = {
+                limit = {
+                    domicile = {
+                        OR = {
+                            is_domicile_type = merchant_company
+                            is_domicile_type = ecclesiastical_domicile
+                            is_domicile_type = estate
+                        }
+                    }
+                }
+                dau_native_domicile_scan_effect = yes
+            }
             if = {
                 limit = { has_variable = dau_candidate }
                 domicile = { set_variable = { name = dau_status value = 3 } }
@@ -131,14 +160,35 @@ dau_toggle_manual_choice_effect = {
 }
 
 # Start through the engine, then debit only after verifying a construction exists.
-# Prices are the live scripted base prices, without engine-only cost modifiers.
+# Prices combine scripted base prices, optional player character modifier_value() discounts, and dau_cost_percent tier.
 dau_pay_selected_effect = {
-    if = { limit = { var:dau_pay_gold > 0 } remove_short_term_gold = var:dau_pay_gold }
-    if = { limit = { var:dau_pay_treasury > 0 } remove_treasury = var:dau_pay_treasury }
-    if = { limit = { var:dau_pay_prestige > 0 } add_prestige = { value = 0 subtract = var:dau_pay_prestige } }
-    if = { limit = { var:dau_pay_influence > 0 } change_influence = { value = 0 subtract = var:dau_pay_influence } }
-    if = { limit = { var:dau_pay_piety > 0 } add_piety = { value = 0 subtract = var:dau_pay_piety } }
-    if = { limit = { var:dau_pay_herd > 0 } domicile = { change_herd = { value = 0 subtract = prev.var:dau_pay_herd } } }
+    if = {
+        limit = { var:dau_pay_gold > 0 }
+        set_local_variable = { name = dau_eff_gold value = { value = var:dau_pay_gold multiply = dau_domicile_gold_mod_factor min = 0 } }
+        if = { limit = { local_var:dau_eff_gold > 0 } remove_short_term_gold = local_var:dau_eff_gold }
+    }
+    if = {
+        limit = { var:dau_pay_treasury > 0 }
+        set_local_variable = { name = dau_eff_treasury value = { value = var:dau_pay_treasury multiply = dau_domicile_gold_mod_factor min = 0 } }
+        if = { limit = { local_var:dau_eff_treasury > 0 } remove_treasury = local_var:dau_eff_treasury }
+    }
+    if = {
+        limit = { var:dau_pay_prestige > 0 }
+        set_local_variable = { name = dau_eff_prestige value = { value = var:dau_pay_prestige multiply = dau_domicile_prestige_mod_factor min = 0 } }
+        if = { limit = { local_var:dau_eff_prestige > 0 } add_prestige_no_experience = { value = 0 subtract = local_var:dau_eff_prestige } }
+    }
+    if = { limit = { var:dau_pay_influence > 0 } change_influence_no_experience = { value = 0 subtract = var:dau_pay_influence } }
+    if = { limit = { var:dau_pay_piety > 0 } add_piety_no_experience = { value = 0 subtract = var:dau_pay_piety } }
+    if = {
+        limit = { var:dau_pay_herd > 0 }
+        set_local_variable = { name = dau_eff_herd value = { value = var:dau_pay_herd multiply = dau_domicile_herd_mod_factor min = 0 } }
+        if = { limit = { local_var:dau_eff_herd > 0 } domicile = { change_herd = { value = 0 subtract = local_var:dau_eff_herd } } }
+    }
+    domicile ?= {
+        if = { limit = { NOT = { has_variable = dau_total_built } } set_variable = { name = dau_total_built value = 0 } }
+        change_variable = { name = dau_total_built add = 1 }
+    }
+    dau_save_settings_effect = yes
 }
 
 dau_clear_temporary_effect = {
@@ -176,6 +226,7 @@ dau_save_settings_effect = {
         scope:dau_settings_store = {
             set_variable = { name = dau_saved_cost_percent value = scope:dau_settings_owner.domicile.var:dau_cost_percent }
 set_variable = { name = dau_saved_time_percent value = scope:dau_settings_owner.domicile.var:dau_time_percent }
+if = { limit = { scope:dau_settings_owner.domicile = { has_variable = dau_use_mod_discount } } set_variable = { name = dau_saved_use_mod_discount value = scope:dau_settings_owner.domicile.var:dau_use_mod_discount } }
 set_variable = { name = dau_saved_gold_reserve value = scope:dau_settings_owner.domicile.var:dau_gold_reserve }
 set_variable = { name = dau_saved_treasury_reserve value = scope:dau_settings_owner.domicile.var:dau_treasury_reserve }
 set_variable = { name = dau_saved_prestige_reserve value = scope:dau_settings_owner.domicile.var:dau_prestige_reserve }
@@ -183,6 +234,7 @@ set_variable = { name = dau_saved_herd_reserve value = scope:dau_settings_owner.
 set_variable = { name = dau_saved_interval value = scope:dau_settings_owner.domicile.var:dau_interval }
 set_variable = { name = dau_saved_priority value = scope:dau_settings_owner.domicile.var:dau_priority }
 set_variable = { name = dau_saved_elapsed value = scope:dau_settings_owner.domicile.var:dau_elapsed }
+            if = { limit = { scope:dau_settings_owner.domicile = { has_variable = dau_total_built } } set_variable = { name = dau_saved_total_built value = scope:dau_settings_owner.domicile.var:dau_total_built } }
             set_variable = { name = dau_saved_enabled value = 0 }
             if = { limit = { scope:dau_settings_owner.domicile = { has_variable = dau_enabled } }
                 set_variable = { name = dau_saved_enabled value = 1 }

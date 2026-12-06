@@ -1,7 +1,11 @@
-// Build market profiles from the same effective data as the price catalog.
+// First-principles slim generator for CK3 1.21 land market & economy profiles (v0.17.0).
+// - Market profiles: stateless live market checks (inputs, direct food, 2-hop food precursors, local shortages).
+//   No virtual futures ledger, no per-item variable maps, no settling freezes.
+// - Economy profiles: compact core 1.21 metrics (tax, supply_tax, tax_mult, control, opinion,
+//   growth, prosperity, conditional prosperity, slots, days, and Lv1 max_core ceiling).
 const key = (s) => /^[\w.-]+$/.test(s ?? '');
 const get = (entries, field) => entries.find(([name]) => name === field)?.[1];
-const sorts = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+const sorts = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const stores = new Set(['trade_good', 'trade_good_category', 'amount', 'modifiers',
   'can_be_filled_multiple_times', 'skip_internal_fullfilment', 'skip_internal_fulfillment']);
 
@@ -40,65 +44,7 @@ function guard(name, value) {
   return terms[name];
 }
 
-function profile({data, constants}, resources, named, foundingFood) {
-  const input = new Map(), output = new Map(), growth = [];
-  let incomplete = false;
-  function push(map, label, term) {
-    if (!map.has(label)) map.set(label, []);
-    map.get(label).push(term);
-  }
-  for (const [field, body] of data) {
-    if (!Array.isArray(body)) continue;
-    if (field === 'trade_good_need') {
-      const item = get(body, 'trade_good') ?? get(body, 'trade_good_category');
-      if (foundingFood && (!foundingFood.has(item) || !contains(body, 'food_supply_add'))) continue;
-      const sizeLimits = foundingFood ? body.filter(([name]) => name === 'province_size') : [];
-      if (sizeLimits.length) {
-        if (sizeLimits.some(([, value, operation]) => operation !== '=' || !/^\d+$/.test(value))) {
-          incomplete = true;
-          continue;
-        }
-        if (sizeLimits.some(([, value]) => Number(value) !== 1)) continue;
-      }
-      const size = amount(get(body, 'amount') ?? '1', constants, named);
-      const times = amount(get(body, 'can_be_filled_multiple_times') ?? '1', constants, named);
-      const external = get(body, 'skip_internal_fullfilment') === 'yes' ||
-                       get(body, 'skip_internal_fulfillment') === 'yes';
-      if (!resources.has(item) || size === undefined || times === undefined) {
-        incomplete = true;
-        continue;
-      }
-      const conditions = body.filter(([name]) => !stores.has(name) &&
-        !(foundingFood && name === 'province_size')).map(([name, value]) => guard(name, value));
-      // Unknown input qualifiers are counted conservatively.
-      const test = conditions.every(Boolean) ? conditions.sort().join(' ') : '';
-      push(input, external ? `import:${item}` : item, { size, times, test });
-      if (!external && conditions.every(Boolean)) {
-        const effects = get(body, 'modifiers');
-        const province = Array.isArray(effects) ? get(effects, 'province_modifier') : undefined;
-        for (const [modifier, value] of province ?? []) {
-          const production = /^(trade_good_.+)_production_(?:add|flat)$/.exec(modifier ?? '');
-          const quantity = amount(value, constants, named);
-          if (production && resources.has(production[1]) && quantity !== undefined) {
-            push(output, production[1], { size: quantity, times, test });
-          }
-        }
-      }
-    } else if (field === 'province_modifier') {
-      for (const [modifier, raw] of body) {
-        const size = amount(raw, constants, named);
-        if (size === undefined) continue;
-        const production = /^(trade_good_.+)_production_(?:add|flat)$/.exec(modifier ?? '');
-        const term = { size, times: '1', test: '' };
-        if (production && resources.has(production[1])) push(output, production[1], term);
-        if (modifier === 'province_size_baseline_add') growth.push(term);
-      }
-    }
-  }
-  return { input, output, growth, incomplete };
-}
-
-function difference(current = [], previous = [], clamp = true) {
+function difference(current = [], previous = [], clamp = false) {
   const weights = new Map();
   for (const [list, sign] of [[current, 1], [previous, -1]]) {
     for (const term of list) {
@@ -109,70 +55,35 @@ function difference(current = [], previous = [], clamp = true) {
   const lines = [];
   for (const [serialized, weight] of weights) {
     if (!weight) continue;
-    const { size, times, test } = JSON.parse(serialized);
+    const { size, times, test, mult } = JSON.parse(serialized);
     const count = Math.abs(weight);
-    const value = count === 1 && times === '1' ? size : `{ value = ${size} multiply = ${times} multiply = ${count} }`;
+    const parts = [`value = ${size}`];
+    if (times !== undefined && times !== '1') parts.push(`multiply = ${times}`);
+    if (mult !== undefined && mult !== 1) {
+      const mStr = String(Number(Number(mult).toFixed(4)));
+      if (mStr !== '1') parts.push(`multiply = ${mStr}`);
+    }
+    if (count !== 1) parts.push(`multiply = ${count}`);
+    const value = parts.length === 1 ? size : `{ ${parts.join(' ')} }`;
     const line = `${weight > 0 ? 'add' : 'subtract'} = ${value}`;
     lines.push(test ? `if = { limit = { ${test} } ${line} }` : line);
   }
   return lines.length ? `{ value = 0 ${lines.join(' ')}${clamp ? ' min = 0' : ''} }` : '0';
 }
 
-function addMarketInputs(project, current, previous, goods, group, ledger) {
-  const sum = (items) => items.length ? `{ value = 0 ${items.map(x => `add = ${x}`).join(' ')} }` : '0';
-  const pools = new Map();
-  let index = 0;
-  for (const item of new Set([...current.keys(), ...previous.keys()])) {
-    const quantity = difference(current.get(item), previous.get(item));
-    if (quantity === '0') continue;
-    const variable = `dau_market_trial_need_${index++}`;
-    const expression = `var:${variable}`;
-    project.push(`set_variable = { name = ${variable} value = ${quantity} }`);
-    if (item.startsWith('import:')) {
-      project.push(`if = { limit = { ${expression} > 0 } set_variable = dau_market_unquantified }`);
-      continue;
-    }
-    const exact = goods.has(item);
-    const category = exact ? group.get(item) : item;
-    if (exact) {
-      ledger.add(`dau_market_need_${item}`);
-      if (category) ledger.add(`dau_market_wild_${category}`);
-      project.push(`dau_market_exact_input_effect = { TYPE = trade_good_type:${item} ITEM = ${item} GROUP = ${category ?? 'no_category'} AMOUNT = ${expression} }`);
-    }
-    if (category) {
-      if (!pools.has(category)) pools.set(category, { mixed: [], flexible: [] });
-      pools.get(category).mixed.push(expression);
-      if (!exact) pools.get(category).flexible.push(expression);
-    }
-  }
-  for (const [category, pool] of pools) {
-    ledger.add(`dau_market_need_${category}`);
-    ledger.add(`dau_market_wild_${category}`);
-    project.push(`set_variable = { name = dau_market_profile_total value = ${sum(pool.mixed)} }`,
-      `set_variable = { name = dau_market_profile_wild value = ${sum(pool.flexible)} }`,
-      `dau_market_category_input_effect = { TYPE = trade_good_category:${category} ITEM = ${category} AMOUNT = var:dau_market_profile_total WILD = var:dau_market_profile_wild }`,
-      'remove_variable = dau_market_profile_total', 'remove_variable = dau_market_profile_wild');
-  }
-  return index;
-}
-
-function addFoundingProfiles(lines, holdings, districts, definitions, resources, named, goods, group, ledger, foodNeeds) {
-  const primaries = new Set();
+function collectHoldingPrimaryChain(holdings, districts, definitions) {
+  const set = new Set();
   for (const { data } of holdings.values()) {
     if (!Array.isArray(data)) continue;
     const district = districts.get(get(data, 'primary_district'))?.data;
-    const primary = Array.isArray(district) && get(district, 'primary_building');
-    if (primary && definitions.has(primary)) primaries.add(primary);
+    let cur = Array.isArray(district) ? get(district, 'primary_building') : undefined;
+    while (cur && definitions.has(cur) && !set.has(cur)) {
+      set.add(cur);
+      const next = get(definitions.get(cur).data ?? [], 'next_building');
+      cur = key(next) ? next : undefined;
+    }
   }
-  lines.push('dau_market_founding_profile_effect = {', '    switch = {', '        trigger = scope:dau_market_building');
-  for (const id of [...primaries].sort(sorts)) {
-    const initial = profile(definitions.get(id), resources, named, foodNeeds);
-    const project = initial.incomplete ? ['set_variable = dau_market_unquantified'] : [];
-    const index = addMarketInputs(project, initial.input, new Map(), goods, group, ledger);
-    for (let i = 0; i < index; i++) project.push(`remove_variable = dau_market_trial_need_${i}`);
-    lines.push(`        building_type:${id} = {`, ...project.map(line => '            ' + line), '        }');
-  }
-  lines.push('        fallback = { set_variable = dau_market_unquantified }', '    }', '}', '');
+  return set;
 }
 
 function generateMarkets(layers, named, destination, readDatabase) {
@@ -181,108 +92,205 @@ function generateMarkets(layers, named, destination, readDatabase) {
   const categories = readDatabase(layers, 'common/trade/trade_good_categories');
   const districts = readDatabase(layers, 'common/districts');
   const holdings = readDatabase(layers, 'common/holdings');
-  const manualStarters = new Set([...districts.values()].filter(({data}) => get(data, 'type') === 'duchy_capital')
-    .map(({data}) => get(data, 'primary_building')));
+  const holdingPrimaryChain = collectHoldingPrimaryChain(holdings, districts, definitions);
+  const manualStarters = new Set([...districts.values()]
+    .filter(({ data }) => get(data, 'type') === 'duchy_capital')
+    .map(({ data }) => get(data, 'primary_building')));
   const resources = new Set([...goods.keys(), ...categories.keys()]);
   const foodGoods = new Set((get(categories.get('trade_category_food')?.data ?? [], 'trade_goods') ?? [])
     .map(([, good]) => good).filter(good => goods.has(good)));
   const foodNeeds = new Set(foodGoods);
-  const group = new Map(), food = new Set(), previous = new Map(), profiles = new Map();
-  for (const [category, {data}] of categories) {
+  const group = new Map();
+  for (const [category, { data }] of categories) {
     if (get(data, 'need') !== 'yes') continue;
     const members = (get(data, 'trade_goods') ?? []).map(([, good]) => good).filter(good => goods.has(good));
     for (const good of members) group.set(good, category);
     if (members.length && members.every(good => foodGoods.has(good))) foodNeeds.add(category);
   }
-  for (const [id, definition] of definitions) {
-    if (!Array.isArray(definition.data)) continue;
-    const next = get(definition.data, 'next_building');
-    if (key(next)) previous.set(next, id);
-    for (const [field, body] of definition.data) {
-      if (field !== 'trade_good_need' || !Array.isArray(body) || !contains(body, 'food_supply_add')) continue;
-      const staple = get(body, 'trade_good_category') ?? get(body, 'trade_good');
-      // A fulfilled craft need can give a local food bonus without being a food need.
-      if (foodNeeds.has(staple)) food.add(staple);
-    }
-    profiles.set(id, profile(definition, resources, named));
-  }
-  const lines = ['# Generated from effective CK3 buildings, goods and need definitions.',
-    'dau_market_building_profile_effect = {', '    switch = {', '        trigger = scope:dau_market_building'];
-  const allProjects = new Map();
-  const ledger = new Set();
-  let modeled = 0, unknown = 0;
-  for (const id of [...profiles.keys()].sort(sorts)) {
-    const current = profiles.get(id);
-    const old = profiles.get(previous.get(id)) ?? { input: new Map(), output: new Map() };
-    const project = [];
-    if (manualStarters.has(id)) project.push('set_variable = dau_market_manual_only');
-    if (current.incomplete) {
-      project.push('set_variable = dau_market_unquantified');
-      unknown++;
-    }
-    const index = addMarketInputs(project, current.input, old.input, goods, group, ledger);
-    for (const item of new Set([...current.output.keys(), ...old.output.keys()])) {
-      const quantity = difference(current.output.get(item), old.output.get(item), false);
-      if (quantity === '0') continue;
-      const category = group.get(item);
-      ledger.add(`dau_market_output_${item}`);
-      if (category) ledger.add(`dau_market_output_${category}`);
-      project.push(`set_variable = { name = dau_market_profile_output value = ${quantity} }`,
-        `dau_market_output_effect = { TYPE = trade_good_type:${item} ITEM = ${item} AMOUNT = var:dau_market_profile_output }`);
-      if (category) {
-        project.push(`dau_market_category_output_effect = { TYPE = trade_good_category:${category} ITEM = ${category} FOOD = ${food.has(category) ? 'yes' : 'no'} AMOUNT = var:dau_market_profile_output }`);
+
+  // Pass 1: discover dietary food staples (including vegetarian trade_category_comforts on holdings)
+  // and collect simple per-building input/output item sets + craft recipes.
+  const food = new Set();
+  const bldgIO = new Map(); // id -> { inputs: Set, outputs: Set, recipes: [{input, outputs}] }
+  for (const [id, { data, constants }] of definitions) {
+    if (!Array.isArray(data)) continue;
+    const isHoldingPrimary = holdingPrimaryChain.has(id);
+    const inputs = new Set(), outputs = new Set(), recipes = [];
+    for (const [field, body] of data) {
+      if (!Array.isArray(body)) continue;
+      if (field === 'trade_good_need') {
+        const item = get(body, 'trade_good') ?? get(body, 'trade_good_category');
+        if (!resources.has(item)) continue;
+        const external = get(body, 'skip_internal_fullfilment') === 'yes' ||
+                         get(body, 'skip_internal_fulfillment') === 'yes';
+        if (contains(body, 'food_supply_add')) {
+          if (isHoldingPrimary) {
+            foodNeeds.add(item);
+            food.add(item);
+          } else if (foodNeeds.has(item)) {
+            food.add(item);
+          }
+        }
+        // Holding primary buildings carry province-size food consumption (always expected, not craft input).
+        if (!isHoldingPrimary && !external) {
+          const conditions = body.filter(([name]) => !stores.has(name));
+          // Only record unconditional inputs to keep checks ultra-compact and false-positive free.
+          if (!conditions.length) inputs.add(item);
+        }
+        if (!external) {
+          const effects = get(body, 'modifiers');
+          const province = Array.isArray(effects) ? get(effects, 'province_modifier') : undefined;
+          const produced = [];
+          for (const [modifier, val] of province ?? []) {
+            const m = /^(trade_good_.+)_production_(?:add|flat)$/.exec(modifier ?? '');
+            const q = amount(val, constants, named);
+            if (m && goods.has(m[1]) && q !== undefined && q !== '0') {
+              outputs.add(m[1]);
+              produced.push(m[1]);
+            }
+          }
+          if (produced.length) recipes.push({ input: item, outputs: produced });
+        }
+      } else if (field === 'province_modifier') {
+        for (const [modifier, val] of body) {
+          const m = /^(trade_good_.+)_production_(?:add|flat)$/.exec(modifier ?? '');
+          const q = amount(val, constants, named);
+          if (m && goods.has(m[1]) && q !== undefined && q !== '0') outputs.add(m[1]);
+        }
       }
-      project.push('remove_variable = dau_market_profile_output');
     }
-    const growth = difference(current.growth, old.growth);
-    if (growth !== '0') project.push(`set_variable = { name = dau_market_profile_growth value = ${growth} }`,
-      'dau_market_growth_effect = { AMOUNT = var:dau_market_profile_growth }',
-      'remove_variable = dau_market_profile_growth');
-    for (let i = 0; i < index; i++) project.push(`remove_variable = dau_market_trial_need_${i}`);
-    if (project.length) {
-      modeled++;
-      const signature = project.join('\n');
-      if (!allProjects.has(signature)) allProjects.set(signature, []);
-      allProjects.get(signature).push(id);
+    bldgIO.set(id, { inputs, outputs, recipes });
+  }
+
+  // Automatic 2-hop food precursor discovery (e.g. cattle -> meat via butchery, salt -> comforts).
+  const isFoodGood = (g) => food.has(g) || foodGoods.has(g) || (group.has(g) && food.has(group.get(g)));
+  const foodPrecursors = new Map();
+  for (const { recipes } of bldgIO.values()) {
+    for (const { input, outputs } of recipes) {
+      if (!resources.has(input)) continue;
+      if (food.has(input) || (goods.has(input) && isFoodGood(input))) continue;
+      for (const outGood of outputs) {
+        if (!isFoodGood(outGood)) continue;
+        const targets = [];
+        if (food.has(outGood)) targets.push(outGood);
+        const outCat = group.get(outGood);
+        if (outCat && food.has(outCat)) targets.push(outCat);
+        for (const t of targets) {
+          if (!foodPrecursors.has(t)) foodPrecursors.set(t, new Set());
+          foodPrecursors.get(t).add(input);
+        }
+      }
     }
   }
-  const shared = [];
-  for (const [profile, ids] of allProjects) {
-    const project = profile.split('\n');
-    if (ids.length === 1) {
-      lines.push(`        building_type:${ids[0]} = {`, ...project.map(line => '            ' + line), '        }');
-      continue;
+
+  // Pass 2: emit compact deduplicated stateless checks per building.
+  const lines = [
+    '# Generated slim live-market building profiles (v0.17.0).',
+    '# Zero futures ledger: evaluates real-time market surplus & unfulfilled need directly.',
+    'dau_market_building_profile_effect = {',
+    '    switch = {',
+    '        trigger = scope:dau_market_building',
+  ];
+  const shared = new Map();
+  let modeled = 0;
+  for (const id of [...bldgIO.keys()].sort(sorts)) {
+    const { inputs, outputs } = bldgIO.get(id);
+    const stmts = [];
+    if (manualStarters.has(id)) stmts.push('set_variable = dau_market_manual_only');
+    for (const item of [...inputs].sort(sorts)) {
+      if (goods.has(item)) {
+        stmts.push(`dau_market_check_in_good = { TYPE = trade_good_type:${item} }`);
+      } else {
+        stmts.push(`dau_market_check_in_cat = { TYPE = trade_good_category:${item} }`);
+      }
     }
-    const alias = `dau_market_profile_${shared.length + 1}_effect`;
-    shared.push([`${alias} = {`, ...project.map(line => '    ' + line), '}'].join('\n'));
-    for (const id of ids) lines.push(`        building_type:${id} = { ${alias} = yes }`);
+    const outCats = new Set();
+    for (const good of [...outputs].sort(sorts)) {
+      const cat = group.get(good);
+      const exactFood = food.has(good) ? 'yes' : 'no';
+      stmts.push(`dau_market_check_out_good = { TYPE = trade_good_type:${good} FOOD = ${exactFood} }`);
+      if (cat) outCats.add(cat);
+    }
+    for (const cat of [...outCats].sort(sorts)) {
+      const catFood = food.has(cat) ? 'yes' : 'no';
+      stmts.push(`dau_market_check_out_cat = { TYPE = trade_good_category:${cat} FOOD = ${catFood} }`);
+    }
+    if (!stmts.length) continue;
+    modeled++;
+    const sig = stmts.join('\n');
+    if (!shared.has(sig)) shared.set(sig, { stmts, ids: [] });
+    shared.get(sig).ids.push(id);
+  }
+  const aliases = [];
+  let aliasIdx = 0;
+  for (const { stmts, ids } of shared.values()) {
+    if (ids.length === 1) {
+      lines.push(`        building_type:${ids[0]} = { ${stmts.join(' ')} }`);
+    } else {
+      const name = `dau_mkt_p_${++aliasIdx}_effect`;
+      aliases.push(`${name} = {`, ...stmts.map(s => `    ${s}`), '}');
+      for (const id of ids) lines.push(`        building_type:${id} = { ${name} = yes }`);
+    }
   }
   lines.push('        fallback = { }', '    }', '}', '');
-  addFoundingProfiles(lines, holdings, districts, definitions, resources, named, goods, group, ledger, foodNeeds);
+
+  // One-shot per-market food & 2-hop precursor snapshot (root = trade_market).
   lines.push('dau_market_food_snapshot_effect = {');
   for (const item of [...food].sort(sorts)) {
     const exact = goods.has(item);
     const prefix = exact ? 'trade_good' : 'trade_category';
     const type = exact ? 'trade_good_type' : 'trade_good_category';
-    const list = exact ? 'dau_market_requested_goods' : 'dau_market_requested_categories';
+    const reqList = exact ? 'dau_market_short_food_goods' : 'dau_market_short_food_cats';
+    const tightList = exact ? 'dau_market_tight_food_goods' : 'dau_market_tight_food_cats';
+    const needIter = exact ? 'any_trade_good_with_need' : 'any_trade_category_with_need';
+    const isComforts = item === 'trade_category_comforts';
     lines.push('    if = {',
       `        limit = { ${prefix}_unfulfilled_need = { target = ${type}:${item} value > 0 } }`,
       '        scope:dau_market_anchor = {',
-      '            set_variable = dau_market_food_shortage',
-      `            add_to_variable_list = { name = ${list} target = ${type}:${item} }`,
+      ...(isComforts ? [] : ['            set_variable = dau_market_food_shortage']),
+      `            add_to_variable_list = { name = ${isComforts ? tightList : reqList} target = ${type}:${item} }`,
       '        }',
       '    }');
+    if (!isComforts) {
+      lines.push('    else_if = {',
+        `        limit = { ${needIter} = { this = ${type}:${item} } ${prefix}_surplus = { target = ${type}:${item} value < 12 } }`,
+        '        scope:dau_market_anchor = {',
+        '            set_variable = dau_market_food_tight',
+        `            add_to_variable_list = { name = ${tightList} target = ${type}:${item} }`,
+        '        }',
+        '    }');
+    }
   }
-  lines.push('}', '', 'dau_market_initialize_flows_effect = {');
-  ledger.add('dau_market_wild_no_category');
-  for (const name of [...ledger].sort(sorts)) lines.push(`    set_variable = { name = ${name} value = 0 }`);
-  lines.push('}', '', 'dau_market_clear_flows_effect = {');
-  for (const name of [...ledger].sort(sorts)) lines.push(`    remove_variable = ${name}`);
-  lines.push('    clear_variable_list = dau_market_requested_goods', '    clear_variable_list = dau_market_requested_categories',
-    '    remove_variable = dau_market_food_shortage', '    remove_variable = dau_market_growth_reserved',
-    '    remove_variable = dau_market_unknown_pipeline', '}');
-  if (!modeled) throw new Error('No market profiles found.');
-  return { destination, lines: [...lines, '', ...shared], modeled, unknown, food: food.size };
+  for (const target of [...foodPrecursors.keys()].sort(sorts)) {
+    const tExact = goods.has(target);
+    const tType = tExact ? 'trade_good_type' : 'trade_good_category';
+    const tReq = tExact ? 'dau_market_short_food_goods' : 'dau_market_short_food_cats';
+    const tTight = tExact ? 'dau_market_tight_food_goods' : 'dau_market_tight_food_cats';
+    const precursors = [...foodPrecursors.get(target)].sort(sorts);
+    if (!precursors.length) continue;
+    lines.push('    if = {',
+      '        limit = {',
+      '            scope:dau_market_anchor = {',
+      '                OR = {',
+      `                    is_target_in_variable_list = { name = ${tReq} target = ${tType}:${target} }`,
+      `                    is_target_in_variable_list = { name = ${tTight} target = ${tType}:${target} }`,
+      '                }',
+      '            }',
+      '        }');
+    for (const p of precursors) {
+      const pExact = goods.has(p);
+      const pPrefix = pExact ? 'trade_good' : 'trade_category';
+      const pType = pExact ? 'trade_good_type' : 'trade_good_category';
+      const pList = pExact ? 'dau_market_food_precursor_goods' : 'dau_market_food_precursor_cats';
+      lines.push('        if = {',
+        `            limit = { ${pPrefix}_surplus = { target = ${pType}:${p} value < 30 } }`,
+        `            scope:dau_market_anchor = { add_to_variable_list = { name = ${pList} target = ${pType}:${p} } }`,
+        '        }');
+    }
+    lines.push('    }');
+  }
+  lines.push('}', '', ...aliases);
+  return { destination, lines, modeled, unknown: 0, food: food.size };
 }
 
 const taxClasses = [
@@ -290,16 +298,26 @@ const taxClasses = [
   'mining', 'religious', 'tribal', 'urban', 'woodland',
 ];
 const localTaxes = new Set(taxClasses.map(type => `monthly_${type}_tax`));
-const localTaxMultipliers = new Set(['all_tax_mult', ...taxClasses.map(type => `${type}_tax_mult`)]);
-const localEconomyModifiers = new Map([
-  ['control_baseline_add', 'control'],
-  ['popular_opinion_add', 'opinion'],
-  ['province_size_baseline_add', 'growth'],
-]);
-const economicFields = ['tax', 'tax_conditioned', 'supply_tax', 'tax_mult', 'control', 'opinion', 'growth'];
+const localTaxMultipliers = new Set(taxClasses.map(type => `${type}_tax_mult`));
 
-// Modifier qualifiers apply to the county's culture, rite or holder. Use
-// only modifiers that can be attributed to this province or county.
+const coreModifiers = new Map([
+  ['control_baseline_add', ['control', 1]],
+  ['popular_opinion_add', ['opinion', 1]],
+  ['province_size_baseline_add', ['growth', 1]],
+  ['prosperity_growth', ['prosp', 1]],
+  ['prosperity_growth_factor', ['prosp', 0.25]],
+  ['prosperity_per_province_size_level', ['prosp_hi', 1]],
+  ['inverted_prosperity_per_province_size_level', ['prosp_lo', 1]],
+  ['building_slots_for_host_district', ['slots', 1]],
+  ['district_slot_add', ['slots', 2]],
+]);
+
+const economicFields = [
+  'tax', 'supply_tax', 'tax_mult',
+  'control', 'opinion', 'growth',
+  'prosp', 'prosp_hi', 'prosp_lo', 'slots',
+];
+
 function economyModifierGuard(kind, entries) {
   if (!kind) return '';
   const scopeChecks = {
@@ -318,13 +336,12 @@ function economyModifierGuard(kind, entries) {
     return key(perk) ? `county.holder.dynasty ?= { has_dynasty_perk = ${perk} }` : undefined;
   }
   if (!Object.hasOwn(scopeChecks, kind)) return undefined;
-  const check = scopeChecks[kind];
+  const [scope, trigger] = scopeChecks[kind];
   const tests = [];
   for (const field of ['parameter', 'not_parameter']) {
     const param = get(entries, field);
     if (param === undefined) continue;
     if (!key(param)) return undefined;
-    const [scope, trigger] = check;
     const test = `${trigger} = ${param}`;
     tests.push(`${scope} ?= { ${field === 'parameter' ? test : `NOT = { ${test} }`} }`);
   }
@@ -337,36 +354,44 @@ function economyModifierGuard(kind, entries) {
       tests.push(test);
     }
   }
-  // Optional geographic qualifiers can all be absent. Other keyed modifiers
-  // require a supported qualifier before contributing to the estimate.
   if (!tests.length && kind !== 'terrain') return undefined;
   return tests.sort(sorts).join(' ');
 }
 
-function supplyTaxTerms(entries, constants, named, { goods, categories }) {
+function collectSupplyTerms(entries, constants, named, { goods, categories }, fields) {
   const good = get(entries, 'trade_good');
   const category = get(entries, 'trade_good_category');
-  const hasNativeNeed = good === undefined ? categories.has(category) : category === undefined && goods.has(good);
-  if (!hasNativeNeed || get(entries, 'skip_internal_fullfilment') === 'yes' ||
-      get(entries, 'skip_internal_fulfillment') === 'yes') return [];
+  const hasNative = good === undefined ? categories.has(category) : category === undefined && goods.has(good);
+  if (!hasNative || get(entries, 'skip_internal_fullfilment') === 'yes' ||
+      get(entries, 'skip_internal_fulfillment') === 'yes') return;
   const need = amount(get(entries, 'amount') ?? '1', constants, named);
   const times = amount(get(entries, 'can_be_filled_multiple_times') ?? '1', constants, named);
-  if (need === undefined || times === undefined || Number(need) <= 0 || Number(times) <= 0) return [];
+  if (need === undefined || times === undefined || Number(need) <= 0 || Number(times) <= 0) return;
   const conditions = entries.filter(([name]) => !stores.has(name)).map(([name, value]) => guard(name, value));
-  if (!conditions.every(Boolean)) return [];
+  if (!conditions.every(Boolean)) return;
   const test = conditions.sort(sorts).join(' ');
   const modifiers = get(entries, 'modifiers');
-  if (!Array.isArray(modifiers)) return [];
-  const terms = [];
-  for (const [field, province] of modifiers) {
-    if (field !== 'province_modifier' || !Array.isArray(province)) continue;
-    for (const [name, raw] of province) {
-      if (!localTaxes.has(name)) continue;
+  if (!Array.isArray(modifiers)) return;
+  for (const [field, block] of modifiers) {
+    if ((field !== 'province_modifier' && field !== 'county_modifier') || !Array.isArray(block)) continue;
+    for (const [name, raw] of block) {
       const size = amount(raw, constants, named);
-      if (size !== undefined && Number(size) !== 0) terms.push({ size, times, test });
+      if (size === undefined || Number(size) === 0) continue;
+      if (field === 'province_modifier' && localTaxes.has(name)) {
+        fields.supply_tax.push({ size, times, test });
+      } else if (name === 'prosperity_growth') {
+        fields.prosp.push({ size, times, test, mult: 0.7 });
+      } else if (name === 'prosperity_growth_factor') {
+        fields.prosp.push({ size, times, test, mult: 0.15 });
+      } else if (name === 'control_baseline_add') {
+        fields.control.push({ size, times, test, mult: 0.6 });
+      } else if (name === 'popular_opinion_add') {
+        fields.opinion.push({ size, times, test, mult: 0.6 });
+      } else if (name === 'province_size_baseline_add') {
+        fields.growth.push({ size, times, test, mult: 0.6 });
+      }
     }
   }
-  return terms;
 }
 
 function localEconomyProfile({ data, constants }, named, trade) {
@@ -374,7 +399,7 @@ function localEconomyProfile({ data, constants }, named, trade) {
   for (const [field, entries] of data) {
     if (!Array.isArray(entries)) continue;
     if (field === 'trade_good_need') {
-      fields.supply_tax.push(...supplyTaxTerms(entries, constants, named, trade));
+      collectSupplyTerms(entries, constants, named, trade, fields);
       continue;
     }
     const modifier = /^(province|county)(?:_([a-z_]+))?_modifier$/.exec(field);
@@ -385,10 +410,19 @@ function localEconomyProfile({ data, constants }, named, trade) {
     for (const [name, raw] of entries) {
       const size = amount(raw, constants, named);
       if (size === undefined || Number(size) === 0) continue;
-      let target = localEconomyModifiers.get(name);
-      if (scope === 'province' && localTaxes.has(name)) target = test ? 'tax_conditioned' : 'tax';
-      if (localTaxMultipliers.has(name)) target = 'tax_mult';
-      if (target) fields[target].push({ size, times: '1', test });
+      if (scope === 'province' && localTaxes.has(name)) {
+        fields.tax.push({ size, times: '1', test, mult: test ? 0.7 : 1 });
+      } else if (name === 'all_tax_mult') {
+        fields.tax_mult.push({ size, times: '1', test, mult: 1 });
+      } else if (localTaxMultipliers.has(name)) {
+        fields.tax_mult.push({ size, times: '1', test, mult: 0.35 });
+      } else {
+        const mapped = coreModifiers.get(name);
+        if (mapped) {
+          const [target, mult] = mapped;
+          fields[target].push({ size, times: '1', test, mult });
+        }
+      }
     }
   }
   const days = amount(get(data, 'construction_time'), constants, named);
@@ -397,26 +431,35 @@ function localEconomyProfile({ data, constants }, named, trade) {
 
 function generateEconomyProfiles(layers, named, destination, readDatabase) {
   const buildings = readDatabase(layers, 'common/buildings');
-  const districts = readDatabase(layers, 'common/districts');
-  const holdings = readDatabase(layers, 'common/holdings');
   const trade = {
     goods: readDatabase(layers, 'common/trade/trade_good_types'),
     categories: readDatabase(layers, 'common/trade/trade_good_categories'),
   };
-  const previous = new Map(), profiles = new Map(), shared = new Map();
+  const previous = new Map(), nextMap = new Map(), profiles = new Map(), shared = new Map();
   for (const [id, definition] of buildings) {
     if (!Array.isArray(definition.data)) continue;
     const next = get(definition.data, 'next_building');
-    if (key(next)) previous.set(next, id);
+    if (key(next)) {
+      previous.set(next, id);
+      nextMap.set(id, next);
+    }
     profiles.set(id, localEconomyProfile(definition, named, trade));
   }
+  const terminalOf = (id) => {
+    let cur = id;
+    const seen = new Set([id]);
+    while (nextMap.has(cur) && profiles.has(nextMap.get(cur)) && !seen.has(nextMap.get(cur))) {
+      cur = nextMap.get(cur);
+      seen.add(cur);
+    }
+    return cur;
+  };
+
   const lines = [
-    '# Generated native building deltas. Supply tax is separate from direct local bonuses.',
-    '# Base construction days precede engine speed modifiers.',
-    '# Province scope. All numeric fields default to zero. Known signals a catalog entry, not a complete simulation.',
+    '# Generated slim first-principles economy profiles (v0.17.0).',
+    '# Province scope. Only core 1.21 fields + Lv1 chain ceiling (max_core).',
     'dau_economy_apply_building_profile_effect = {',
-    ...[...economicFields, 'days'].map(field => `    set_variable = { name = dau_econ_${field} value = 0 }`),
-    '    remove_variable = dau_econ_known',
+    ...[...economicFields, 'max_core', 'days'].map(f => `    set_variable = { name = dau_econ_${f} value = 0 }`),
     '    if = {',
     '        limit = { exists = scope:dau_economy_building }',
     '        switch = {',
@@ -425,55 +468,53 @@ function generateEconomyProfiles(layers, named, destination, readDatabase) {
   let withTax = 0, withSupplyTax = 0, withDays = 0;
   for (const id of [...profiles.keys()].sort(sorts)) {
     const { fields, days } = profiles.get(id);
-    const baseline = profiles.get(previous.get(id))?.fields ?? {};
-    const changes = economicFields.map(field => [field, difference(fields[field], baseline[field], false)]);
-    if (changes.some(([field, delta]) => field.startsWith('tax') && delta !== '0')) withTax++;
-    if (changes.some(([field, delta]) => field === 'supply_tax' && delta !== '0')) withSupplyTax++;
+    const prevId = previous.get(id);
+    const baseline = profiles.get(prevId)?.fields ?? {};
+    const changes = economicFields.map(f => [f, difference(fields[f], baseline[f], false)]);
+    if (changes.some(([f, d]) => (f === 'tax' || f === 'supply_tax') && d !== '0')) withTax++;
+    if (changes.some(([f, d]) => f === 'supply_tax' && d !== '0')) withSupplyTax++;
+    if (!prevId) {
+      const tipId = terminalOf(id);
+      if (tipId !== id) {
+        const tf = profiles.get(tipId).fields;
+        const maxCore = difference([
+          ...tf.growth.map(t => ({ ...t, mult: (t.mult ?? 1) * 0.1 })),
+          ...tf.prosp.map(t => ({ ...t, mult: (t.mult ?? 1) * 15 })),
+          ...tf.prosp_hi.map(t => ({ ...t, mult: (t.mult ?? 1) * 40 })),
+          ...tf.prosp_lo.map(t => ({ ...t, mult: (t.mult ?? 1) * 20 })),
+          ...tf.control.map(t => ({ ...t, mult: (t.mult ?? 1) * 0.25 })),
+          ...tf.opinion.map(t => ({ ...t, mult: (t.mult ?? 1) * 0.2 })),
+          ...tf.tax.map(t => ({ ...t, mult: (t.mult ?? 1) * 1.5 })),
+          ...tf.supply_tax.map(t => ({ ...t, mult: (t.mult ?? 1) * 0.9 })),
+        ], [], false);
+        if (maxCore !== '0') changes.push(['max_core', maxCore]);
+      }
+    }
     if (days !== undefined) {
       changes.push(['days', days]);
       withDays++;
     }
     const assignments = changes
-      .filter(([, delta]) => delta !== '0')
-      .map(([field, delta]) => `set_variable = { name = dau_econ_${field} value = ${delta} }`);
-    const signature = assignments.join('\n');
-    if (!shared.has(signature)) shared.set(signature, { assignments, ids: [] });
-    shared.get(signature).ids.push(id);
+      .filter(([, d]) => d !== '0')
+      .map(([f, d]) => `set_variable = { name = dau_econ_${f} value = ${d} }`);
+    const sig = assignments.join('\n');
+    if (!shared.has(sig)) shared.set(sig, { assignments, ids: [] });
+    shared.get(sig).ids.push(id);
   }
   const effects = [];
   let aliases = 0;
   for (const { ids, assignments } of shared.values()) {
-    const statements = ['set_variable = dau_econ_known', ...assignments];
+    if (!assignments.length) continue;
     if (ids.length === 1) {
-      lines.push(`            building_type:${ids[0]} = {`, ...statements.map(line => `                ${line}`), '            }');
+      lines.push(`            building_type:${ids[0]} = {`, ...assignments.map(a => `                ${a}`), '            }');
     } else {
-      const alias = `dau_economy_profile_${++aliases}_effect`;
-      effects.push('', `${alias} = {`, ...statements.map(line => `    ${line}`), '}');
+      const alias = `dau_econ_p_${++aliases}_effect`;
+      effects.push(`${alias} = {`, ...assignments.map(a => `    ${a}`), '}');
       for (const id of ids) lines.push(`            building_type:${id} = { ${alias} = yes }`);
     }
   }
-  lines.push('            fallback = { }', '        }', '    }', '}', '',
-    '# Bind a new holding type to its native primary district building.',
-    'dau_economy_bind_holding_profile_effect = {',
-    '    clear_saved_scope = dau_economy_building',
-    '    if = {',
-    '        limit = { exists = scope:dau_economy_holding }',
-    '        switch = {',
-    '            trigger = scope:dau_economy_holding');
-  let linkedHoldings = 0;
-  for (const id of [...holdings.keys()].sort(sorts)) {
-    const holding = holdings.get(id).data;
-    if (!Array.isArray(holding)) continue;
-    const district = districts.get(get(holding, 'primary_district'))?.data;
-    if (!Array.isArray(district)) continue;
-    const building = get(district, 'primary_building');
-    if (!profiles.has(building)) continue;
-    lines.push(`            holding_type:${id} = { building_type:${building} = { save_scope_as = dau_economy_building } }`);
-    linkedHoldings++;
-  }
-  lines.push('            fallback = { }', '        }', '    }', '}', ...effects);
-  if (!profiles.size) throw new Error('No native economic building profiles found.');
-  return { destination, lines, modeled: profiles.size, withTax, withSupplyTax, withDays, linkedHoldings };
+  lines.push('            fallback = { }', '        }', '    }', '}', '', ...effects);
+  return { destination, lines, modeled: profiles.size, withTax, withSupplyTax, withDays, linkedHoldings: 0 };
 }
 
 module.exports = { generateMarkets, generateEconomyProfiles };

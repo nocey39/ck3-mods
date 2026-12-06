@@ -1,22 +1,91 @@
-﻿on_building_completed = { on_actions = { dau_market_project_completed } }
-on_building_cancelled = { on_actions = { dau_market_project_cancelled } }
+﻿on_building_completed = { on_actions = { dau_market_project_completed dau_upgrade_wake_province dau_land_time_cleanup dau_unknown_build_completed } }
+on_building_cancelled = { on_actions = { dau_market_project_cancelled dau_upgrade_wake_province dau_land_time_cleanup dau_unknown_build_cancelled } }
+on_holding_razed = { on_actions = { dau_land_time_cleanup_force } }
+on_domicile_building_completed = { on_actions = { dau_domicile_time_cleanup } }
+on_domicile_building_cancelled = { on_actions = { dau_domicile_time_cleanup } }
 
+# 建筑完工或取消时立即清除本伯爵领内所有省份的无物可建冷却（主城/区划完工可能解锁同县新槽位）。
+dau_upgrade_wake_province = {
+	effect = {
+		remove_variable = dau_up_idle_cd
+		county ?= {
+			every_county_province = {
+				remove_variable = dau_up_idle_cd
+			}
+		}
+	}
+}
+
+# 领地/商站/新地产自动建设完工或取消时，立即撤除仅用于该次自动建设的临时省份工期修正。
+dau_land_time_cleanup = {
+	effect = {
+		dau_reconcile_land_time_modifier_effect = yes
+	}
+}
+
+# 注意：CK3 原版 on_holding_razed 的 root 为执行夷平的角色，省份在 scope:province！
+dau_land_time_cleanup_force = {
+	effect = {
+		scope:province ?= {
+			dau_clear_land_time_modifier_effect = yes
+			clear_variable_list = dau_up_unknown_started
+			if = { limit = { has_variable = dau_up_last_unknown_type } remove_variable = dau_up_last_unknown_type }
+		}
+	}
+}
+
+# 未知/第三方建筑完工时清除待取消指针（保留 dau_up_unknown_started 防 1↔2 级降级循环）。
+dau_unknown_build_completed = {
+	trigger = { has_variable = dau_up_last_unknown_type }
+	effect = {
+		remove_variable = dau_up_last_unknown_type
+	}
+}
+
+# 未知/第三方建筑在完工前被取消时，撤回本轮已开工记录，允许之后重新建造。
+dau_unknown_build_cancelled = {
+	trigger = { has_variable = dau_up_last_unknown_type }
+	effect = {
+		if = {
+			limit = { has_variable_list = dau_up_unknown_started }
+			remove_list_variable = { name = dau_up_unknown_started target = var:dau_up_last_unknown_type }
+		}
+		remove_variable = dau_up_last_unknown_type
+	}
+}
+
+# 住所自动建设完工或取消时，立即撤除角色身上的临时住所工期修正（确保后续手动点击走 100% 原版工期）。
+dau_domicile_time_cleanup = {
+	effect = {
+		scope:owner ?= {
+			dau_clear_domicile_time_modifier_effect = yes
+		}
+	}
+}
+
+# 仅静默清理旧存档可能遗留的标记（v0.17.0 已移除 32 天市场冻结）。
 dau_market_project_completed = {
-    trigger = { has_variable = { name = dau_market_project name = dau_market_new_holding } }
-    effect = {
-        remove_variable = dau_market_project
-        remove_variable = dau_market_new_holding
-        # A market and its routes settle on their own monthly ticks.
-        barony.trade_market.trade_market_owner ?= {
-            set_variable = { name = dau_market_settling value = yes days = 32 }
-        }
-    }
+	trigger = {
+		OR = {
+			has_variable = dau_market_project
+			has_variable = dau_market_new_holding
+		}
+	}
+	effect = {
+		remove_variable = dau_market_project
+		remove_variable = dau_market_new_holding
+	}
 }
 
 dau_market_project_cancelled = {
-    trigger = { has_variable = { name = dau_market_project name = dau_market_new_holding } }
-    effect = {
-        remove_variable = dau_market_project
-        remove_variable = dau_market_new_holding
-    }
+	trigger = {
+		OR = {
+			has_variable = dau_market_project
+			has_variable = dau_market_new_holding
+		}
+	}
+	effect = {
+		remove_variable = dau_market_project
+		remove_variable = dau_market_new_holding
+	}
 }

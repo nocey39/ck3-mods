@@ -1,119 +1,985 @@
-﻿widget = { name = "dau_land_overlay" size = { 100% 100% } layer = middle visible = "[And(Not(IsObserver), GetPlayer.IsValid)]" dau_land_settings_panel = {} }
+﻿widget = {
+    name = "dau_land_overlay"
+    size = { 100% 100% }
+    layer = middle
+    visible = "[And(Not(IsObserver), GetPlayer.IsValid)]"
+    dau_land_settings_panel = {}
+}
+
 types dau_land_types {
     type dau_land_checkbox = button_checkbox_label {
         onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-        blockoverride "checkbox" { checked = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+        blockoverride "checkbox" {
+            checked = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
     }
+
     type dau_land_option = button_standard {
+        layoutpolicy_horizontal = expanding
+        size = { 0 34 }
         onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-        blockoverride "button_standard_current" { visible = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
-        buttonText = { text_single = { size = { 100% 100% } autoresize = no margin = { 10 0 }
-        align = center|nobaseline fontsize = 16 default_format = "#clickable" alwaystransparent = yes } }
-    }
-    type dau_land_settings_panel = widget {
-        name = "dau_land_settings_panel" parentanchor = center size = { 640 560 } layer = middle filter_mouse = all alwaystransparent = no
-        datacontext = "[GetPlayer]" datacontext = "[GetScriptedGui('dau_land_panel_gui')]"
-        visible = "[GetPlayer.MakeScope.Var('dau_land_panel_open').IsSet]"
-        using = Window_Background using = Window_Decoration
-        text_single = { parentanchor = top|left position = { 110 20 } size = { 420 32 } autoresize = no
-            align = center|vcenter text = "dau_land_panel_title" fontsize = 26 default_format = "#high" }
-        button_close = { name = "dau_land_close" parentanchor = top|left position = { 558 24 } size = { 32 32 }
-            shortcut = "close_window" onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "CLOSE_TOOLTIP" }
-        widget = { name = "dau_land_fixed_overview" parentanchor = top|left position = { 48 68 } size = { 504 104 }
-            background = { using = Background_Area alpha = 0.35 }
-            dau_land_checkbox = { position = { 12 4 } size = { 328 34 }
-                datacontext = "[GetScriptedGui('dau_land_toggle_gui')]"
-                tooltip = "dau_land_enabled_help"
-                blockoverride "text" { text = "dau_land_enabled_label" fontsize = 16 }
+        down = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        buttonText = {
+            text_single = {
+                size = { 100% 100% }
+                autoresize = no
+                margin = { 6 0 }
+                align = center|nobaseline
+                fontsize = 15
+                default_format = "#clickable"
+                alwaystransparent = yes
             }
-            button_primary = { tooltip = "dau_land_check_help"
-                position = { 348 4 } size = { 144 36 } text = "dau_check_now"
-                datacontext = "[GetScriptedGui('dau_land_check_gui')]"
-                onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                buttonText = { text_single = { size = { 100% 100% } autoresize = no margin = { 10 0 }
-                    align = center|nobaseline fontsize = 17 default_format = "#clickable" alwaystransparent = yes } }
-            }
-            text_multi = { name = "dau_land_fixed_status" position = { 12 46 } size = { 480 52 } max_width = 480 autoresize = no
-                text = "dau_upgrade_status_display" fontsize = 16 align = left tooltip = "dau_land_rules_note" }
         }
-        scrollbox = { parentanchor = top|left position = { 48 184 } size = { 544 340 }
-            blockoverride "scrollbox_margins" { margin_top = 0 margin_bottom = 0 margin_left = 0 margin_right = 0 }
-            blockoverride "scrollbox_background" {} blockoverride "scrollbox_background_fade" {}
-            blockoverride "scrollbox_content" {
-                vbox = { name = "dau_land_settings_body" minimumsize = { 504 0 } layoutpolicy_vertical = preferred ignoreinvisible = yes spacing = 12
-                    widget = { name = "dau_land_construction_settings" size = { 504 70 }
-                        text_single = { position = { 0 0 } size = { 504 24 }
-                            autoresize = no align = left|vcenter text = "dau_ui_construction" fontsize = 18 default_format = "#high" }
-                        widget = { name = "dau_land_scope_options" position = { 0 32 } size = { 504 36 }
-                            text_single = { position = { 0 0 } size = { 104 36 }
-                                autoresize = no align = left|vcenter text = "dau_ui_scope_label" fontsize = 16 }
-                            dau_land_checkbox = { position = { 108 1 } size = { 128 34 }
+    }
+
+    type dau_land_step_btn = button_standard {
+        size = { 64 34 }
+        onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        buttonText = {
+            text_single = {
+                size = { 100% 100% }
+                autoresize = no
+                margin = { 4 0 }
+                align = center|nobaseline
+                fontsize = 14
+                default_format = "#clickable"
+                alwaystransparent = yes
+            }
+        }
+    }
+
+    type dau_land_settings_panel = window {
+        name = "dau_land_settings_panel"
+        parentanchor = center
+        size = { 680 812 }
+        layer = middle
+        movable = yes
+        filter_mouse = all
+        alwaystransparent = no
+        datacontext = "[GetPlayer]"
+        datacontext = "[GetScriptedGui('dau_land_panel_gui')]"
+        visible = "[GetPlayer.MakeScope.Var('dau_land_panel_open').IsSet]"
+        using = Window_Background
+        using = Window_Decoration
+
+        vbox = {
+            using = Window_Margins
+            spacing = 0
+
+            # === 标题栏 ===
+            header_pattern = {
+                layoutpolicy_horizontal = expanding
+                blockoverride "header_text" {
+                    text = "dau_land_panel_title"
+                }
+                blockoverride "button_close" {
+                    shortcut = "close_window"
+                    onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    tooltip = "CLOSE_TOOLTIP"
+                }
+            }
+
+            # === 顶部固定总控与状态卡 ===
+            vbox = {
+                layoutpolicy_horizontal = expanding
+                margin = { 16 8 }
+                margin_bottom = 4
+
+                vbox = {
+                    layoutpolicy_horizontal = expanding
+                    margin = { 14 8 }
+                    spacing = 6
+
+                    background = {
+                        using = Background_Area_Dark
+                        alpha = 0.85
+                    }
+                    background = {
+                        using = Background_Frame
+                        alpha = 0.65
+                    }
+
+                    hbox = {
+                        layoutpolicy_horizontal = expanding
+                        spacing = 10
+
+                        dau_land_checkbox = {
+                            datacontext = "[GetScriptedGui('dau_land_toggle_gui')]"
+                            tooltip = "dau_land_enabled_help"
+                            blockoverride "text" {
+                                text = "dau_land_enabled_label"
+                                fontsize = 16
+                                default_format = "#high"
+                            }
+                        }
+
+                        expand = {}
+
+                        button_standard = {
+                            size = { 126 34 }
+                            visible = "[GetScriptedGui('dau_switch_to_domicile_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                            text = "dau_switch_to_domicile_btn"
+                            tooltip = "dau_switch_to_domicile_help"
+                            datacontext = "[GetScriptedGui('dau_switch_to_domicile_gui')]"
+                            onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                            enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                            buttonText = {
+                                text_single = {
+                                    size = { 100% 100% }
+                                    autoresize = no
+                                    margin = { 6 0 }
+                                    align = center|nobaseline
+                                    fontsize = 14
+                                    default_format = "#clickable"
+                                    alwaystransparent = yes
+                                }
+                            }
+                        }
+
+                        button_primary = {
+                            size = { 132 34 }
+                            text = "dau_check_now"
+                            tooltip = "dau_land_check_help"
+                            datacontext = "[GetScriptedGui('dau_land_check_gui')]"
+                            onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                            enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                            buttonText = {
+                                text_single = {
+                                    size = { 100% 100% }
+                                    autoresize = no
+                                    margin = { 6 0 }
+                                    align = center|nobaseline
+                                    fontsize = 15
+                                    default_format = "#clickable"
+                                    alwaystransparent = yes
+                                }
+                            }
+                        }
+                    }
+
+                    divider_light = {
+                        layoutpolicy_horizontal = expanding
+                    }
+
+                    text_multi = {
+                        name = "dau_land_fixed_status"
+                        layoutpolicy_horizontal = expanding
+                        minimumsize = { 0 22 }
+                        max_width = 516
+                        autoresize = yes
+                        text = "dau_upgrade_status_display"
+                        fontsize = 14
+                        align = left|vcenter
+                        tooltip = "dau_land_check_help"
+                    }
+
+                    text_single = {
+                        name = "dau_land_pool_progress"
+                        layoutpolicy_horizontal = expanding
+                        visible = "[And(EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('dau_up_group_3').GetValue, '(CFixedPoint)1'), And(GetPlayer.MakeScope.Var('dau_up_cur_kingdom').IsSet, GetPlayer.MakeScope.Var('dau_up_cur_duchy').IsSet))]"
+                        text = "dau_upgrade_pool_display"
+                        fontsize = 13
+                        default_format = "#weak"
+                        align = left|nobaseline
+                        tooltip = "dau_upgrade_pool_help"
+                    }
+                }
+            }
+
+            # === 极简双分页标签栏：基础设置（开箱即用） | 开拓与高级 ===
+            hbox = {
+                layoutpolicy_horizontal = expanding
+                margin = { 16 0 }
+                margin_top = 2
+
+                button_tab = {
+                    layoutpolicy_horizontal = expanding
+                    onclick = "[GetVariableSystem.Set('dau_up_tab', 'basic')]"
+                    down = "[Not(GetVariableSystem.HasValue('dau_up_tab', 'advanced'))]"
+                    tooltip = "dau_upgrade_tab_basic_help"
+                    blockoverride "tab_label" {
+                        text = "dau_upgrade_tab_basic"
+                        fontsize = 15
+                    }
+                }
+
+                button_tab = {
+                    layoutpolicy_horizontal = expanding
+                    onclick = "[GetVariableSystem.Set('dau_up_tab', 'advanced')]"
+                    down = "[GetVariableSystem.HasValue('dau_up_tab', 'advanced')]"
+                    tooltip = "dau_upgrade_tab_advanced_help"
+                    blockoverride "tab_label" {
+                        text = "dau_upgrade_tab_advanced"
+                        fontsize = 15
+                    }
+                }
+            }
+
+            # === 分页一：基础设置（帮谁建 · 发展方向 · 预算与速度） ===
+            vbox = {
+                name = "dau_tab_page_basic"
+                layoutpolicy_horizontal = expanding
+                layoutpolicy_vertical = expanding
+                visible = "[Not(GetVariableSystem.HasValue('dau_up_tab', 'advanced'))]"
+                margin = { 16 8 }
+                spacing = 8
+
+                # 卡片 1：管理范围
+                vbox = {
+                    layoutpolicy_horizontal = expanding
+                    background = { using = Background_Area_With_Header }
+
+                    hbox = {
+                        layoutpolicy_horizontal = expanding
+                        minimumsize = { 0 32 }
+                        margin = { 14 0 }
+
+                        text_single = {
+                            text = "dau_upgrade_card_scope_title"
+                            fontsize = 16
+                            default_format = "#high"
+                            align = nobaseline
+                            tooltip = "dau_upgrade_ui_scope_help"
+                        }
+                        expand = {}
+                        text_single = {
+                            text = "dau_upgrade_card_scope_hint"
+                            fontsize = 13
+                            default_format = "#weak"
+                            align = nobaseline
+                        }
+                    }
+
+                    vbox = {
+                        layoutpolicy_horizontal = expanding
+                        margin = { 14 7 }
+                        spacing = 6
+
+                        hbox = {
+                            layoutpolicy_horizontal = expanding
+                            spacing = 10
+
+                            dau_land_checkbox = {
+                                layoutpolicy_horizontal = expanding
                                 datacontext = "[GetScriptedGui('dau_land_group_1_gui')]"
-                                tooltip = "dau_land_scope_help"
-                                blockoverride "text" { text = "dau_land_zone_group_1_label" fontsize = 16 }
+                                tooltip = "dau_upgrade_ui_group_1_help"
+                                blockoverride "text" { text = "dau_land_group_1" fontsize = 15 }
                             }
-                            dau_land_checkbox = { position = { 240 1 } size = { 128 34 }
+                            dau_land_checkbox = {
+                                layoutpolicy_horizontal = expanding
                                 datacontext = "[GetScriptedGui('dau_land_group_2_gui')]"
-                                tooltip = "dau_land_scope_help"
-                                blockoverride "text" { text = "dau_land_zone_group_2_label" fontsize = 16 }
+                                tooltip = "dau_upgrade_ui_group_2_help"
+                                blockoverride "text" { text = "dau_land_group_2" fontsize = 15 }
                             }
-                            dau_land_checkbox = { position = { 372 1 } size = { 128 34 }
+                            dau_land_checkbox = {
+                                layoutpolicy_horizontal = expanding
                                 datacontext = "[GetScriptedGui('dau_land_group_3_gui')]"
-                                tooltip = "dau_land_scope_help"
-                                blockoverride "text" { text = "dau_land_zone_group_3_label" fontsize = 16 }
+                                tooltip = "dau_upgrade_ui_group_3_help"
+                                blockoverride "text" { text = "dau_land_group_3" fontsize = 15 }
+                            }
+                        }
+
+                        divider_light = {
+                            layoutpolicy_horizontal = expanding
+                        }
+
+                        hbox = {
+                            layoutpolicy_horizontal = expanding
+                            spacing = 10
+
+                            dau_land_checkbox = {
+                                layoutpolicy_horizontal = expanding
+                                datacontext = "[GetScriptedGui('dau_land_allow_upgrades_gui')]"
+                                tooltip = "dau_upgrade_ui_allow_upgrades_help"
+                                blockoverride "text" { text = "dau_upgrade_ui_allow_upgrades" fontsize = 15 }
+                            }
+                            dau_land_checkbox = {
+                                layoutpolicy_horizontal = expanding
+                                datacontext = "[GetScriptedGui('dau_land_allow_new_gui')]"
+                                tooltip = "dau_upgrade_ui_allow_new_help"
+                                blockoverride "text" { text = "dau_upgrade_ui_allow_new" fontsize = 15 }
+                            }
+                            dau_land_checkbox = {
+                                layoutpolicy_horizontal = expanding
+                                datacontext = "[GetScriptedGui('dau_land_allow_districts_gui')]"
+                                tooltip = "dau_upgrade_ui_allow_districts_help"
+                                blockoverride "text" { text = "dau_upgrade_ui_allow_districts" fontsize = 15 }
                             }
                         }
                     }
-                    widget = { name = "dau_land_prices_timing" size = { 504 74 }
-                        text_single = { position = { 0 0 } size = { 504 24 }
-                            autoresize = no align = left|vcenter text = "dau_land_ui_costs" fontsize = 18 default_format = "#high" }
-                        widget = { name = "dau_land_cost_controls" position = { 0 30 } size = { 504 40 }
-                            text_single = { position = { 12 0 } size = { 260 40 }
-                                autoresize = no align = left|vcenter text = "dau_ui_cost_label" fontsize = 18 tooltip = "dau_cost_help" }
-                            button_standard = { name = "dau_land_cost_minus" tooltip = "dau_cost_step"
-                                position = { 288 3 } size = { 40 34 } text = "dau_minus"
-                                datacontext = "[GetScriptedGui('dau_land_cost_sub_gui')]"
-                                onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                buttonText = { text_single = { size = { 100% 100% } autoresize = no margin = { 10 0 }
-                                    align = center|nobaseline fontsize = 17 default_format = "#clickable" alwaystransparent = yes } }
-                            }
-                            text_single = { position = { 336 3 } size = { 96 34 }
-                                autoresize = no align = center|vcenter text = "dau_upgrade_cost_value" fontsize = 18 tooltip = "dau_cost_help" default_format = "#high" }
-                            button_standard = { name = "dau_land_cost_plus" tooltip = "dau_cost_step"
-                                position = { 444 3 } size = { 40 34 } text = "dau_plus"
-                                datacontext = "[GetScriptedGui('dau_land_cost_add_gui')]"
-                                onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                buttonText = { text_single = { size = { 100% 100% } autoresize = no margin = { 10 0 }
-                                    align = center|nobaseline fontsize = 17 default_format = "#clickable" alwaystransparent = yes } }
-                            }
+                }
+
+                # 卡片 2：发展方向（底层自动按 粮 > 稳 > 规模繁荣 > 税收军事 运行）
+                vbox = {
+                    layoutpolicy_horizontal = expanding
+                    background = { using = Background_Area_With_Header }
+
+                    hbox = {
+                        layoutpolicy_horizontal = expanding
+                        minimumsize = { 0 32 }
+                        margin = { 14 0 }
+
+                        text_single = {
+                            text = "dau_upgrade_ui_focus_title"
+                            fontsize = 16
+                            default_format = "#high"
+                            align = nobaseline
+                            tooltip = "dau_upgrade_ui_focus_help"
+                        }
+                        expand = {}
+                        text_single = {
+                            text = "dau_upgrade_auto_chain_hint"
+                            fontsize = 13
+                            default_format = "#weak"
+                            align = nobaseline
                         }
                     }
-                    widget = { name = "dau_land_schedule" size = { 504 116 }
-                        text_single = { position = { 0 0 } size = { 504 24 }
-                            autoresize = no align = left|vcenter text = "dau_ui_schedule" fontsize = 18 default_format = "#high" }
-                        widget = { name = "dau_land_batch_schedule" position = { 0 32 } size = { 504 36 } tooltip = "dau_land_batch_help"
-                            text_single = { position = { 0 0 } size = { 136 36 }
-                                autoresize = no align = left|vcenter text = "dau_ui_batch_label" fontsize = 16 }
-                            dau_land_option = { position = { 144 1 } size = { 112 34 }
-                                datacontext = "[GetScriptedGui('dau_land_batch_5_gui')]" text = "dau_ui_batch_5" }
-                            dau_land_option = { position = { 264 1 } size = { 112 34 }
-                                datacontext = "[GetScriptedGui('dau_land_batch_10_gui')]" text = "dau_ui_batch_10" }
-                            dau_land_option = { position = { 384 1 } size = { 112 34 }
-                                datacontext = "[GetScriptedGui('dau_land_batch_20_gui')]" text = "dau_ui_batch_20" }
+
+                    vbox = {
+                        layoutpolicy_horizontal = expanding
+                        margin = { 12 7 }
+                        spacing = 6
+
+                        hbox = {
+                            layoutpolicy_horizontal = expanding
+                            spacing = 6
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_focus_1_gui')]"
+                                text = "dau_upgrade_ui_focus_1"
+                                tooltip = "dau_upgrade_focus_desc_1"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_focus_2_gui')]"
+                                text = "dau_upgrade_ui_focus_2"
+                                tooltip = "dau_upgrade_focus_desc_2"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_focus_3_gui')]"
+                                text = "dau_upgrade_ui_focus_3"
+                                tooltip = "dau_upgrade_focus_desc_3"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_focus_4_gui')]"
+                                text = "dau_upgrade_ui_focus_4"
+                                tooltip = "dau_upgrade_focus_desc_4"
+                            }
                         }
-                        widget = { name = "dau_land_interval_schedule" position = { 0 76 } size = { 504 36 } tooltip = "dau_land_three_day_schedule_help"
-                            text_single = { position = { 0 0 } size = { 136 36 } autoresize = no align = left|vcenter text = "dau_interval_title" fontsize = 16 }
-                            dau_land_option = { position = { 144 1 } size = { 112 34 }
-                                datacontext = "[GetScriptedGui('dau_land_interval_3_gui')]" text = "dau_ui_interval_3" }
-                            dau_land_option = { position = { 264 1 } size = { 112 34 }
-                                datacontext = "[GetScriptedGui('dau_land_interval_7_gui')]" text = "dau_ui_interval_7" }
-                            dau_land_option = { position = { 384 1 } size = { 112 34 }
-                                datacontext = "[GetScriptedGui('dau_land_interval_1_gui')]" text = "dau_ui_interval_1" }
+
+                        text_multi = {
+                            layoutpolicy_horizontal = expanding
+                            max_width = 520
+                            autoresize = yes
+                            text = "dau_upgrade_focus_desc_display"
+                            fontsize = 13
+                            default_format = "#weak"
+                            align = left
+                        }
+                    }
+                }
+
+                # 卡片 3：预算与速度（直放首页，一步到位）
+                vbox = {
+                    layoutpolicy_horizontal = expanding
+                    background = { using = Background_Area_With_Header }
+
+                    hbox = {
+                        layoutpolicy_horizontal = expanding
+                        minimumsize = { 0 32 }
+                        margin = { 14 0 }
+
+                        text_single = {
+                            text = "dau_upgrade_ui_budget_title"
+                            fontsize = 16
+                            default_format = "#high"
+                            align = nobaseline
+                        }
+                        expand = {}
+                        text_single = {
+                            text = "dau_upgrade_card_budget_hint"
+                            fontsize = 13
+                            default_format = "#weak"
+                            align = nobaseline
+                        }
+                    }
+
+                    vbox = {
+                        layoutpolicy_horizontal = expanding
+                        margin = { 14 8 }
+                        spacing = 7
+
+                        # 保留资金
+                        hbox = {
+                            layoutpolicy_horizontal = expanding
+                            spacing = 6
+
+                            text_single = {
+                                size = { 84 34 }
+                                autoresize = no
+                                align = left|vcenter
+                                text = "dau_upgrade_ui_reserve_label"
+                                fontsize = 15
+                                tooltip = "dau_upgrade_ui_reserve_help"
+                            }
+                            dau_land_step_btn = {
+                                name = "dau_land_reserve_minus_500"
+                                text = "dau_upgrade_minus_500"
+                                tooltip = "dau_upgrade_ui_reserve_step_500"
+                                datacontext = "[GetScriptedGui('dau_land_reserve_sub_500_gui')]"
+                            }
+                            dau_land_step_btn = {
+                                name = "dau_land_reserve_minus"
+                                text = "dau_upgrade_minus_100"
+                                tooltip = "dau_upgrade_ui_reserve_step"
+                                datacontext = "[GetScriptedGui('dau_land_reserve_sub_gui')]"
+                            }
+                            widget = {
+                                layoutpolicy_horizontal = expanding
+                                size = { 0 34 }
+                                background = {
+                                    using = Background_Area_Dark
+                                    alpha = 0.8
+                                }
+                                text_single = {
+                                    size = { 100% 100% }
+                                    autoresize = no
+                                    align = center|vcenter
+                                    text = "dau_upgrade_reserve_value"
+                                    fontsize = 17
+                                    default_format = "#high"
+                                    tooltip = "dau_upgrade_ui_reserve_help"
+                                }
+                            }
+                            dau_land_step_btn = {
+                                name = "dau_land_reserve_plus"
+                                text = "dau_upgrade_plus_100"
+                                tooltip = "dau_upgrade_ui_reserve_step"
+                                datacontext = "[GetScriptedGui('dau_land_reserve_add_gui')]"
+                            }
+                            dau_land_step_btn = {
+                                name = "dau_land_reserve_plus_500"
+                                text = "dau_upgrade_plus_500"
+                                tooltip = "dau_upgrade_ui_reserve_step_500"
+                                datacontext = "[GetScriptedGui('dau_land_reserve_add_500_gui')]"
+                            }
+                        }
+
+                        # 花费比例（纯减费 6 档）
+                        hbox = {
+                            layoutpolicy_horizontal = expanding
+                            spacing = 5
+                            tooltip = "dau_upgrade_ui_cost_help"
+
+                            text_single = {
+                                size = { 84 34 }
+                                autoresize = no
+                                align = left|vcenter
+                                text = "dau_upgrade_ui_cost_label"
+                                fontsize = 15
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_cost_100_gui')]"
+                                text = "dau_tier_100"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_cost_75_gui')]"
+                                text = "dau_tier_75"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_cost_50_gui')]"
+                                text = "dau_tier_50"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_cost_25_gui')]"
+                                text = "dau_tier_25"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_cost_10_gui')]"
+                                text = "dau_tier_10"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_cost_0_gui')]"
+                                text = "dau_tier_cost_free"
+                            }
+                        }
+
+                        # 建造耗时（纯加速 6 档）
+                        hbox = {
+                            layoutpolicy_horizontal = expanding
+                            spacing = 5
+                            tooltip = "dau_upgrade_ui_time_help"
+
+                            text_single = {
+                                size = { 84 34 }
+                                autoresize = no
+                                align = left|vcenter
+                                text = "dau_upgrade_ui_time_label"
+                                fontsize = 15
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_time_100_gui')]"
+                                text = "dau_tier_100"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_time_75_gui')]"
+                                text = "dau_tier_75"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_time_50_gui')]"
+                                text = "dau_tier_50"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_time_25_gui')]"
+                                text = "dau_tier_25"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_time_10_gui')]"
+                                text = "dau_tier_10"
+                            }
+                            dau_land_option = {
+                                datacontext = "[GetScriptedGui('dau_land_time_0_gui')]"
+                                text = "dau_tier_time_fastest"
+                            }
+                        }
+
+                        # 原版角色折扣联动 + 实时倍率
+                        hbox = {
+                            layoutpolicy_horizontal = expanding
+                            spacing = 8
+
+                            dau_land_checkbox = {
+                                datacontext = "[GetScriptedGui('dau_land_use_mod_discount_gui')]"
+                                tooltip = "dau_upgrade_ui_mod_discount_help"
+                                blockoverride "text" {
+                                    text = "dau_upgrade_ui_mod_discount_label"
+                                    fontsize = 14
+                                }
+                            }
+                            expand = {}
+                            text_single = {
+                                text = "dau_upgrade_mod_discount_live"
+                                fontsize = 13
+                                default_format = "#weak"
+                                align = right|nobaseline
+                                tooltip = "dau_upgrade_ui_mod_discount_help"
+                            }
+                        }
+
+                        text_multi = {
+                            layoutpolicy_horizontal = expanding
+                            max_width = 520
+                            autoresize = yes
+                            text = "dau_upgrade_budget_currency_note"
+                            fontsize = 13
+                            default_format = "#weak"
+                            align = left
+                        }
+                    }
+                }
+
+                expand = {}
+            }
+
+            # === 分页二：开拓与高级（高控制欲开关 + 默认收起的高级微调） ===
+            scrollbox = {
+                name = "dau_tab_page_advanced"
+                layoutpolicy_horizontal = expanding
+                layoutpolicy_vertical = expanding
+                margin_bottom = 12
+                visible = "[GetVariableSystem.HasValue('dau_up_tab', 'advanced')]"
+                blockoverride "scrollbox_background" {}
+                blockoverride "scrollbox_background_fade" {}
+                blockoverride "scrollbox_margins" {
+                    margin = { 16 10 }
+                }
+                blockoverride "scrollbox_content" {
+                    vbox = {
+                        layoutpolicy_horizontal = expanding
+                        spacing = 10
+
+                        # 卡片 1：拓展权限（奇观 / 商站 / 新建地产 / 封建化）
+                        vbox = {
+                            layoutpolicy_horizontal = expanding
+                            background = { using = Background_Area_With_Header }
+
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                minimumsize = { 0 32 }
+                                margin = { 14 0 }
+
+                                text_single = {
+                                    text = "dau_upgrade_ui_expansion_title"
+                                    fontsize = 16
+                                    default_format = "#high"
+                                    align = nobaseline
+                                    tooltip = "dau_upgrade_ui_expansion_help"
+                                }
+                                expand = {}
+                            }
+
+                            vbox = {
+                                layoutpolicy_horizontal = expanding
+                                margin = { 14 10 }
+                                spacing = 8
+
+                                hbox = {
+                                    layoutpolicy_horizontal = expanding
+                                    spacing = 12
+                                    dau_land_checkbox = {
+                                        layoutpolicy_horizontal = expanding
+                                        datacontext = "[GetScriptedGui('dau_land_allow_special_gui')]"
+                                        tooltip = "dau_upgrade_ui_allow_special_help"
+                                        blockoverride "text" { text = "dau_upgrade_ui_allow_special" fontsize = 15 }
+                                    }
+                                    dau_land_checkbox = {
+                                        layoutpolicy_horizontal = expanding
+                                        datacontext = "[GetScriptedGui('dau_land_allow_trade_posts_gui')]"
+                                        tooltip = "dau_upgrade_ui_allow_trade_posts_help"
+                                        blockoverride "text" { text = "dau_upgrade_ui_allow_trade_posts" fontsize = 15 }
+                                    }
+                                }
+
+                                hbox = {
+                                    layoutpolicy_horizontal = expanding
+                                    spacing = 12
+                                    dau_land_checkbox = {
+                                        layoutpolicy_horizontal = expanding
+                                        datacontext = "[GetScriptedGui('dau_land_allow_holdings_gui')]"
+                                        tooltip = "dau_upgrade_ui_allow_holdings_help"
+                                        blockoverride "text" { text = "dau_upgrade_ui_allow_holdings" fontsize = 15 }
+                                    }
+                                    dau_land_checkbox = {
+                                        layoutpolicy_horizontal = expanding
+                                        datacontext = "[GetScriptedGui('dau_land_allow_feudalize_gui')]"
+                                        tooltip = "dau_upgrade_ui_allow_feudalize_help"
+                                        blockoverride "text" { text = "dau_upgrade_ui_allow_feudalize" fontsize = 15 }
+                                    }
+                                }
+
+                                # 仅在勾选“空男爵领自动新建地产”时展开选型偏好
+                                vbox = {
+                                    layoutpolicy_horizontal = expanding
+                                    spacing = 6
+                                    visible = "[EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('dau_up_allow_holdings').GetValue, '(CFixedPoint)1')]"
+
+                                    divider_light = {
+                                        layoutpolicy_horizontal = expanding
+                                    }
+
+                                    hbox = {
+                                        layoutpolicy_horizontal = expanding
+                                        spacing = 6
+                                        dau_land_option = {
+                                            datacontext = "[GetScriptedGui('dau_land_holding_mode_0_gui')]"
+                                            text = "dau_upgrade_ui_holding_mode_0"
+                                            tooltip = "dau_upgrade_holding_mode_desc_0"
+                                        }
+                                        dau_land_option = {
+                                            datacontext = "[GetScriptedGui('dau_land_holding_mode_1_gui')]"
+                                            text = "dau_upgrade_ui_holding_mode_1"
+                                            tooltip = "dau_upgrade_holding_mode_desc_1"
+                                        }
+                                        dau_land_option = {
+                                            datacontext = "[GetScriptedGui('dau_land_holding_mode_2_gui')]"
+                                            text = "dau_upgrade_ui_holding_mode_2"
+                                            tooltip = "dau_upgrade_holding_mode_desc_2"
+                                        }
+                                        dau_land_option = {
+                                            datacontext = "[GetScriptedGui('dau_land_holding_mode_3_gui')]"
+                                            text = "dau_upgrade_ui_holding_mode_3"
+                                            tooltip = "dau_upgrade_holding_mode_desc_3"
+                                        }
+                                    }
+
+                                    text_multi = {
+                                        layoutpolicy_horizontal = expanding
+                                        max_width = 496
+                                        autoresize = yes
+                                        text = "dau_upgrade_holding_mode_desc_display"
+                                        fontsize = 13
+                                        default_format = "#weak"
+                                        align = left
+                                    }
+                                }
+
+                                text_multi = {
+                                    layoutpolicy_horizontal = expanding
+                                    max_width = 496
+                                    autoresize = yes
+                                    text = "dau_upgrade_duchy_manual_note"
+                                    fontsize = 13
+                                    default_format = "#weak"
+                                    align = left
+                                }
+                            }
+                        }
+
+                        # 折叠按钮：高级微调（默认收起）
+                        button_standard = {
+                            layoutpolicy_horizontal = expanding
+                            size = { 0 36 }
+                            onclick = "[GetVariableSystem.Toggle('dau_up_show_adv')]"
+                            tooltip = "dau_upgrade_adv_toggle_help"
+
+                            text_single = {
+                                size = { 100% 100% }
+                                autoresize = no
+                                margin = { 14 0 }
+                                align = left|vcenter
+                                fontsize = 15
+                                default_format = "#clickable"
+                                alwaystransparent = yes
+                                visible = "[Not(GetVariableSystem.Exists('dau_up_show_adv'))]"
+                                text = "dau_upgrade_adv_show"
+                            }
+                            text_single = {
+                                size = { 100% 100% }
+                                autoresize = no
+                                margin = { 14 0 }
+                                align = left|vcenter
+                                fontsize = 15
+                                default_format = "#clickable"
+                                alwaystransparent = yes
+                                visible = "[GetVariableSystem.Exists('dau_up_show_adv')]"
+                                text = "dau_upgrade_adv_hide"
+                            }
+                        }
+
+                        # 展开后的高级微调卡（兼容全部旧项，默认已开箱即用）
+                        vbox = {
+                            layoutpolicy_horizontal = expanding
+                            visible = "[GetVariableSystem.Exists('dau_up_show_adv')]"
+                            background = { using = Background_Area_Dark alpha = 0.75 }
+                            margin = { 12 10 }
+                            spacing = 8
+
+                            # 治理底线守护
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                spacing = 6
+                                text_single = {
+                                    size = { 84 34 }
+                                    autoresize = no
+                                    align = left|vcenter
+                                    text = "dau_upgrade_row_guard_label"
+                                    fontsize = 14
+                                    tooltip = "dau_upgrade_ui_guard_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_guard_0_gui')]"
+                                    text = "dau_upgrade_ui_guard_0"
+                                    tooltip = "dau_upgrade_guard_desc_0"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_guard_1_gui')]"
+                                    text = "dau_upgrade_ui_guard_1"
+                                    tooltip = "dau_upgrade_guard_desc_1"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_guard_2_gui')]"
+                                    text = "dau_upgrade_ui_guard_2"
+                                    tooltip = "dau_upgrade_guard_desc_2"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_guard_3_gui')]"
+                                    text = "dau_upgrade_ui_guard_3"
+                                    tooltip = "dau_upgrade_guard_desc_3"
+                                }
+                            }
+                            text_multi = {
+                                layoutpolicy_horizontal = expanding
+                                max_width = 496
+                                autoresize = yes
+                                text = "dau_upgrade_guard_desc_display"
+                                fontsize = 13
+                                default_format = "#weak"
+                                align = left
+                            }
+
+                            # 区划路线
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                spacing = 6
+                                text_single = {
+                                    size = { 84 34 }
+                                    autoresize = no
+                                    align = left|vcenter
+                                    text = "dau_upgrade_row_route_label"
+                                    fontsize = 14
+                                    tooltip = "dau_upgrade_ui_route_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_route_0_gui')]"
+                                    text = "dau_upgrade_ui_route_0"
+                                    tooltip = "dau_upgrade_ui_route_0_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_route_1_gui')]"
+                                    text = "dau_upgrade_ui_route_1"
+                                    tooltip = "dau_upgrade_ui_route_1_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_route_2_gui')]"
+                                    text = "dau_upgrade_ui_route_2"
+                                    tooltip = "dau_upgrade_ui_route_2_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_route_3_gui')]"
+                                    text = "dau_upgrade_ui_route_3"
+                                    tooltip = "dau_upgrade_ui_route_3_help"
+                                }
+                            }
+
+                            # 建造顺序
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                spacing = 6
+                                text_single = {
+                                    size = { 84 34 }
+                                    autoresize = no
+                                    align = left|vcenter
+                                    text = "dau_upgrade_row_order_label"
+                                    fontsize = 14
+                                    tooltip = "dau_upgrade_ui_order_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_order_0_gui')]"
+                                    text = "dau_upgrade_ui_order_0"
+                                    tooltip = "dau_upgrade_ui_order_0_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_order_1_gui')]"
+                                    text = "dau_upgrade_ui_order_1"
+                                    tooltip = "dau_upgrade_ui_order_1_help"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_order_2_gui')]"
+                                    text = "dau_upgrade_ui_order_2"
+                                    tooltip = "dau_upgrade_ui_order_2_help"
+                                }
+                            }
+
+                            divider_light = { layoutpolicy_horizontal = expanding }
+
+                            # 市场供需联动（默认开启）
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                spacing = 8
+                                dau_land_checkbox = {
+                                    datacontext = "[GetScriptedGui('dau_land_respect_market_gui')]"
+                                    tooltip = "dau_upgrade_ui_respect_market_help"
+                                    blockoverride "text" { text = "dau_upgrade_ui_respect_market" fontsize = 14 }
+                                }
+                                expand = {}
+                            }
+
+                            divider_light = { layoutpolicy_horizontal = expanding }
+
+                            # 检查节奏（每批数量 + 间隔）
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                spacing = 6
+                                tooltip = "dau_land_batch_help"
+                                text_single = {
+                                    size = { 84 34 }
+                                    autoresize = no
+                                    align = left|vcenter
+                                    text = "dau_upgrade_ui_batch_label"
+                                    fontsize = 14
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_batch_1_gui')]"
+                                    text = "dau_upgrade_ui_batch_1"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_batch_3_gui')]"
+                                    text = "dau_upgrade_ui_batch_3"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_batch_5_gui')]"
+                                    text = "dau_upgrade_ui_batch_5"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_batch_10_gui')]"
+                                    text = "dau_upgrade_ui_batch_10"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_batch_20_gui')]"
+                                    text = "dau_upgrade_ui_batch_20"
+                                }
+                            }
+
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                spacing = 6
+                                tooltip = "dau_land_three_day_schedule_help"
+                                text_single = {
+                                    size = { 84 34 }
+                                    autoresize = no
+                                    align = left|vcenter
+                                    text = "dau_upgrade_ui_interval_title"
+                                    fontsize = 14
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_interval_3_gui')]"
+                                    text = "dau_ui_interval_3"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_interval_7_gui')]"
+                                    text = "dau_ui_interval_7"
+                                }
+                                dau_land_option = {
+                                    datacontext = "[GetScriptedGui('dau_land_interval_1_gui')]"
+                                    text = "dau_ui_interval_1"
+                                }
+                            }
+                        }
+
+                        # 卡片 2：简明规则与存档提示
+                        vbox = {
+                            layoutpolicy_horizontal = expanding
+                            background = { using = Background_Area_With_Header }
+
+                            hbox = {
+                                layoutpolicy_horizontal = expanding
+                                minimumsize = { 0 32 }
+                                margin = { 14 0 }
+
+                                text_single = {
+                                    text = "dau_upgrade_card_save_title"
+                                    fontsize = 16
+                                    default_format = "#high"
+                                    align = nobaseline
+                                }
+                                expand = {}
+                            }
+
+                            vbox = {
+                                layoutpolicy_horizontal = expanding
+                                margin = { 14 8 }
+                                spacing = 4
+
+                                text_multi = {
+                                    layoutpolicy_horizontal = expanding
+                                    max_width = 496
+                                    autoresize = yes
+                                    text = "dau_upgrade_ui_rules"
+                                    fontsize = 13
+                                    default_format = "#weak"
+                                    align = left
+                                }
+                                text_multi = {
+                                    layoutpolicy_horizontal = expanding
+                                    max_width = 496
+                                    autoresize = yes
+                                    text = "dau_upgrade_card_save_note"
+                                    fontsize = 13
+                                    default_format = "#weak"
+                                    align = left
+                                }
+                            }
                         }
                     }
                 }

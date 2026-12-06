@@ -1,6 +1,741 @@
-﻿dau_upgrade_available_trigger = {
-    has_ongoing_holding_construction = no
-    has_ongoing_trade_post_construction = no
-    is_occupied = no
-    NOT = { has_variable = dau_up_done_today }
+﻿# 领地全权自动建设（CK3 1.21 原生版）运行时校验
+# 合法性、科技、文化、信仰与区划解锁全权交由引擎判定，不维护写死的建筑名单。
+
+# Root = 付款角色。至少勾选了一个管理范围。
+dau_upgrade_any_scope_enabled_trigger = {
+	OR = {
+		var:dau_up_group_1 = 1
+		var:dau_up_group_2 = 1
+		var:dau_up_group_3 = 1
+	}
+}
+
+# Root = 省份。检查该男爵领是否属于玩家当前勾选的管理范围。
+dau_upgrade_province_in_scope_trigger = {
+	exists = barony.holder
+	exists = county.holder
+	OR = {
+		AND = {
+			scope:dau_up_payer = { var:dau_up_group_1 = 1 }
+			barony.holder = { this = scope:dau_up_payer }
+		}
+		AND = {
+			scope:dau_up_payer = { var:dau_up_group_2 = 1 }
+			county.holder = { this = scope:dau_up_payer }
+			NOT = { barony.holder = { this = scope:dau_up_payer } }
+		}
+		AND = {
+			scope:dau_up_payer = { var:dau_up_group_3 = 1 }
+			barony.holder = { is_vassal_or_below_of = scope:dau_up_payer }
+			NOR = {
+				barony.holder = { this = scope:dau_up_payer }
+				county.holder = { this = scope:dau_up_payer }
+			}
+		}
+	}
+}
+
+# Root = 省份。可施工的现有男爵领：属于已勾选范围、未占领、未在施工、今日未处理、未处于无物可建冷却（手动立即检查可跳过冷却）。
+dau_upgrade_province_eligible_trigger = {
+	has_holding = yes
+	dau_upgrade_province_in_scope_trigger = yes
+	is_occupied = no
+	has_ongoing_holding_construction = no
+	has_ongoing_trade_post_construction = no
+	NOT = { has_variable = dau_up_done_today }
+	OR = {
+		NOT = { has_variable = dau_up_idle_cd }
+		scope:dau_up_payer = { has_variable = dau_up_bypass_cd }
+	}
+}
+
+# Root = 付款角色。入口资金早退判定：非免费模式下若主货币余额不超过保留资金，直接零耗时跳过全盘扫描（若开启直辖贸易站且私库金币达标则放行）。
+dau_upgrade_budget_ready_trigger = {
+	OR = {
+		var:dau_up_cost_percent <= 0
+		AND = {
+			dau_land_uses_treasury_trigger = yes
+			treasury > var:dau_up_reserve
+		}
+		AND = {
+			dau_land_uses_treasury_trigger = no
+			gold > var:dau_up_reserve
+		}
+		AND = {
+			has_variable = dau_up_allow_trade_posts
+			var:dau_up_allow_trade_posts = 1
+			var:dau_up_group_1 = 1
+			can_have_trade_posts = yes
+			trade_post_count > 0
+			gold > var:dau_up_reserve
+		}
+	}
+}
+
+# Root = 付款角色。安全检测封臣对象池是否非空（先查 has_variable_list 再查列表元素，零日志警告）。
+dau_upgrade_has_kingdom_pool_trigger = {
+	has_variable_list = dau_up_kingdom_pool
+	any_in_list = { variable = dau_up_kingdom_pool always = yes }
+}
+dau_upgrade_has_duchy_pool_trigger = {
+	has_variable_list = dau_up_duchy_pool
+	any_in_list = { variable = dau_up_duchy_pool always = yes }
+}
+dau_upgrade_has_orphan_pool_trigger = {
+	has_variable_list = dau_up_orphan_pool
+	any_in_list = { variable = dau_up_orphan_pool always = yes }
+}
+
+# Root = 省份。排除 1.21 贸易站区划专属建筑（商站有独立业主与建造体系，领地助手不应调用 start_building_construction_for_holder）。
+# 无贸易站的省份在 exists = trade_post_district 处立刻短路返回 yes，零额外开销。
+dau_upgrade_not_trade_post_building_trigger = {
+	trigger_if = {
+		limit = { exists = trade_post_district }
+		NOT = { trade_post_district = { can_start_building_construction_for_owner = scope:dau_native_building } }
+		NOT = {
+			scope:dau_native_building = {
+				OR = {
+					this = building_type:pb_trade_office_01
+					this = building_type:pb_trade_office_02
+					this = building_type:pb_trade_office_03
+					this = building_type:pb_trade_office_04
+					this = building_type:hanseatic_kontor_01
+					this = building_type:hanseatic_kontor_02
+					this = building_type:hanseatic_kontor_03
+					this = building_type:trade_league_arsenal_01
+					this = building_type:trade_league_arsenal_02
+					this = building_type:trade_league_arsenal_03
+					this = building_type:trade_league_treasury_01
+					this = building_type:trade_league_treasury_02
+					this = building_type:trade_league_treasury_03
+					this = building_type:trade_consulate_01
+					this = building_type:trade_consulate_02
+					this = building_type:trade_consulate_03
+					this = building_type:trade_consulate_04
+					this = building_type:trade_consulate_05
+					this = building_type:trade_recruitment_office_01
+					this = building_type:trade_recruitment_office_02
+					this = building_type:trade_recruitment_office_03
+					this = building_type:trade_recruitment_office_04
+					this = building_type:trade_recruitment_office_05
+					this = building_type:trade_mercenary_office_01
+					this = building_type:trade_mercenary_office_02
+					this = building_type:trade_mercenary_office_03
+					this = building_type:trade_mercenary_office_04
+					this = building_type:trade_mercenary_office_05
+					this = building_type:trade_counting_house_01
+					this = building_type:trade_counting_house_02
+					this = building_type:trade_counting_house_03
+					this = building_type:trade_counting_house_04
+					this = building_type:trade_counting_house_05
+					this = building_type:trade_treasury_01
+					this = building_type:trade_treasury_02
+					this = building_type:trade_treasury_03
+					this = building_type:trade_treasury_04
+					this = building_type:trade_treasury_05
+					this = building_type:trade_watchtower_01
+					this = building_type:trade_watchtower_02
+					this = building_type:trade_watchtower_03
+					this = building_type:trade_watchtower_04
+					this = building_type:trade_watchtower_05
+					this = building_type:trade_shipyard_01
+					this = building_type:trade_shipyard_02
+					this = building_type:trade_shipyard_03
+					this = building_type:trade_shipyard_04
+					this = building_type:trade_shipyard_05
+					this = building_type:trade_lodgings_01
+					this = building_type:trade_lodgings_02
+					this = building_type:trade_lodgings_03
+					this = building_type:trade_lodgings_04
+					this = building_type:trade_lodgings_05
+					this = building_type:trade_warehouse_01
+					this = building_type:trade_warehouse_02
+					this = building_type:trade_warehouse_03
+					this = building_type:trade_warehouse_04
+					this = building_type:trade_warehouse_05
+					this = building_type:trade_secure_storeroom_01
+					this = building_type:trade_secure_storeroom_02
+					this = building_type:trade_secure_storeroom_03
+					this = building_type:trade_secure_storeroom_04
+					this = building_type:trade_secure_storeroom_05
+					this = building_type:trade_granary_01
+					this = building_type:trade_granary_02
+					this = building_type:trade_granary_03
+					this = building_type:trade_granary_04
+					this = building_type:trade_granary_05
+					this = building_type:trade_cellar_01
+					this = building_type:trade_cellar_02
+					this = building_type:trade_cellar_03
+					this = building_type:trade_cellar_04
+					this = building_type:trade_cellar_05
+					this = building_type:trade_food_depot_01
+					this = building_type:trade_food_depot_02
+					this = building_type:trade_food_depot_03
+					this = building_type:trade_food_depot_04
+					this = building_type:trade_food_depot_05
+					this = building_type:trade_cloth_hall_01
+					this = building_type:trade_cloth_hall_02
+					this = building_type:trade_cloth_hall_03
+					this = building_type:trade_cloth_hall_04
+					this = building_type:trade_cloth_hall_05
+					this = building_type:trade_tanners_stables_01
+					this = building_type:trade_tanners_stables_02
+					this = building_type:trade_tanners_stables_03
+					this = building_type:trade_tanners_stables_04
+					this = building_type:trade_tanners_stables_05
+					this = building_type:trade_blacksmith_quarter_01
+					this = building_type:trade_blacksmith_quarter_02
+					this = building_type:trade_blacksmith_quarter_03
+					this = building_type:trade_blacksmith_quarter_04
+					this = building_type:trade_blacksmith_quarter_05
+					this = building_type:trade_gem_exchange_01
+					this = building_type:trade_gem_exchange_02
+					this = building_type:trade_gem_exchange_03
+					this = building_type:trade_gem_exchange_04
+					this = building_type:trade_gem_exchange_05
+					this = building_type:trade_apothecary_guild_01
+					this = building_type:trade_apothecary_guild_02
+					this = building_type:trade_apothecary_guild_03
+					this = building_type:trade_apothecary_guild_04
+					this = building_type:trade_apothecary_guild_05
+				}
+			}
+		}
+	}
+	trigger_else = { always = yes }
+}
+
+# Root = 建筑类型。空建筑槽新建 1 级普通建筑（非区划主建筑；已建成公国/特殊区划内的附属建筑始终允许新建）。
+dau_upgrade_new_type_trigger = {
+	has_previous_building_level = no
+	is_district_type = no
+}
+
+# Root = 建筑类型。空区划槽新建 1 级区划主建筑（空公国首府区划槽固定留给玩家手动定型）。
+dau_upgrade_new_district_type_trigger = {
+	has_previous_building_level = no
+	is_district_type = yes
+	NOT = { building_type_has_flag = duchy_building }
+}
+
+# Root = 建筑类型。已有普通建筑、主城或已有区划升级（含已有公国首府区划的 2~4 级升级）。
+dau_upgrade_upgrade_type_trigger = {
+	has_previous_building_level = yes
+}
+
+# Root = 付款角色。校验新建区划的具体槽位类型是否符合玩家开关（始终排除空公国首府槽 3 与商站 7）。
+# 1=常规区划, 2=资源区划, 3=空公国首府区划(固定留给玩家手动选择), 4~6=奇观/矿脉/大区划/转口港(由 dau_up_allow_special 控制)。
+dau_upgrade_district_kind_allowed_trigger = {
+	NOT = { var:dau_land_q_district_kind = 3 }
+	NOT = { var:dau_land_q_district_kind = 7 }
+	OR = {
+		AND = {
+			var:dau_up_allow_districts = 1
+			OR = {
+				var:dau_land_q_district_kind = 1
+				var:dau_land_q_district_kind = 2
+			}
+		}
+		AND = {
+			var:dau_up_allow_special = 1
+			var:dau_land_q_district_kind >= 4
+			var:dau_land_q_district_kind <= 6
+		}
+	}
+}
+
+# Root = 省份。定居型地产（城堡、城市、神殿、寺庙城塞）。
+dau_upgrade_settled_holding_trigger = {
+	OR = {
+		has_holding_type = castle_holding
+		has_holding_type = city_holding
+		has_holding_type = church_holding
+		has_holding_type = temple_citadel_holding
+	}
+}
+
+# Root = 省份。1.21 原生空常规区划槽新建资格核验（绕过引擎 can_start_building_construction_for_owner 对空槽区划误判为否的缺陷）。
+# 严格对齐原版 common/districts/regular_districts.txt（原版引擎允许同一地产同时建造城镇住宅区与村庄区，路线偏好交由 dau_upgrade_route_allowed_trigger 处理）。
+dau_upgrade_can_found_regular_district_trigger = {
+	has_free_district_slot = yes
+	exists = scope:holder
+	exists = scope:dau_native_building
+	OR = {
+		AND = {
+			scope:dau_native_building = building_type:pb_urban_housing_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = urban_housing_district }
+			metropolitan_type_district_trigger = yes
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_villages_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = villages_district }
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_market_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = market_district }
+			province_has_district = urban_housing_district
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_guild_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = guild_district }
+			province_has_district = urban_housing_district
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_port_01
+			NOT = { province_has_district = port_district }
+			port_district_trigger = yes
+			OR = {
+				AND = {
+					dau_upgrade_settled_holding_trigger = yes
+					province_has_district = urban_housing_district
+				}
+				AND = {
+					has_holding_type = tribal_holding
+					culture = { has_cultural_parameter = port_district_enabled_for_tribals }
+				}
+			}
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_entertainment_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = entertainment_district }
+			metropolitan_type_district_trigger = yes
+			province_has_district = urban_housing_district
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_patrician_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = patrician_district }
+			metropolitan_type_district_trigger = yes
+			province_has_district = urban_housing_district
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_temple_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = temple_district }
+			province_has_district = urban_housing_district
+			trigger_if = {
+				limit = {
+					culture = { has_cultural_parameter = civic_religion_temple_district_restriction }
+				}
+				OR = {
+					has_holding_type = church_holding
+					has_holding_type = temple_citadel_holding
+					scope:holder = { government_has_flag = government_is_theocracy }
+				}
+			}
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_walls_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = walls_district }
+			is_county_capital = yes
+			building_requirement_tribal = no
+			building_fortification_tribal_trigger = yes
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_border_forts_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = border_forts_district }
+			building_fortification_tribal_trigger = yes
+			exists = scope:holder.top_liege.capital_county
+			county = {
+				this != scope:holder.top_liege.capital_county
+				any_neighboring_county = {
+					exists = holder
+					holder.top_liege != scope:holder.top_liege
+				}
+			}
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_military_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = military_district }
+			is_county_capital = yes
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_bureaucratic_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = bureaucratic_district }
+			bureaucratic_district_trigger = yes
+			trigger_if = {
+				limit = {
+					province_owner = { NOT = { government_has_flag = government_is_administrative } }
+				}
+				culture = { has_innovation = innovation_ledger }
+			}
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_royal_palace_01
+			OR = {
+				has_holding_type = castle_holding
+				has_holding_type = city_holding
+				has_holding_type = temple_citadel_holding
+			}
+			NOT = { province_has_district = household_district }
+			household_district_trigger = yes
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_manor_houses_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = manor_houses_district }
+			province_has_district = villages_district
+			building_rural_early_medieval_trigger = yes
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_religious_community_01
+			dau_upgrade_settled_holding_trigger = yes
+			NOT = { province_has_district = religious_community_district }
+			province_has_district = villages_district
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_mandala_01
+			has_holding_type = temple_citadel_holding
+			NOT = { province_has_district = mandala_district }
+			scope:holder = { government_has_flag = government_is_mandala }
+			is_county_capital = yes
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_tribal_economy_prestige_01
+			has_holding_type = tribal_holding
+			NOT = { province_has_district = tribal_economy_prestige_district }
+			scope:holder = { government_has_flag = government_is_tribal }
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_tribal_military_01
+			has_holding_type = tribal_holding
+			NOT = { province_has_district = tribal_military_district }
+			scope:holder = { government_has_flag = government_is_tribal_excluding_wanua }
+		}
+		AND = {
+			scope:dau_native_building = building_type:pb_tribal_wanua_01
+			has_holding_type = tribal_holding
+			NOT = { province_has_district = tribal_wanua_district }
+			scope:holder = { government_has_flag = government_is_wanua }
+		}
+	}
+}
+
+# Root = 省份。判断在已建有一条入口区划（城镇住宅/村庄）的前提下，是否允许跨路线加建另一条入口区划：
+# - 模式 3（双线兼修）：始终允许（仍经由低档位软降权，先完成主路线下级区划）。
+# - 其他模式（因地制宜 / 全面城镇化 / 乡村稳健）：当常规区划槽充裕时自动溢出放行，
+#   原版 2~3 槽紧缺地产仍保留最后 1 槽给未解锁的主路线下级区划（如庄园宅邸区），
+#   高规模大城或增槽模组（district_slot_add）下则自动开启第二条路线填满空槽。
+dau_upgrade_route_cross_allowed_trigger = {
+	OR = {
+		scope:dau_up_payer = { var:dau_up_route_mode = 3 }
+		free_district_slots >= 2
+		AND = {
+			district_slots >= 5
+			free_district_slots >= 1
+		}
+	}
+}
+
+# Root = 省份。1.21 城镇/乡村入口区划路线守卫（引擎本身允许同建，仅在槽位紧缺时防混建留槽）。
+dau_upgrade_route_allowed_trigger = {
+	trigger_if = {
+		limit = {
+			scope:dau_up_payer = { var:dau_up_eval_kind = 2 }
+			scope:dau_native_building = building_type:pb_urban_housing_01
+		}
+		OR = {
+			NOT = { province_has_district = villages_district }
+			dau_upgrade_route_cross_allowed_trigger = yes
+		}
+	}
+	trigger_if = {
+		limit = {
+			scope:dau_up_payer = { var:dau_up_eval_kind = 2 }
+			scope:dau_native_building = building_type:pb_villages_01
+		}
+		OR = {
+			NOT = { province_has_district = urban_housing_district }
+			dau_upgrade_route_cross_allowed_trigger = yes
+		}
+	}
+}
+
+# Root = 省份。当前伯爵领是否低于玩家设定的控制力基线警戒线（50 为原版全税收惩罚归零线）。
+# dau_up_guard_mode: 0=关闭, 1=仅危机(<50), 2=稳健(<62, 留出升一级规模安全垫), 3=严格(<75, 默认)
+dau_upgrade_needs_control_trigger = {
+	exists = county
+	OR = {
+		AND = {
+			scope:dau_up_payer = { var:dau_up_guard_mode = 1 }
+			county.county_control_baseline < 50
+		}
+		AND = {
+			scope:dau_up_payer = { var:dau_up_guard_mode = 2 }
+			county.county_control_baseline < 62
+		}
+		AND = {
+			scope:dau_up_payer = { var:dau_up_guard_mode = 3 }
+			county.county_control_baseline < 75
+		}
+	}
+}
+
+# Root = 省份。当前伯爵领是否处于控制力危机(<50)。
+dau_upgrade_control_crisis_trigger = {
+	exists = county
+	scope:dau_up_payer = { var:dau_up_guard_mode >= 1 }
+	county.county_control_baseline < 50
+}
+
+# Root = 省份。当前伯爵领是否低于玩家设定的大众好感度警戒线（原版每 +25 一档且反哺控制力基线）。
+# dau_up_guard_mode: 0=关闭, 1=仅危机(<0), 2=稳健(<50), 3=严格(<75, 默认)
+dau_upgrade_needs_opinion_trigger = {
+	exists = county
+	OR = {
+		AND = {
+			scope:dau_up_payer = { var:dau_up_guard_mode = 1 }
+			county.base_popular_opinion < 0
+		}
+		AND = {
+			scope:dau_up_payer = { var:dau_up_guard_mode = 2 }
+			county.base_popular_opinion < 50
+		}
+		AND = {
+			scope:dau_up_payer = { var:dau_up_guard_mode = 3 }
+			county.base_popular_opinion < 75
+		}
+	}
+}
+
+# Root = 省份。当前伯爵领是否处于大众好感危机(<0)。
+dau_upgrade_opinion_crisis_trigger = {
+	exists = county
+	scope:dau_up_payer = { var:dau_up_guard_mode >= 1 }
+	county.base_popular_opinion < 0
+}
+
+# Root = 省份。好感基线是否临近下一个 +25 整档（距整档 10 点以内，冲档同时加城镇/市政税并反哺控制力基线）。
+dau_upgrade_near_opinion_tier_trigger = {
+	exists = county
+	OR = {
+		AND = { county.base_popular_opinion >= 15 county.base_popular_opinion < 25 }
+		AND = { county.base_popular_opinion >= 40 county.base_popular_opinion < 50 }
+		AND = { county.base_popular_opinion >= 65 county.base_popular_opinion < 75 }
+		AND = { county.base_popular_opinion >= 90 county.base_popular_opinion < 100 }
+	}
+}
+
+# Root = 付款角色。所有 6 种基础货币均须非负（支持金币、国库、威望、虔诚、影响力）。
+dau_upgrade_supported_quote_trigger = {
+	var:dau_land_q_gold >= 0
+	var:dau_land_q_treasury >= 0
+	var:dau_land_q_flex_gold >= 0
+	var:dau_land_q_prestige >= 0
+	var:dau_land_q_piety >= 0
+	var:dau_land_q_influence >= 0
+}
+
+# Root = 付款角色。检查所有货币余额：金币/国库须在付款后仍 >= 保留资金；
+# 威望/虔诚/影响力须满足当前余额 >= 费用；国库不足不回落私人金币。
+dau_upgrade_affordable_trigger = {
+	scope:dau_land_province = {
+		var:dau_land_c_gold >= 0
+		var:dau_land_c_treasury >= 0
+		var:dau_land_c_prestige >= 0
+		var:dau_land_c_piety >= 0
+		var:dau_land_c_influence >= 0
+	}
+	OR = {
+		scope:dau_land_province.var:dau_land_c_gold = 0
+		gold >= {
+			add = scope:dau_land_province.var:dau_land_c_gold
+			add = var:dau_up_reserve
+		}
+	}
+	OR = {
+		scope:dau_land_province.var:dau_land_c_treasury = 0
+		AND = {
+			has_treasury = yes
+			treasury >= {
+				add = scope:dau_land_province.var:dau_land_c_treasury
+				add = var:dau_up_reserve
+			}
+		}
+	}
+	OR = {
+		scope:dau_land_province.var:dau_land_c_prestige = 0
+		prestige >= scope:dau_land_province.var:dau_land_c_prestige
+	}
+	OR = {
+		scope:dau_land_province.var:dau_land_c_piety = 0
+		piety >= scope:dau_land_province.var:dau_land_c_piety
+	}
+	OR = {
+		scope:dau_land_province.var:dau_land_c_influence = 0
+		AND = {
+			government_has_flag = government_has_influence
+			influence >= scope:dau_land_province.var:dau_land_c_influence
+		}
+	}
+}
+
+# === 第二阶段：空男爵领新建地产与部落/游牧自动封建化触发器 ===
+
+# Root = 空省份。检查所属伯爵领是否在玩家勾选的新建地产管理范围内。
+dau_upgrade_empty_barony_in_scope_trigger = {
+	exists = county.holder
+	scope:dau_up_payer = { var:dau_up_allow_holdings = 1 }
+	OR = {
+		AND = {
+			scope:dau_up_payer = {
+				OR = {
+					var:dau_up_group_1 = 1
+					var:dau_up_group_2 = 1
+				}
+			}
+			county.holder = { this = scope:dau_up_payer }
+		}
+		AND = {
+			scope:dau_up_payer = { var:dau_up_group_3 = 1 }
+			county.holder = {
+				is_vassal_or_below_of = scope:dau_up_payer
+				NOT = { this = scope:dau_up_payer }
+			}
+		}
+	}
+}
+
+# Root = 空省份。检查空男爵领是否满足开工前基础条件。
+dau_upgrade_empty_barony_available_trigger = {
+	province_has_no_holding_trigger = yes
+	is_occupied = no
+	has_ongoing_holding_construction = no
+	has_ongoing_trade_post_construction = no
+	NOT = { has_variable = dau_up_done_today }
+	NOT = { has_variable = dau_up_holding_reject }
+	dau_land_new_county_ready_trigger = yes
+}
+
+# Root = 空省份。严格按 1.21 原版规则校验可否新建城堡 / 城市 / 神殿 / 寺庙城塞。
+dau_upgrade_can_create_castle_trigger = {
+	dau_upgrade_empty_barony_in_scope_trigger = yes
+	dau_upgrade_empty_barony_available_trigger = yes
+	OR = {
+		dau_land_new_required_complete_trigger = yes
+		AND = {
+			county.holder = { dau_land_new_standard_government_trigger = yes }
+			NOT = {
+				county = {
+					any_county_province = { has_holding_type = castle_holding }
+				}
+			}
+		}
+	}
+	dau_land_new_native_castle_trigger = yes
+}
+
+dau_upgrade_can_create_city_trigger = {
+	dau_upgrade_empty_barony_in_scope_trigger = yes
+	dau_upgrade_empty_barony_available_trigger = yes
+	OR = {
+		county = { county_has_no_city_trigger = yes }
+		dau_land_new_required_complete_trigger = yes
+	}
+	dau_land_new_native_city_trigger = yes
+}
+
+dau_upgrade_can_create_temple_trigger = {
+	dau_upgrade_empty_barony_in_scope_trigger = yes
+	dau_upgrade_empty_barony_available_trigger = yes
+	county.holder = { dau_land_new_standard_government_trigger = yes }
+	OR = {
+		county = { county_has_no_church_trigger = yes }
+		dau_land_new_required_complete_trigger = yes
+	}
+	dau_land_new_native_temple_trigger = yes
+}
+
+dau_upgrade_can_create_citadel_trigger = {
+	dau_upgrade_empty_barony_in_scope_trigger = yes
+	dau_upgrade_empty_barony_available_trigger = yes
+	OR = {
+		dau_land_new_required_complete_trigger = yes
+		NOT = {
+			county = {
+				any_county_province = { has_holding_type = temple_citadel_holding }
+			}
+		}
+	}
+	dau_land_new_native_citadel_trigger = yes
+}
+
+# Root = 省份。严格按 1.21 原版部落/游牧/牧民封建化交互条件校验可否自动封建化。
+dau_upgrade_can_feudalize_trigger = {
+	scope:dau_up_payer = { var:dau_up_allow_feudalize = 1 }
+	OR = {
+		has_holding_type = tribal_holding
+		has_holding_type = nomad_holding
+		has_holding_type = herder_holding
+	}
+	dau_upgrade_province_eligible_trigger = yes
+	NOT = { has_variable = dau_up_feudalize_reject }
+	exists = scope:actor
+	exists = scope:target
+	exists = scope:recipient
+	scope:actor = { this = scope:dau_up_payer }
+	barony.holder = { this = scope:recipient }
+	scope:target = {
+		holder = scope:recipient
+		tier <= tier_county
+		is_capital_barony = no
+		title_province = { this = scope:dau_land_province }
+	}
+	OR = {
+		AND = {
+			var:dau_land_feudalization_route = 0
+			dau_land_feudalization_native_personal_trigger = yes
+		}
+		AND = {
+			var:dau_land_feudalization_route = 1
+			dau_land_feudalization_native_support_trigger = yes
+		}
+	}
+}
+
+# === 共享原生基础判定（自旧版精简收编） ===
+
+# Root = 付款角色。政体允许以国库替代金币支付。
+dau_land_uses_treasury_trigger = {
+	has_treasury = yes
+	government_allows = replace_gold_cost_by_treasury
+}
+
+# Root = 付款角色。校验报价表中六项基础费用均为非负。
+dau_land_native_quote_nonnegative_trigger = {
+	var:dau_land_q_gold >= 0
+	var:dau_land_q_treasury >= 0
+	var:dau_land_q_flex_gold >= 0
+	var:dau_land_q_prestige >= 0
+	var:dau_land_q_piety >= 0
+	var:dau_land_q_influence >= 0
+}
+
+# Root = 区划。检查具体区划内是否存在对应 1 级普通建筑的空槽位。
+dau_land_native_base_slot_trigger = {
+	has_free_building_slot = yes
+	can_have_building = $BUILDING$
+	NOT = { has_building_or_higher = $BUILDING$ }
+}
+
+# Root = 省份。核验 1 级普通建筑确实存在所属已建区划的合法空槽（不含独立商站区划）。
+dau_land_native_base_fits_trigger = {
+	OR = {
+		holding_district ?= { dau_land_native_base_slot_trigger = { BUILDING = $BUILDING$ } }
+		resource_district ?= { dau_land_native_base_slot_trigger = { BUILDING = $BUILDING$ } }
+		any_built_regular_district = { dau_land_native_base_slot_trigger = { BUILDING = $BUILDING$ } }
+		duchy_capital_district ?= { dau_land_native_base_slot_trigger = { BUILDING = $BUILDING$ } }
+		special_district ?= { dau_land_native_base_slot_trigger = { BUILDING = $BUILDING$ } }
+		great_district ?= { dau_land_native_base_slot_trigger = { BUILDING = $BUILDING$ } }
+		entrepot_district ?= { dau_land_native_base_slot_trigger = { BUILDING = $BUILDING$ } }
+	}
 }

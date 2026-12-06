@@ -40,12 +40,7 @@ dau_frequency_player_change = {
         is_alive = yes
     }
     effect = {
+        dau_sync_domicile_time_on_player_change_effect = yes
         dau_initialize_effect = yes
-        if = {
-            limit = {
-                is_landed = yes
-            }
-            dau_land_initialize_effect = yes
-        }
     }
 }

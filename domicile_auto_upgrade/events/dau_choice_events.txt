@@ -757,68 +757,6 @@ dau_choice.1016 = {
     }
 }
 
-dau_choice.1017 = {
-    type = character_event
-    title = dau_choice.1014.t
-    desc = dau_choice.1014.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_external_east_asian_estate value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_rice_field_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_rice_field_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_rice_field_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_rice_field_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_rice_field_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_tea_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_tea_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_tea_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_tea_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_tea_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_market_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_market_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_market_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_market_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_market_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_health_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_health_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_health_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_health_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_health_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_silk_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_silk_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_silk_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_silk_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_silk_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes OR = { dau_page_external_east_asian_estate_1_trigger = yes dau_page_external_east_asian_estate_2_trigger = yes } }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_external_east_asian_estate_1_trigger = yes } trigger_event = { id = dau_choice.1015 } } else_if = { limit = { dau_page_external_east_asian_estate_2_trigger = yes } trigger_event = { id = dau_choice.1016 } } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1018 = {
     type = character_event
@@ -1614,68 +1552,6 @@ dau_choice.1031 = {
     }
 }
 
-dau_choice.1032 = {
-    type = character_event
-    title = dau_choice.1029.t
-    desc = dau_choice.1029.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_baggage_train_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_baggage_train_ample_steeds
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baggage_train_ample_steeds = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baggage_train_ample_steeds = yes }
-        custom_tooltip = dau_choice_cost_baggage_train_ample_steeds
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baggage_train_ample_steeds } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baggage_train_porters
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baggage_train_porters = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baggage_train_porters = yes }
-        custom_tooltip = dau_choice_cost_baggage_train_porters
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baggage_train_porters } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baggage_train_trackers
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baggage_train_trackers = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baggage_train_trackers = yes }
-        custom_tooltip = dau_choice_cost_baggage_train_trackers
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baggage_train_trackers } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baggage_train_kennel
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baggage_train_kennel = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baggage_train_kennel = yes }
-        custom_tooltip = dau_choice_cost_baggage_train_kennel
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baggage_train_kennel } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baggage_train_siege_engineers
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baggage_train_siege_engineers = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baggage_train_siege_engineers = yes }
-        custom_tooltip = dau_choice_cost_baggage_train_siege_engineers
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baggage_train_siege_engineers } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes OR = { dau_page_internal_baggage_train_01_1_trigger = yes dau_page_internal_baggage_train_01_2_trigger = yes } }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_internal_baggage_train_01_1_trigger = yes } trigger_event = { id = dau_choice.1030 } } else_if = { limit = { dau_page_internal_baggage_train_01_2_trigger = yes } trigger_event = { id = dau_choice.1031 } } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1033 = {
     type = character_event
@@ -1734,62 +1610,6 @@ dau_choice.1033 = {
     }
 }
 
-dau_choice.1034 = {
-    type = character_event
-    title = dau_choice.1033.t
-    desc = dau_choice.1033.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_baptistery_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_baptistery_holy_font_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baptistery_holy_font_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baptistery_holy_font_01 = yes }
-        custom_tooltip = dau_choice_cost_baptistery_holy_font_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baptistery_holy_font_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baptistery_chrismarium_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baptistery_chrismarium_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baptistery_chrismarium_01 = yes }
-        custom_tooltip = dau_choice_cost_baptistery_chrismarium_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baptistery_chrismarium_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baptistery_catechumenon_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baptistery_catechumenon_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baptistery_catechumenon_01 = yes }
-        custom_tooltip = dau_choice_cost_baptistery_catechumenon_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baptistery_catechumenon_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baptistery_pilgrims_hospice_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baptistery_pilgrims_hospice_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baptistery_pilgrims_hospice_01 = yes }
-        custom_tooltip = dau_choice_cost_baptistery_pilgrims_hospice_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baptistery_pilgrims_hospice_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_baptistery_neophytes_hostel_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_baptistery_neophytes_hostel_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_baptistery_neophytes_hostel_01 = yes }
-        custom_tooltip = dau_choice_cost_baptistery_neophytes_hostel_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:baptistery_neophytes_hostel_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1035 = {
     type = character_event
@@ -1848,62 +1668,6 @@ dau_choice.1035 = {
     }
 }
 
-dau_choice.1036 = {
-    type = character_event
-    title = dau_choice.1035.t
-    desc = dau_choice.1035.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_barber_tent_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_barber_tent_surgeons_tools
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_barber_tent_surgeons_tools = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_barber_tent_surgeons_tools = yes }
-        custom_tooltip = dau_choice_cost_barber_tent_surgeons_tools
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:barber_tent_surgeons_tools } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_barber_tent_dentists_tools
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_barber_tent_dentists_tools = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_barber_tent_dentists_tools = yes }
-        custom_tooltip = dau_choice_cost_barber_tent_dentists_tools
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:barber_tent_dentists_tools } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_barber_tent_torturers_tools
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_barber_tent_torturers_tools = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_barber_tent_torturers_tools = yes }
-        custom_tooltip = dau_choice_cost_barber_tent_torturers_tools
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:barber_tent_torturers_tools } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_barber_tent_reference_corpus
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_barber_tent_reference_corpus = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_barber_tent_reference_corpus = yes }
-        custom_tooltip = dau_choice_cost_barber_tent_reference_corpus
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:barber_tent_reference_corpus } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_barber_tent_morticians_tools
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_barber_tent_morticians_tools = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_barber_tent_morticians_tools = yes }
-        custom_tooltip = dau_choice_cost_barber_tent_morticians_tools
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:barber_tent_morticians_tools } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1037 = {
     type = character_event
@@ -2260,62 +2024,6 @@ dau_choice.1043 = {
     }
 }
 
-dau_choice.1044 = {
-    type = character_event
-    title = dau_choice.1043.t
-    desc = dau_choice.1043.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_character_warfare_yurt_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_falconry_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_falconry_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_falconry_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_falconry_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:falconry_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_knight_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_knight_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_knight_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_knight_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:knight_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_commander_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_commander_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_commander_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_commander_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:commander_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_bodyguard_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_bodyguard_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_bodyguard_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_bodyguard_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:bodyguard_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_accolade_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_accolade_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_accolade_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_accolade_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:accolade_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1045 = {
     type = character_event
@@ -2962,62 +2670,6 @@ dau_choice.1057 = {
     }
 }
 
-dau_choice.1058 = {
-    type = character_event
-    title = dau_choice.1057.t
-    desc = dau_choice.1057.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_ancestral_shrine_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_genealogy_hall_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_genealogy_hall_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_genealogy_hall_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_genealogy_hall_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_genealogy_hall_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_history_school_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_history_school_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_history_school_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_history_school_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_history_school_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_ancestral_orchard_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_ancestral_orchard_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_ancestral_orchard_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_ancestral_orchard_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_ancestral_orchard_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_rites_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_rites_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_rites_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_rites_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_rites_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_memorial_archway_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_memorial_archway_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_memorial_archway_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_memorial_archway_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_memorial_archway_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1059 = {
     type = character_event
@@ -3264,62 +2916,6 @@ dau_choice.1063 = {
     }
 }
 
-dau_choice.1064 = {
-    type = character_event
-    title = dau_choice.1063.t
-    desc = dau_choice.1063.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_gate_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_disciples_hall_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_disciples_hall_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_disciples_hall_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_disciples_hall_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_disciples_hall_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_donation_box_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_donation_box_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_donation_box_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_donation_box_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_donation_box_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_gate_plaques_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_gate_plaques_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_gate_plaques_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_gate_plaques_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_gate_plaques_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_pavilion_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_pavilion_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_pavilion_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_pavilion_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_pavilion_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_performance_stage_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_performance_stage_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_performance_stage_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_performance_stage_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_performance_stage_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1065 = {
     type = character_event
@@ -3378,62 +2974,6 @@ dau_choice.1065 = {
     }
 }
 
-dau_choice.1066 = {
-    type = character_event
-    title = dau_choice.1065.t
-    desc = dau_choice.1065.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_grazing_land_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_seasonal_shelters_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_seasonal_shelters_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_seasonal_shelters_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_seasonal_shelters_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_seasonal_shelters_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_veterinary_shed_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_veterinary_shed_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_veterinary_shed_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_veterinary_shed_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_veterinary_shed_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_watering_ditches_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_watering_ditches_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_watering_ditches_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_watering_ditches_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_watering_ditches_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_salt_lick_terraces_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_salt_lick_terraces_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_salt_lick_terraces_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_salt_lick_terraces_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_salt_lick_terraces_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_rotation_paddocks_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_rotation_paddocks_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_rotation_paddocks_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_rotation_paddocks_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_rotation_paddocks_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1067 = {
     type = character_event
@@ -3492,62 +3032,6 @@ dau_choice.1067 = {
     }
 }
 
-dau_choice.1068 = {
-    type = character_event
-    title = dau_choice.1067.t
-    desc = dau_choice.1067.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_health_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_pharmacy_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_pharmacy_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_pharmacy_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_pharmacy_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_pharmacy_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_hot_baths_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_hot_baths_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_hot_baths_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_hot_baths_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_hot_baths_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_medical_library_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_medical_library_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_medical_library_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_medical_library_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_medical_library_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_field_surgeon_cart_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_field_surgeon_cart_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_field_surgeon_cart_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_field_surgeon_cart_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_field_surgeon_cart_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_herb_drying_terrace_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_herb_drying_terrace_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_herb_drying_terrace_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_herb_drying_terrace_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_herb_drying_terrace_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1069 = {
     type = character_event
@@ -3919,68 +3403,6 @@ dau_choice.1074 = {
     }
 }
 
-dau_choice.1075 = {
-    type = character_event
-    title = dau_choice.1069.t
-    desc = dau_choice.1069.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_main_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_library_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_library_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_library_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_library_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_library_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_taxation_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_taxation_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_taxation_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_taxation_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_taxation_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_peasant_quarters_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_peasant_quarters_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_peasant_quarters_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_peasant_quarters_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_peasant_quarters_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_minister_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_minister_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_minister_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_minister_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_minister_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_movement_study_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_movement_study_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_movement_study_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_movement_study_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_movement_study_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes OR = { dau_page_internal_east_asian_estate_main_01_1_trigger = yes dau_page_internal_east_asian_estate_main_01_2_trigger = yes dau_page_internal_east_asian_estate_main_01_3_trigger = yes dau_page_internal_east_asian_estate_main_01_4_trigger = yes dau_page_internal_east_asian_estate_main_01_5_trigger = yes } }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_internal_east_asian_estate_main_01_1_trigger = yes } trigger_event = { id = dau_choice.1070 } } else_if = { limit = { dau_page_internal_east_asian_estate_main_01_2_trigger = yes } trigger_event = { id = dau_choice.1071 } } else_if = { limit = { dau_page_internal_east_asian_estate_main_01_3_trigger = yes } trigger_event = { id = dau_choice.1072 } } else_if = { limit = { dau_page_internal_east_asian_estate_main_01_4_trigger = yes } trigger_event = { id = dau_choice.1073 } } else_if = { limit = { dau_page_internal_east_asian_estate_main_01_5_trigger = yes } trigger_event = { id = dau_choice.1074 } } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1076 = {
     type = character_event
@@ -4227,62 +3649,6 @@ dau_choice.1080 = {
     }
 }
 
-dau_choice.1081 = {
-    type = character_event
-    title = dau_choice.1080.t
-    desc = dau_choice.1080.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_silk_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_dye_works_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_dye_works_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_dye_works_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_dye_works_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_dye_works_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_sericulture_school_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_sericulture_school_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_sericulture_school_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_sericulture_school_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_sericulture_school_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_inspection_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_inspection_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_inspection_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_inspection_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_inspection_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_mulberry_nursery_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_mulberry_nursery_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_mulberry_nursery_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_mulberry_nursery_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_mulberry_nursery_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_silk_storage_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_silk_storage_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_silk_storage_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_silk_storage_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_silk_storage_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1082 = {
     type = character_event
@@ -4341,62 +3707,6 @@ dau_choice.1082 = {
     }
 }
 
-dau_choice.1083 = {
-    type = character_event
-    title = dau_choice.1082.t
-    desc = dau_choice.1082.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_stable_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_foaling_pens_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_foaling_pens_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_foaling_pens_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_foaling_pens_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_foaling_pens_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_riding_arena_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_riding_arena_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_riding_arena_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_riding_arena_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_riding_arena_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_farriers_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_farriers_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_farriers_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_farriers_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_farriers_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_bloodline_records_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_bloodline_records_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_bloodline_records_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_bloodline_records_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_bloodline_records_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_fodder_reserves_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_fodder_reserves_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_fodder_reserves_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_fodder_reserves_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_fodder_reserves_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1084 = {
     type = character_event
@@ -4549,62 +3859,6 @@ dau_choice.1086 = {
     }
 }
 
-dau_choice.1087 = {
-    type = character_event
-    title = dau_choice.1086.t
-    desc = dau_choice.1086.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_tea_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_roasting_house_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_roasting_house_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_roasting_house_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_roasting_house_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_roasting_house_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_grading_hall_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_grading_hall_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_grading_hall_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_grading_hall_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_grading_hall_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_tea_horse_road_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_tea_horse_road_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_tea_horse_road_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_tea_horse_road_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_tea_horse_road_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_tea_tax_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_tea_tax_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_tea_tax_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_tea_tax_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_tea_tax_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_teahouse_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_teahouse_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_teahouse_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_teahouse_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_teahouse_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1088 = {
     type = character_event
@@ -4663,62 +3917,6 @@ dau_choice.1088 = {
     }
 }
 
-dau_choice.1089 = {
-    type = character_event
-    title = dau_choice.1088.t
-    desc = dau_choice.1088.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_temple_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_bell_drum_tower_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_bell_drum_tower_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_bell_drum_tower_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_bell_drum_tower_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_bell_drum_tower_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_temple_land_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_temple_land_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_temple_land_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_temple_land_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_temple_land_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_lecture_pavilion_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_lecture_pavilion_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_lecture_pavilion_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_lecture_pavilion_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_lecture_pavilion_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_guesthouse_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_guesthouse_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_guesthouse_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_guesthouse_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_guesthouse_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_chanting_hall_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_chanting_hall_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_chanting_hall_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_chanting_hall_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_chanting_hall_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1090 = {
     type = character_event
@@ -4777,62 +3975,6 @@ dau_choice.1090 = {
     }
 }
 
-dau_choice.1091 = {
-    type = character_event
-    title = dau_choice.1090.t
-    desc = dau_choice.1090.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_watchtower_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_pass_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_pass_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_pass_office_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_pass_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_pass_office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_gunpowder_storage_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_gunpowder_storage_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_gunpowder_storage_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_gunpowder_storage_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_gunpowder_storage_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_signal_fires_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_signal_fires_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_signal_fires_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_signal_fires_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_signal_fires_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_regular_patrols_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_regular_patrols_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_regular_patrols_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_regular_patrols_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_regular_patrols_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_crossbow_storage_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_crossbow_storage_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_crossbow_storage_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_crossbow_storage_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_crossbow_storage_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1092 = {
     type = character_event
@@ -4891,62 +4033,6 @@ dau_choice.1092 = {
     }
 }
 
-dau_choice.1093 = {
-    type = character_event
-    title = dau_choice.1092.t
-    desc = dau_choice.1092.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_east_asian_estate_workshop_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_paper_mill_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_paper_mill_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_paper_mill_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_paper_mill_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_paper_mill_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_ink_brush_makers_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_ink_brush_makers_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_ink_brush_makers_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_ink_brush_makers_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_ink_brush_makers_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_ceramics_kiln_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_ceramics_kiln_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_ceramics_kiln_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_ceramics_kiln_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_ceramics_kiln_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_lacquer_studio_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_lacquer_studio_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_lacquer_studio_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_lacquer_studio_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_lacquer_studio_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_east_asian_estate_leatherworks_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_east_asian_estate_leatherworks_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_east_asian_estate_leatherworks_01 = yes }
-        custom_tooltip = dau_choice_cost_east_asian_estate_leatherworks_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:east_asian_estate_leatherworks_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1094 = {
     type = character_event
@@ -5107,62 +4193,6 @@ dau_choice.1096 = {
     }
 }
 
-dau_choice.1097 = {
-    type = character_event
-    title = dau_choice.1096.t
-    desc = dau_choice.1096.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_episcopal_palace_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_palace_chapel_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_palace_chapel_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_palace_chapel_01 = yes }
-        custom_tooltip = dau_choice_cost_palace_chapel_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:palace_chapel_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_palace_guest_wing_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_palace_guest_wing_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_palace_guest_wing_01 = yes }
-        custom_tooltip = dau_choice_cost_palace_guest_wing_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:palace_guest_wing_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_palace_audience_hall_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_palace_audience_hall_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_palace_audience_hall_01 = yes }
-        custom_tooltip = dau_choice_cost_palace_audience_hall_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:palace_audience_hall_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_palace_consistory_court_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_palace_consistory_court_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_palace_consistory_court_01 = yes }
-        custom_tooltip = dau_choice_cost_palace_consistory_court_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:palace_consistory_court_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_palace_synodal_hall_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_palace_synodal_hall_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_palace_synodal_hall_01 = yes }
-        custom_tooltip = dau_choice_cost_palace_synodal_hall_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:palace_synodal_hall_01 } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1098 = {
     type = character_event
@@ -5343,68 +4373,6 @@ dau_choice.1100 = {
     }
 }
 
-dau_choice.1101 = {
-    type = character_event
-    title = dau_choice.1098.t
-    desc = dau_choice.1098.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_estate_main_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_living_quarters_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_living_quarters_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_living_quarters_01 = yes }
-        custom_tooltip = dau_choice_cost_living_quarters_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:living_quarters_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_trophy_room_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_trophy_room_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_trophy_room_01 = yes }
-        custom_tooltip = dau_choice_cost_trophy_room_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:trophy_room_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_office_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_office_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_office_01 = yes }
-        custom_tooltip = dau_choice_cost_office_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:office_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_servants_quarters_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_servants_quarters_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_servants_quarters_01 = yes }
-        custom_tooltip = dau_choice_cost_servants_quarters_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:servants_quarters_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_library_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_library_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_library_01 = yes }
-        custom_tooltip = dau_choice_cost_library_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:library_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes OR = { dau_page_internal_estate_main_01_1_trigger = yes dau_page_internal_estate_main_01_2_trigger = yes } }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_internal_estate_main_01_1_trigger = yes } trigger_event = { id = dau_choice.1099 } } else_if = { limit = { dau_page_internal_estate_main_01_2_trigger = yes } trigger_event = { id = dau_choice.1100 } } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1102 = {
     type = character_event
@@ -5634,68 +4602,6 @@ dau_choice.1105 = {
     }
 }
 
-dau_choice.1106 = {
-    type = character_event
-    title = dau_choice.1104.t
-    desc = dau_choice.1104.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_herd_welfare_yurt_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_herd_capacity_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_herd_capacity_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_herd_capacity_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_herd_capacity_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:herd_capacity_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_camel_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_camel_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_camel_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_camel_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:camel_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_goat_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_goat_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_goat_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_goat_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:goat_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_reindeer_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_reindeer_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_reindeer_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_reindeer_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:reindeer_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_sheep_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_sheep_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_sheep_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_sheep_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:sheep_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes dau_page_internal_herd_welfare_yurt_01_1_trigger = yes }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_internal_herd_welfare_yurt_01_1_trigger = yes } trigger_event = { id = dau_choice.1105 } } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1107 = {
     type = character_event
@@ -6061,68 +4967,6 @@ dau_choice.1114 = {
     }
 }
 
-dau_choice.1115 = {
-    type = character_event
-    title = dau_choice.1113.t
-    desc = dau_choice.1113.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_japanese_manor_main_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_japanese_main_tax_collectors_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_japanese_main_tax_collectors_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_japanese_main_tax_collectors_01 = yes }
-        custom_tooltip = dau_choice_cost_japanese_main_tax_collectors_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:japanese_main_tax_collectors_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_japanese_main_carpenter_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_japanese_main_carpenter_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_japanese_main_carpenter_01 = yes }
-        custom_tooltip = dau_choice_cost_japanese_main_carpenter_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:japanese_main_carpenter_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_japanese_manor_poetry_library_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_japanese_manor_poetry_library_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_japanese_manor_poetry_library_01 = yes }
-        custom_tooltip = dau_choice_cost_japanese_manor_poetry_library_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:japanese_manor_poetry_library_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_sarugaku_stage_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_sarugaku_stage_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_sarugaku_stage_01 = yes }
-        custom_tooltip = dau_choice_cost_sarugaku_stage_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:sarugaku_stage_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_japanese_manor_trophy_room_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_japanese_manor_trophy_room_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_japanese_manor_trophy_room_01 = yes }
-        custom_tooltip = dau_choice_cost_japanese_manor_trophy_room_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:japanese_manor_trophy_room_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes dau_page_internal_japanese_manor_main_01_1_trigger = yes }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_internal_japanese_manor_main_01_1_trigger = yes } trigger_event = { id = dau_choice.1114 } } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1116 = {
     type = character_event
@@ -6521,62 +5365,6 @@ dau_choice.1124 = {
     }
 }
 
-dau_choice.1125 = {
-    type = character_event
-    title = dau_choice.1124.t
-    desc = dau_choice.1124.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_mess_tent_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_mess_tent_herbalists
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_mess_tent_herbalists = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_mess_tent_herbalists = yes }
-        custom_tooltip = dau_choice_cost_mess_tent_herbalists
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:mess_tent_herbalists } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_mess_tent_brewers
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_mess_tent_brewers = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_mess_tent_brewers = yes }
-        custom_tooltip = dau_choice_cost_mess_tent_brewers
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:mess_tent_brewers } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_mess_tent_curers
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_mess_tent_curers = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_mess_tent_curers = yes }
-        custom_tooltip = dau_choice_cost_mess_tent_curers
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:mess_tent_curers } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_mess_tent_bakers
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_mess_tent_bakers = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_mess_tent_bakers = yes }
-        custom_tooltip = dau_choice_cost_mess_tent_bakers
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:mess_tent_bakers } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_mess_tent_cooks
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_mess_tent_cooks = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_mess_tent_cooks = yes }
-        custom_tooltip = dau_choice_cost_mess_tent_cooks
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:mess_tent_cooks } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1126 = {
     type = character_event
@@ -6859,68 +5647,6 @@ dau_choice.1130 = {
     }
 }
 
-dau_choice.1131 = {
-    type = character_event
-    title = dau_choice.1128.t
-    desc = dau_choice.1128.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_proving_grounds_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_proving_grounds_horse_run
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_proving_grounds_horse_run = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_proving_grounds_horse_run = yes }
-        custom_tooltip = dau_choice_cost_proving_grounds_horse_run
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:proving_grounds_horse_run } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_proving_grounds_camel_run
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_proving_grounds_camel_run = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_proving_grounds_camel_run = yes }
-        custom_tooltip = dau_choice_cost_proving_grounds_camel_run
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:proving_grounds_camel_run } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_proving_grounds_elephantry_reserve
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_proving_grounds_elephantry_reserve = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_proving_grounds_elephantry_reserve = yes }
-        custom_tooltip = dau_choice_cost_proving_grounds_elephantry_reserve
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:proving_grounds_elephantry_reserve } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_proving_grounds_nightly_barding_drills
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_proving_grounds_nightly_barding_drills = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_proving_grounds_nightly_barding_drills = yes }
-        custom_tooltip = dau_choice_cost_proving_grounds_nightly_barding_drills
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:proving_grounds_nightly_barding_drills } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_proving_grounds_life_in_the_saddle
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_proving_grounds_life_in_the_saddle = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_proving_grounds_life_in_the_saddle = yes }
-        custom_tooltip = dau_choice_cost_proving_grounds_life_in_the_saddle
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:proving_grounds_life_in_the_saddle } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes OR = { dau_page_internal_proving_grounds_01_1_trigger = yes dau_page_internal_proving_grounds_01_2_trigger = yes } }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_internal_proving_grounds_01_1_trigger = yes } trigger_event = { id = dau_choice.1129 } } else_if = { limit = { dau_page_internal_proving_grounds_01_2_trigger = yes } trigger_event = { id = dau_choice.1130 } } }
-        ai_chance = { base = 0 }
-    }
-}
 
 dau_choice.1132 = {
     type = character_event
@@ -7329,65 +6055,3 @@ dau_choice.1138 = {
     }
 }
 
-dau_choice.1139 = {
-    type = character_event
-    title = dau_choice.1136.t
-    desc = dau_choice.1136.desc
-    theme = stewardship
-    after = { dau_choice_after_effect = yes }
-    option = {
-        name = dau_choice_later
-        hidden_effect = {
-            if = { limit = { domicile ?= { this = scope:dau_choice_home } }
-                domicile = { set_variable = { name = dau_defer_internal_yurt_main_01 value = 1 days = 365 } }
-            }
-        }
-        ai_chance = { base = 100 }
-    }
-    option = {
-        name = dau_choice_build_raid_main_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_raid_main_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_raid_main_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_raid_main_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:raid_main_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_herd_main_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_herd_main_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_herd_main_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_herd_main_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:herd_main_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_kurultai_main_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_kurultai_main_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_kurultai_main_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_kurultai_main_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:kurultai_main_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_herd_conversion_main_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_herd_conversion_main_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_herd_conversion_main_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_herd_conversion_main_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:herd_conversion_main_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_build_lifestyle_xp_yurt_01
-        trigger = { dau_choice_context_trigger = yes dau_choice_ready_lifestyle_xp_yurt_01 = yes }
-        show_as_unavailable = { dau_choice_context_trigger = yes dau_eligible_lifestyle_xp_yurt_01 = yes }
-        custom_tooltip = dau_choice_cost_lifestyle_xp_yurt_01
-        hidden_effect = { set_variable = { name = dau_choice_selected value = flag:lifestyle_xp_yurt_01 } }
-        ai_chance = { base = 0 }
-    }
-    option = {
-        name = dau_choice_next
-        trigger = { dau_choice_context_trigger = yes OR = { dau_page_internal_yurt_main_01_1_trigger = yes dau_page_internal_yurt_main_01_2_trigger = yes } }
-        hidden_effect = { set_variable = dau_choice_navigating if = { limit = { dau_page_internal_yurt_main_01_1_trigger = yes } trigger_event = { id = dau_choice.1137 } } else_if = { limit = { dau_page_internal_yurt_main_01_2_trigger = yes } trigger_event = { id = dau_choice.1138 } } }
-        ai_chance = { base = 0 }
-    }
-}
