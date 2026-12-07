@@ -1,0 +1,292 @@
+﻿# Treasury Equalization (TEQ) v3.0.0 - Scripted GUIs (embedded inside window_treasury_budget_change.gui)
+# 统一按头衔等级 4 档（伯/公/王/帝），不分有地无地；仅官僚国库政体显示分页（共和/教会/非国库最高领主自动隐藏）。
+
+# 打开统筹分页时只读刷新预览 + 检查玩家月度时钟
+teq_open_tab_gui = {
+	scope = character
+	is_shown = { teq_player_can_see_panel = yes }
+	is_valid = { teq_player_can_see_panel = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_purge_legacy_realm = yes
+			teq_sync_primary_title_config = yes
+			teq_preview_realm = yes
+			teq_ensure_player_clock = yes
+		}
+		else_if = {
+			limit = { teq_player_can_see_panel = yes }
+			top_liege = {
+				teq_sync_primary_title_config = yes
+				teq_preview_realm = yes
+			}
+		}
+	}
+}
+
+# 「刷新并应用」按钮：独立领主立即校准 4 个原生现金流修正并刷新预览；封臣仅只读刷新
+teq_refresh_preview_gui = {
+	scope = character
+	is_shown = { teq_player_can_see_panel = yes }
+	is_valid = { teq_player_can_see_panel = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_settle_realm = { PERIOD = 1 }
+			teq_ensure_player_clock = yes
+		}
+		else_if = {
+			limit = { teq_player_can_see_panel = yes }
+			top_liege = {
+				teq_sync_primary_title_config = yes
+				teq_preview_realm = yes
+			}
+		}
+	}
+}
+
+# 关闭预算窗口时：若玩家点过 +/- 改动门槛且尚未手动点应用，自动立即应用修正（未改动时 O(1) 空操作）
+teq_close_apply_gui = {
+	scope = character
+	is_shown = { teq_can_edit_policy = yes }
+	is_valid = { teq_can_edit_policy = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes primary_title = { var:teq_ui_dirty ?= 1 } }
+			teq_settle_realm = { PERIOD = 1 }
+			teq_ensure_player_clock = yes
+		}
+	}
+}
+
+teq_readonly_hint_gui = {
+	scope = character
+	is_shown = {
+		teq_player_can_see_panel = yes
+		teq_can_edit_policy = no
+	}
+	effect = {}
+}
+
+teq_toggle_enabled_gui = {
+	scope = character
+	is_shown = {
+		exists = top_liege
+		top_liege = { teq_realm_enabled = yes }
+	}
+	is_valid = { teq_can_edit_policy = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_sync_primary_title_config = yes
+			primary_title = {
+				if = {
+					limit = { var:teq_enabled ?= 0 }
+					set_variable = { name = teq_enabled value = 1 }
+				}
+				else = {
+					set_variable = { name = teq_enabled value = 0 }
+				}
+			}
+			teq_ensure_player_clock = yes
+			teq_settle_realm = { PERIOD = 1 }
+		}
+	}
+}
+
+teq_rate_prog_gui = {
+	scope = character
+	is_shown = {
+		exists = top_liege
+		top_liege = {
+			exists = primary_title
+			primary_title = { OR = { NOT = { has_variable = teq_skim_rate } var:teq_skim_rate < 0 } }
+		}
+	}
+	is_valid = { teq_can_edit_policy = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_sync_primary_title_config = yes
+			primary_title = { set_variable = { name = teq_skim_rate value = -1 } }
+			teq_settle_realm = { PERIOD = 1 }
+		}
+	}
+}
+
+teq_rate_50_gui = {
+	scope = character
+	is_shown = {
+		exists = top_liege
+		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 50 } }
+	}
+	is_valid = { teq_can_edit_policy = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_sync_primary_title_config = yes
+			primary_title = { set_variable = { name = teq_skim_rate value = 50 } }
+			teq_settle_realm = { PERIOD = 1 }
+		}
+	}
+}
+
+teq_rate_75_gui = {
+	scope = character
+	is_shown = {
+		exists = top_liege
+		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 75 } }
+	}
+	is_valid = { teq_can_edit_policy = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_sync_primary_title_config = yes
+			primary_title = { set_variable = { name = teq_skim_rate value = 75 } }
+			teq_settle_realm = { PERIOD = 1 }
+		}
+	}
+}
+
+teq_rate_90_gui = {
+	scope = character
+	is_shown = {
+		exists = top_liege
+		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 90 } }
+	}
+	is_valid = { teq_can_edit_policy = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_sync_primary_title_config = yes
+			primary_title = { set_variable = { name = teq_skim_rate value = 90 } }
+			teq_settle_realm = { PERIOD = 1 }
+		}
+	}
+}
+
+teq_rate_100_gui = {
+	scope = character
+	is_shown = {
+		exists = top_liege
+		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 100 } }
+	}
+	is_valid = { teq_can_edit_policy = yes }
+	effect = {
+		if = {
+			limit = { teq_can_edit_policy = yes }
+			teq_sync_primary_title_config = yes
+			primary_title = { set_variable = { name = teq_skim_rate value = 100 } }
+			teq_settle_realm = { PERIOD = 1 }
+		}
+	}
+}
+
+teq_step_100_gui = {
+	scope = character
+	is_shown = { var:teq_ui_step ?= 100 }
+	is_valid = { is_ai = no is_alive = yes }
+	effect = { set_variable = { name = teq_ui_step value = 100 } }
+}
+
+teq_step_500_gui = {
+	scope = character
+	is_shown = { OR = { NOT = { has_variable = teq_ui_step } var:teq_ui_step = 500 } }
+	is_valid = { is_ai = no is_alive = yes }
+	effect = { set_variable = { name = teq_ui_step value = 500 } }
+}
+
+teq_step_2000_gui = {
+	scope = character
+	is_shown = { var:teq_ui_step ?= 2000 }
+	is_valid = { is_ai = no is_alive = yes }
+	effect = { set_variable = { name = teq_ui_step value = 2000 } }
+}
+
+teq_preset_loose_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes }
+	effect = { teq_apply_preset = { C = 2000 D = 6000 K = 16000 E = 25000 } }
+}
+
+teq_preset_standard_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes }
+	effect = { teq_apply_preset = { C = 1000 D = 3000 K = 8000 E = 22000 } }
+}
+
+teq_preset_strict_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes }
+	effect = { teq_apply_preset = { C = 600 D = 2000 K = 5000 E = 6000 } }
+}
+
+# --- 统一 4 档（伯 / 公 / 王 / 帝，同时涵盖有地与无地） ---
+
+teq_toggle_c_gui = {
+	scope = character
+	is_shown = { top_liege.primary_title.teq_title_cap_c >= 0 }
+	is_valid = { teq_can_edit_policy = yes }
+	effect = { teq_gui_toggle_tier = { VAR = teq_cap_c DEFAULT = teq_default_cap_c } }
+}
+teq_minus_c_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_c > 0 }
+	effect = { teq_gui_minus_tier = { VAR = teq_cap_c } }
+}
+teq_plus_c_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_c < teq_cap_max_limit }
+	effect = { teq_gui_plus_tier = { VAR = teq_cap_c } }
+}
+
+teq_toggle_d_gui = {
+	scope = character
+	is_shown = { top_liege.primary_title.teq_title_cap_d >= 0 }
+	is_valid = { teq_can_edit_policy = yes }
+	effect = { teq_gui_toggle_tier = { VAR = teq_cap_d DEFAULT = teq_default_cap_d } }
+}
+teq_minus_d_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_d > 0 }
+	effect = { teq_gui_minus_tier = { VAR = teq_cap_d } }
+}
+teq_plus_d_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_d < teq_cap_max_limit }
+	effect = { teq_gui_plus_tier = { VAR = teq_cap_d } }
+}
+
+teq_toggle_k_gui = {
+	scope = character
+	is_shown = { top_liege.primary_title.teq_title_cap_k >= 0 }
+	is_valid = { teq_can_edit_policy = yes }
+	effect = { teq_gui_toggle_tier = { VAR = teq_cap_k DEFAULT = teq_default_cap_k } }
+}
+teq_minus_k_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_k > 0 }
+	effect = { teq_gui_minus_tier = { VAR = teq_cap_k } }
+}
+teq_plus_k_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_k < teq_cap_max_limit }
+	effect = { teq_gui_plus_tier = { VAR = teq_cap_k } }
+}
+
+teq_toggle_e_gui = {
+	scope = character
+	is_shown = { top_liege.primary_title.teq_title_cap_e >= 0 }
+	is_valid = { teq_can_edit_policy = yes }
+	effect = { teq_gui_toggle_tier = { VAR = teq_cap_e DEFAULT = teq_default_cap_e } }
+}
+teq_minus_e_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_e > 0 }
+	effect = { teq_gui_minus_tier = { VAR = teq_cap_e } }
+}
+teq_plus_e_gui = {
+	scope = character
+	is_valid = { teq_can_edit_policy = yes primary_title.teq_title_cap_e < teq_cap_max_limit }
+	effect = { teq_gui_plus_tier = { VAR = teq_cap_e } }
+}

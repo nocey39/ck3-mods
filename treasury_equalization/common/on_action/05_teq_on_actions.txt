@@ -1,18 +1,22 @@
-﻿# Treasury Equalization (TEQ) v2.1.1 - Additive On-Actions
-# Purely additive hooks; zero vanilla on_action or event files overridden.
-# Uses CK3 1.21 native quarterly_playable_pulse for engine-staggered per-ruler scheduling.
-# War hooks isolate rebelling vassals/branches on Day 0 and reconcile after war resolution (+1 day, once war object closes and tributary CBs finalize).
-
-quarterly_playable_pulse = {
-	on_actions = { teq_quarterly_pulse }
-}
+﻿# Treasury Equalization (TEQ) v3.0.0 - Additive On-Actions
+# 零原版 on_action / event 覆写；全 Mod 纯原生现金流修正（0 次 pay_treasury）。
+# 玩家官僚国库国家：每月校准（teq_monthly_tick）；AI 官僚国库国家：原生季度错峰校准（quarterly_playable_pulse）。
+# 开战当天即时剥离叛军及其下属分支修正，停战后 +1 天自动复核。
 
 on_game_start_after_lobby = {
 	on_actions = { teq_startup_pulse }
 }
 
+quarterly_playable_pulse = {
+	on_actions = { teq_quarterly_pulse }
+}
+
+on_player_character_change = {
+	on_actions = { teq_on_player_change }
+}
+
 on_title_gain = {
-	on_actions = { teq_on_character_change }
+	on_actions = { teq_on_title_gain }
 }
 
 on_title_lost = {
@@ -55,48 +59,113 @@ on_war_invalidated = {
 	on_actions = { teq_on_war_ended }
 }
 
+teq_startup_pulse = {
+	effect = {
+		teq_world_startup = yes
+	}
+}
+
+# 开局 / 旧档迁移 32 天后二次校准，此时 CK3 已刷新首轮节流后的最新月度净收支缓存。
+teq_warmup_followup = {
+	trigger = {
+		is_alive = yes
+		is_landed = yes
+		is_independent_ruler = yes
+		teq_realm_eligible = yes
+	}
+	effect = {
+		if = { limit = { is_ai = no } teq_settle_realm = { PERIOD = 1 } }
+		else = { teq_settle_realm = { PERIOD = 3 } }
+	}
+}
+
 teq_quarterly_pulse = {
 	trigger = {
 		is_alive = yes
 		is_landed = yes
 		is_independent_ruler = yes
 		OR = {
-			has_treasury = yes
-			teq_has_any_active_modifier = yes
-			teq_has_any_active_var = yes
+			teq_government_valid = yes
+			teq_has_active_v3_modifier = yes
+			teq_has_active_v3_var = yes
+			teq_has_legacy_modifier = yes
 			primary_title ?= { has_variable = teq_policy_version }
-			AND = {
-				is_tributary = yes
-				suzerain ?= { teq_has_central_tax_modifier = yes }
+		}
+	}
+	effect = {
+		if = {
+			limit = { teq_realm_eligible = yes }
+			if = {
+				limit = { is_ai = no }
+				teq_purge_legacy_realm = yes
+				teq_sync_primary_title_config = yes
+				teq_ensure_player_clock = yes
+				teq_preview_realm = yes
+			}
+			else = {
+				teq_settle_realm = { PERIOD = 3 }
+			}
+		}
+		else = {
+			teq_purge_legacy_realm = yes
+			teq_clear_realm_state = yes
+		}
+	}
+}
+
+teq_monthly_tick = {
+	effect = {
+		if = {
+			limit = {
+				has_variable = teq_clock_pending
+				exists = scope:teq_clock_ticket
+				scope:teq_clock_ticket = var:teq_clock_gen
+			}
+			remove_variable = teq_clock_pending
+			if = {
+				limit = { is_ai = no is_alive = yes is_independent_ruler = yes teq_government_valid = yes }
+				teq_settle_realm = { PERIOD = 1 }
+				teq_ensure_player_clock = yes
 			}
 		}
 	}
-	effect = {
-		teq_ruler_quarterly_step = yes
-	}
 }
 
-# Fired 32 days after day-1 startup or save migration calibration so CK3 refreshes clean monthly economic caches first.
-teq_warmup_followup = {
+teq_on_player_change = {
 	trigger = {
+		is_ai = no
 		is_alive = yes
-		is_landed = yes
-		is_independent_ruler = yes
-		OR = {
-			has_treasury = yes
-			teq_has_any_active_modifier = yes
-			teq_has_any_active_var = yes
-			primary_title ?= { has_variable = teq_policy_version }
+		teq_government_valid = yes
+	}
+	effect = {
+		if = {
+			limit = { is_independent_ruler = yes }
+			teq_purge_legacy_realm = yes
+			teq_sync_primary_title_config = yes
+			teq_preview_realm = yes
+			teq_ensure_player_clock = yes
+		}
+		else_if = {
+			limit = { exists = top_liege top_liege = { teq_government_valid = yes } }
+			top_liege = {
+				teq_sync_primary_title_config = yes
+				teq_preview_realm = yes
+			}
 		}
 	}
-	effect = {
-		teq_ruler_quarterly_step = yes
-	}
 }
 
-teq_startup_pulse = {
+teq_on_title_gain = {
+	trigger = { teq_character_relevant = yes }
 	effect = {
-		teq_world_startup = yes
+		if = {
+			limit = { is_ai = no is_alive = yes is_independent_ruler = yes teq_government_valid = yes }
+			teq_sync_primary_title_config = yes
+			teq_ensure_player_clock = yes
+		}
+		else = {
+			teq_reconcile_character = yes
+		}
 	}
 }
 
@@ -131,18 +200,14 @@ teq_on_death_cleanup = {
 	}
 }
 
-# Strip TEQ modifiers immediately when a vassal or faction revolts against a liege/top_liege.
+# 叛乱开战当天立即剥离叛军及其下属分支修正
 teq_on_war_started = {
 	effect = {
 		if = {
 			limit = { exists = scope:war }
 			scope:war = {
 				every_war_participant = {
-					limit = {
-						teq_character_relevant = yes
-						is_independent_ruler = no
-						teq_hostile_to_superior = yes
-					}
+					limit = { teq_character_relevant = yes is_independent_ruler = no teq_hostile_to_superior = yes }
 					teq_reconcile_subtree = yes
 				}
 			}
@@ -150,7 +215,6 @@ teq_on_war_started = {
 	}
 }
 
-# Strip TEQ modifiers immediately if a treasury vassal/official joins an existing civil war as a secondary participant.
 teq_on_join_war_secondary = {
 	trigger = {
 		teq_character_relevant = yes
@@ -162,17 +226,13 @@ teq_on_join_war_secondary = {
 	}
 }
 
-# Reconcile 1 day after war ends (after engine destroys the war object and tributary CBs finalize).
 teq_on_war_ended = {
 	effect = {
 		if = {
 			limit = { exists = scope:war }
 			scope:war = {
 				every_war_participant = {
-					limit = {
-						is_alive = yes
-						teq_character_relevant = yes
-					}
+					limit = { is_alive = yes teq_character_relevant = yes }
 					trigger_event = { on_action = teq_post_war_reconcile days = 1 }
 				}
 			}
@@ -181,17 +241,13 @@ teq_on_war_ended = {
 }
 
 teq_post_war_reconcile = {
-	trigger = { is_alive = yes }
+	trigger = { is_alive = yes teq_character_relevant = yes }
 	effect = {
-		teq_guard_suzerain_central_tax = yes
-		if = {
-			limit = { teq_character_relevant = yes }
-			teq_reconcile_subtree = yes
-		}
+		teq_reconcile_subtree = yes
 	}
 }
 
-# Retire legacy saved tickets cleanly (zero error.log warnings on existing saves).
+# 旧版存档遗留的延迟事件空壳（确保加载 v0.x / v1.x / v2.x 存档零报错）。
 teq_monthly = { trigger = { always = no } }
 teq_world_pulse = { trigger = { always = no } }
 teq_calendar_pulse = { trigger = { always = no } }

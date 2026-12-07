@@ -1,0 +1,1082 @@
+﻿######################################################
+############### CHANGE TREASURY BUDGET ###############
+######################################################
+# Treasury Equalization (TEQ) v3.0.0
+# 基于 CK3 1.21.0.3 原版 window_treasury_budget_change.gui：
+# 保留完整原版「预算分配」页，新增「国库统筹 · 存量门槛」分页（非官僚国库政体自动隐藏）。
+
+window = {
+	name = "window_treasury_budget_change"
+	widgetid = "window_treasury_budget_change"
+	size = { 1200 875 }
+	parentanchor = center
+	layer = middle
+
+	using = Window_Background
+	using = Window_Decoration_Spike
+	using = Animation_ShowHide_Standard
+
+	datacontext = "[TreasuryBudgetChangeWindow.GetTitle]"
+	datacontext = "[Title.GetHolder]"
+
+	vbox = {
+		using = Window_Margins
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = expanding
+
+		header_pattern = {
+			layoutpolicy_horizontal = expanding
+
+			blockoverride "header_text"
+			{
+				text = "WINDOW_TREASURY_BUDGET_CHANGE_TITLE"
+			}
+
+			blockoverride "button_close"
+			{
+				onclick = "[GetScriptedGui('teq_close_apply_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[GetVariableSystem.Clear('teq_budget_tab')]"
+				onclick = "[TreasuryBudgetChangeWindow.Close]"
+			}
+		}
+
+		# TEQ v3.0: 原生双分页切换栏（仅官僚国库政体显示：天朝/行政/贤能/草原行政；共和/教会与非国库最高领主自动隐藏）
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			margin = { 12 4 }
+			visible = "[And( GetPlayer.IsValid, GetScriptedGui('teq_open_tab_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End) )]"
+
+			button_tab = {
+				name = "teq_tab_budget_btn"
+				layoutpolicy_horizontal = expanding
+				text = "teq_tab_budget"
+				down = "[Not( GetVariableSystem.HasValue( 'teq_budget_tab', 'threshold' ) )]"
+				onclick = "[GetScriptedGui('teq_close_apply_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[GetVariableSystem.Clear('teq_budget_tab')]"
+			}
+
+			button_tab = {
+				name = "teq_tab_equalize_btn"
+				layoutpolicy_horizontal = expanding
+				text = "teq_tab_equalize"
+				tooltip = "teq_tab_equalize_tooltip"
+				down = "[GetVariableSystem.HasValue( 'teq_budget_tab', 'threshold' )]"
+				onclick = "[GetVariableSystem.Set( 'teq_budget_tab', 'threshold' )]"
+				onclick = "[GetScriptedGui('teq_open_tab_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			}
+		}
+
+		# ======================================================================
+		# TAB 1: 原版国库预算分配（100% 保持原版交互与数据绑定）
+		# ======================================================================
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+			visible = "[Not( And( GetPlayer.IsValid, And( GetScriptedGui('teq_open_tab_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetVariableSystem.HasValue( 'teq_budget_tab', 'threshold' ) ) ) )]"
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				layoutpolicy_vertical = expanding
+
+				## Left Side
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					layoutpolicy_vertical = expanding
+
+					vbox = {
+						layoutpolicy_horizontal = expanding
+						layoutpolicy_vertical = expanding
+						minimumsize = { 0 312 }
+						margin = { 14 14 }
+						spacing = 10
+
+						background = {
+							using = Background_Area
+						}
+
+						hbox = {
+							datacontext = "[TreasuryBudgetChangeWindow.GetTitle.GetHolder]"
+							layoutpolicy_horizontal = expanding
+							margin = { 10 10 }
+
+							background = {
+								using = Background_Area
+							}
+
+							portrait_head = {}
+
+							vbox = {
+								layoutpolicy_vertical = expanding
+								layoutpolicy_horizontal = expanding
+								margin_left = 10
+								margin_top = 5
+
+								text_single = {
+									text = "[Character.GetNameNoTooltip]"
+									align = left
+									default_format = "#high"
+									using = Font_Size_Medium
+									autoresize = no
+									layoutpolicy_horizontal = expanding
+								}
+								text_single = {
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_TREASURY_LABEL"
+									align = left
+									autoresize = no
+									layoutpolicy_horizontal = expanding
+								}
+#								text_single = {
+#									text = "WINDOW_TREASURY_BUDGET_CHANGE_MONTHLY_INCOME_LABEL"
+#								}
+
+								text_single = {
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_PREVIOUS_BUDGET"
+									align = left
+									autoresize = no
+									layoutpolicy_horizontal = expanding
+								}
+								text_single = {
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_BUDGET_CAPACITY"
+									align = left
+									using = Font_Size_Small
+									autoresize = no
+									layoutpolicy_horizontal = expanding
+								}
+
+								expand = {}
+							}
+						}
+
+
+						text_label_center = {
+							text = "WINDOW_TREASURY_BUDGET_CHANGE_ALLOCATED"
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							datamodel = "[TreasuryBudgetChangeWindow.AccessLawGroups]"
+
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								min_height = 40
+
+								background = {
+									using = Background_Area
+								}
+
+								text_single = {
+									min_width = 160
+									max_width = 160
+									margin_left = 20
+									text = ""
+									align = left
+								}
+								text_single = {
+									min_width = 100
+									max_width = 100
+									margin_left = 10
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_CHARACTERS_HEADER"
+								}
+								text_single = {
+									min_width = 110
+									max_width = 100
+									margin_right = 20
+
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_ALLOCATION_HEADER"
+								}
+								text_single = {
+									min_width = 100
+									max_width = 100
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_TOTAL_HEADER"
+									align = left
+								}
+								text_single = {
+									min_width = 100
+									max_width = 100
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_BASE_RATE_HEADER"
+									align = left
+								}
+								text_single = {
+									min_width = 100
+									max_width = 100
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_TREND_HEADER"
+									align = left
+								}
+								expand = {}
+							}
+
+							item = {
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									min_height = 40
+									visible = "[TreasuryBudgetChangeWindow.AccessSelectedLaw( GuiLawGroup.AccessSelf ).GetLaw.IsValid]"
+
+									text_single = {
+										layoutpolicy_vertical = expanding
+										min_width = 160
+										max_width = 160
+										min_height = 40
+										margin_left = 20
+
+										text = "[Localize( Concatenate( 'WINDOW_TREASURY_BUDGET_CATEGORY_', TreasuryBudgetChangeWindow.GetBudgetCategoryKey( GuiLawGroup.Self ) ) )]"
+										align = left|nobaseline
+
+										background = {
+											using = Background_Area
+										}
+									}
+									text_single = {
+										min_width = 100
+										margin_left = 10
+										text = "[TreasuryBudgetChangeWindow.GetNewBudgetReceiverCount( GuiLawGroup.Self )]"
+										align = left|nobaseline
+										tooltip = "WINDOW_TREASURY_BUDGET_CHANGE_RECEIVER_TOOLTIP"
+										using = tooltip_se
+									}
+									hbox = {
+										min_width = 110
+										margin_right = 20
+										button_round = {
+											raw_text = "<"
+											size = { 20 20 }
+											onclick = "[TreasuryBudgetChangeWindow.DecreaseBudgetGroupLaw( GuiLawGroup.AccessSelf )]"
+											enabled = "[TreasuryBudgetChangeWindow.CanDecreaseBudgetGroupLaw( GuiLawGroup.Self )]"
+										}
+										text_single = {
+											min_width = 50
+											text = "[TreasuryBudgetChangeWindow.AccessSelectedLaw( GuiLawGroup.AccessSelf ).GetLaw.GetShortName]"
+											align = center|nobaseline
+											default_format = "#high"
+										}
+										button_round = {
+											raw_text = ">"
+											size = { 20 20 }
+											onclick = "[TreasuryBudgetChangeWindow.IncreaseBudgetGroupLaw( GuiLawGroup.AccessSelf )]"
+											enabled = "[TreasuryBudgetChangeWindow.CanIncreaseBudgetGroupLaw( GuiLawGroup.Self )]"
+										}
+									}
+									text_single = {
+										min_width = 100
+
+										raw_text = "[treasury_i] [TreasuryBudgetChangeWindow.GetNewBudgetTotal( GuiLawGroup.Self )|1L]"
+										align = left|nobaseline
+										default_format = "#high"
+
+										using = tooltip_se
+										tooltipwidget = {
+											widget_value_breakdown_tooltip = {
+												datacontext = "[TreasuryBudgetChangeWindow.AccessNewBudgetTooltip( GuiLawGroup.Self )]"
+											}
+										}
+									}
+									text_single = {
+										min_width = 100
+										raw_text = "[SelectLocalization( EqualTo_string( TreasuryBudgetChangeWindow.GetBudgetCategoryKey( GuiLawGroup.Self ), 'SALARY' ), 'WINDOW_TREASURY_BUDGET_CHANGE_CATEGORY_BASE_RATE_GOLD', 'WINDOW_TREASURY_BUDGET_CHANGE_CATEGORY_BASE_RATE_TREASURY')]"
+										align = left|nobaseline
+									}
+									text_single = {
+										min_width = 100
+										text = "WINDOW_TREASURY_BUDGET_CHANGE_CATEGORY_TREND"
+										align = left|nobaseline
+									}
+									expand = {}
+								}
+							}
+						}
+
+						divider_light = {
+							layoutpolicy_horizontal = expanding
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+
+							# Summary
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								min_height = 40
+
+								text_single = {
+									layoutpolicy_vertical = expanding
+									min_width = 160
+									max_width = 160
+									min_height = 40
+									margin_left = 20
+
+									text = "WINDOW_TREASURY_BUDGET_CHANGE_SUMMARY_TOTAL"
+									align = left|nobaseline
+
+									background = {
+										using = Background_Area
+									}
+								}
+								text_single = {
+									min_width = 100
+									margin_left = 10
+									text = ""
+									align = left|nobaseline
+								}
+								hbox = {
+									min_width = 110
+									margin_left = 20
+									margin_right = 40
+
+									text_single = {
+										min_width = 50
+
+										text = "[TreasuryBudgetChangeWindow.GetNewAllocationTotalPercentage|%0]"
+										align = center|nobaseline
+										default_format = "#high"
+									}
+								}
+								text_single = {
+									min_width = 100
+
+									raw_text = "[treasury_i] [TreasuryBudgetChangeWindow.GetNewBudgetTotalSum|1]"
+									align = left|nobaseline
+									default_format = "#high"
+								}
+								text_single = {
+									min_width = 100
+									text = ""
+									align = left|nobaseline
+								}
+								text_single = {
+									min_width = 100
+									text = "[TreasuryBudgetChangeWindow.GetBudgetTotalSumDiff()|1+=]"
+									align = left|nobaseline
+								}
+								expand = {}
+							}
+
+							# Summary
+							hbox = {
+								layoutpolicy_horizontal = expanding
+								min_height = 40
+
+								text_single = {
+									layoutpolicy_vertical = expanding
+									min_width = 160
+									max_width = 160
+									min_height = 40
+									margin_left = 20
+
+									raw_text = "[SelectLocalization( LessThan_CFixedPoint( TreasuryBudgetChangeWindow.GetNewBudgetSurplus, '(CFixedPoint)0'), 'WINDOW_TREASURY_BUDGET_CHANGE_SUMMARY_DEFICIT', 'WINDOW_TREASURY_BUDGET_CHANGE_SUMMARY_UNALLOCATED')]"
+									align = left|nobaseline
+
+									background = {
+										using = Background_Area
+									}
+								}
+								text_single = {
+									min_width = 100
+									margin_left = 10
+									text = ""
+									align = left|nobaseline
+								}
+								hbox = {
+									min_width = 110
+									margin_left = 20
+									margin_right = 40
+
+									text_single = {
+										min_width = 50
+
+										text = "[Subtract_CFixedPoint('(CFixedPoint)1.0', TreasuryBudgetChangeWindow.GetNewAllocationTotalPercentage)|%0]"
+										align = center|nobaseline
+										default_format = "#high"
+									}
+								}
+								text_single = {
+									min_width = 100
+
+									raw_text = "[treasury_i] [TreasuryBudgetChangeWindow.GetNewBudgetSurplus|1]"
+									align = left|nobaseline
+									default_format = "#high"
+								}
+								text_single = {
+									min_width = 100
+									text = ""
+									align = left|nobaseline
+								}
+								text_single = {
+									min_width = 100
+									text = "[TreasuryBudgetChangeWindow.GetBudgetSurplusDiff()|1+=]"
+									align = left|nobaseline
+								}
+								expand = {}
+							}
+						}
+
+
+						text_multi = {
+							visible = "[Not( GetPlayer.GetGovernment.HasGovernmentFlag( 'government_is_ecclesiastical' ) )]"
+							layoutpolicy_horizontal = expanding
+							size = { 0 90 }
+							max_width = 630
+							align = center
+							autoresize = yes
+							text = "WINDOW_TREASURY_BUDGET_CHANGE_EXPLANATION"
+						}
+
+						text_multi = {
+							visible = "[GetPlayer.GetGovernment.HasGovernmentFlag( 'government_is_ecclesiastical' )]"
+							layoutpolicy_horizontal = expanding
+							size = { 0 90 }
+							max_width = 630
+							align = center
+							autoresize = yes
+							text = "WINDOW_TREASURY_BUDGET_ECCLESIASTICAL_EXPLANATION"
+						}
+
+						text_multi = {
+							visible = "[LessThan_CFixedPoint( TreasuryBudgetChangeWindow.GetNewBudgetSurplus, '(CFixedPoint)0' )]"
+							layoutpolicy_horizontal = expanding
+							size = { 0 90 }
+							max_width = 450
+							align = center
+							autoresize = yes
+							text = "WINDOW_TREASURY_BUDGET_CHANGE_DEFICIT_WARNING"
+						}
+
+						expand = {}
+					}
+
+				}
+
+				## Right Side
+				vbox_changes_desc = {
+					max_width = 300
+					min_width = 300
+					margin = { 15 15 }
+					spacing = 10
+
+					background = {
+						using = Background_Area
+					}
+				}
+			}
+
+			# Buttons when character can change laws manually
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				spacing = 10
+				margin_bottom = 12
+
+				text_single = {
+					text = "WINDOW_TREASURY_BUDGET_CHANGE_ENACT_COST"
+					tooltip = "WINDOW_TREASURY_BUDGET_CHANGE_ENACT_COST_TOOLTIP"
+					using = Font_Size_Medium
+				}
+
+				hbox = {
+					spacing = 20
+
+					button_standard = {
+						onclick = "[GetVariableSystem.Clear('teq_budget_tab')]"
+						onclick = "[TreasuryBudgetChangeWindow.Close]"
+						text = "CANCEL"
+						using = tooltip_above
+					}
+
+					button_primary = {
+						visible = no
+						enabled = "[TreasuryBudgetChangeWindow.CanEnact]"
+						onclick = "[TreasuryBudgetChangeWindow.EnactBudgetLaws]"
+
+						text = "WINDOW_TREASURY_BUDGET_CHANGE_ALLOCATION_LAWS"
+
+						using = tooltip_above
+					}
+
+					button_primary = {
+						enabled = "[TreasuryBudgetChangeWindow.CanEnact]"
+						onclick = "[TreasuryBudgetChangeWindow.EnactBudget]"
+
+						text = "WINDOW_TREASURY_BUDGET_CHANGE_ENACT_BUDGET"
+
+						using = tooltip_above
+						tooltip = "[TreasuryBudgetChangeWindow.GetCanEnactBudgetDescription]"
+					}
+				}
+			}
+		}
+
+		# ======================================================================
+		# TAB 2: TEQ v3.0.0 国库统筹 · 存量门槛
+		# ======================================================================
+		vbox = {
+			name = "teq_threshold_page"
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+			visible = "[And( GetPlayer.IsValid, And( GetScriptedGui('teq_open_tab_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetVariableSystem.HasValue( 'teq_budget_tab', 'threshold' ) ) )]"
+			datacontext = "[GetPlayer.GetTopLiege.GetPrimaryTitle]"
+			margin = { 16 10 }
+			spacing = 12
+
+			# 顶部总控栏
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 16 12 }
+				spacing = 10
+
+				background = {
+					using = Background_Area_Dark
+					alpha = 0.78
+				}
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 16
+
+					teq_checkbox = {
+						name = "teq_enable_checkbox"
+						datacontext = "[GetScriptedGui('teq_toggle_enabled_gui')]"
+						tooltip = "teq_enable_tooltip"
+						blockoverride "text" {
+							text = "teq_enable_label"
+							fontsize = 16
+							default_format = "#high"
+						}
+					}
+
+					text_single = {
+						visible = "[GetScriptedGui('teq_readonly_hint_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						text = "teq_readonly_hint"
+						fontsize = 14
+						default_format = "#weak"
+						align = left|nobaseline
+					}
+
+					expand = {}
+
+					text_single = {
+						text = "teq_preset_label"
+						fontsize = 14
+						default_format = "#weak"
+						align = right|nobaseline
+					}
+					button_standard = {
+						size = { 74 30 }
+						datacontext = "[GetScriptedGui('teq_preset_loose_gui')]"
+						text = "teq_preset_loose"
+						tooltip = "teq_preset_loose_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					button_standard = {
+						size = { 74 30 }
+						datacontext = "[GetScriptedGui('teq_preset_standard_gui')]"
+						text = "teq_preset_standard"
+						tooltip = "teq_preset_standard_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					button_standard = {
+						size = { 74 30 }
+						datacontext = "[GetScriptedGui('teq_preset_strict_gui')]"
+						text = "teq_preset_strict"
+						tooltip = "teq_preset_strict_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					button_standard = {
+						size = { 126 30 }
+						datacontext = "[GetScriptedGui('teq_refresh_preview_gui')]"
+						text = "teq_refresh_btn"
+						tooltip = "teq_refresh_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+				}
+
+				divider_light = { layoutpolicy_horizontal = expanding }
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 8
+
+					text_single = {
+						text = "teq_rate_label"
+						fontsize = 15
+						align = left|nobaseline
+						tooltip = "teq_rate_tooltip"
+					}
+					teq_option = {
+						size = { 116 32 }
+						datacontext = "[GetScriptedGui('teq_rate_prog_gui')]"
+						text = "teq_rate_prog"
+						tooltip = "teq_rate_prog_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					teq_option = {
+						size = { 64 32 }
+						datacontext = "[GetScriptedGui('teq_rate_50_gui')]"
+						text = "teq_rate_50"
+						tooltip = "teq_rate_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					teq_option = {
+						size = { 64 32 }
+						datacontext = "[GetScriptedGui('teq_rate_75_gui')]"
+						text = "teq_rate_75"
+						tooltip = "teq_rate_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					teq_option = {
+						size = { 64 32 }
+						datacontext = "[GetScriptedGui('teq_rate_90_gui')]"
+						text = "teq_rate_90"
+						tooltip = "teq_rate_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					teq_option = {
+						size = { 72 32 }
+						datacontext = "[GetScriptedGui('teq_rate_100_gui')]"
+						text = "teq_rate_100"
+						tooltip = "teq_rate_tooltip"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+
+					expand = {}
+
+					text_single = {
+						text = "teq_step_label"
+						fontsize = 15
+						align = right|nobaseline
+						tooltip = "teq_step_tooltip"
+					}
+					teq_option = {
+						size = { 74 32 }
+						datacontext = "[GetScriptedGui('teq_step_100_gui')]"
+						text = "teq_step_100"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					teq_option = {
+						size = { 74 32 }
+						datacontext = "[GetScriptedGui('teq_step_500_gui')]"
+						text = "teq_step_500"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+					teq_option = {
+						size = { 84 32 }
+						datacontext = "[GetScriptedGui('teq_step_2000_gui')]"
+						text = "teq_step_2000"
+						onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+				}
+			}
+
+			# 中间单张宽敞表格：按头衔等级统一 4 档（涵盖有地封臣与无地官员）
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 16 14 }
+				spacing = 8
+
+				background = {
+					using = Background_Area_With_Header
+				}
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					margin_bottom = 6
+					text_single = {
+						text = "teq_tiers_header"
+						fontsize = 17
+						default_format = "#high"
+						align = left|nobaseline
+					}
+					expand = {}
+					text_single = {
+						text = "teq_tiers_sub"
+						fontsize = 13
+						default_format = "#weak"
+						align = right|nobaseline
+					}
+				}
+
+				teq_table_header = {}
+
+				# 伯爵级
+				teq_tier_row = {
+					blockoverride "tier_name" { text = "teq_tier_c" }
+					blockoverride "tier_desc" { text = "teq_tier_c_desc" }
+					blockoverride "tier_count" { text = "teq_cnt_fmt_c" }
+					blockoverride "tier_toggle_ctx" { datacontext = "[GetScriptedGui('teq_toggle_c_gui')]" }
+					blockoverride "tier_minus_ctx" { datacontext = "[GetScriptedGui('teq_minus_c_gui')]" }
+					blockoverride "tier_value" {
+						raw_text = "[SelectLocalization( LessThan_CFixedPoint( Title.MakeScope.ScriptValue('teq_title_cap_c'), '(CFixedPoint)0' ), 'teq_cap_unlimited', 'teq_cap_val_c' )]"
+					}
+					blockoverride "tier_plus_ctx" { datacontext = "[GetScriptedGui('teq_plus_c_gui')]" }
+				}
+
+				# 公爵级
+				teq_tier_row = {
+					blockoverride "tier_name" { text = "teq_tier_d" }
+					blockoverride "tier_desc" { text = "teq_tier_d_desc" }
+					blockoverride "tier_count" { text = "teq_cnt_fmt_d" }
+					blockoverride "tier_toggle_ctx" { datacontext = "[GetScriptedGui('teq_toggle_d_gui')]" }
+					blockoverride "tier_minus_ctx" { datacontext = "[GetScriptedGui('teq_minus_d_gui')]" }
+					blockoverride "tier_value" {
+						raw_text = "[SelectLocalization( LessThan_CFixedPoint( Title.MakeScope.ScriptValue('teq_title_cap_d'), '(CFixedPoint)0' ), 'teq_cap_unlimited', 'teq_cap_val_d' )]"
+					}
+					blockoverride "tier_plus_ctx" { datacontext = "[GetScriptedGui('teq_plus_d_gui')]" }
+				}
+
+				# 国王级
+				teq_tier_row = {
+					blockoverride "tier_name" { text = "teq_tier_k" }
+					blockoverride "tier_desc" { text = "teq_tier_k_desc" }
+					blockoverride "tier_count" { text = "teq_cnt_fmt_k" }
+					blockoverride "tier_toggle_ctx" { datacontext = "[GetScriptedGui('teq_toggle_k_gui')]" }
+					blockoverride "tier_minus_ctx" { datacontext = "[GetScriptedGui('teq_minus_k_gui')]" }
+					blockoverride "tier_value" {
+						raw_text = "[SelectLocalization( LessThan_CFixedPoint( Title.MakeScope.ScriptValue('teq_title_cap_k'), '(CFixedPoint)0' ), 'teq_cap_unlimited', 'teq_cap_val_k' )]"
+					}
+					blockoverride "tier_plus_ctx" { datacontext = "[GetScriptedGui('teq_plus_k_gui')]" }
+				}
+
+				# 帝国级
+				teq_tier_row = {
+					blockoverride "tier_name" { text = "teq_tier_e" }
+					blockoverride "tier_desc" { text = "teq_tier_e_desc" }
+					blockoverride "tier_count" { text = "teq_cnt_fmt_e" }
+					blockoverride "tier_toggle_ctx" { datacontext = "[GetScriptedGui('teq_toggle_e_gui')]" }
+					blockoverride "tier_minus_ctx" { datacontext = "[GetScriptedGui('teq_minus_e_gui')]" }
+					blockoverride "tier_value" {
+						raw_text = "[SelectLocalization( LessThan_CFixedPoint( Title.MakeScope.ScriptValue('teq_title_cap_e'), '(CFixedPoint)0' ), 'teq_cap_unlimited', 'teq_cap_val_e' )]"
+					}
+					blockoverride "tier_plus_ctx" { datacontext = "[GetScriptedGui('teq_plus_e_gui')]" }
+				}
+			}
+
+			# 底部双栏统计：实时月度预览（左） & 上期实际结算（右）
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				spacing = 14
+
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					margin = { 16 12 }
+					spacing = 8
+
+					background = {
+						using = Background_Area_With_Header
+					}
+
+					text_single = {
+						layoutpolicy_horizontal = expanding
+						text = "teq_preview_header"
+						fontsize = 16
+						default_format = "#high"
+						align = left|nobaseline
+						margin_bottom = 4
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						text_single = { text = "teq_prev_col_label" fontsize = 15 align = left|nobaseline }
+						expand = {}
+						text_single = { text = "teq_prev_col_val" fontsize = 15 align = right|nobaseline default_format = "#high" }
+					}
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						text_single = { text = "teq_prev_def_label" fontsize = 15 align = left|nobaseline tooltip = "teq_aid_breakdown_tooltip" }
+						expand = {}
+						text_single = { text = "teq_prev_def_val" fontsize = 15 align = right|nobaseline tooltip = "teq_aid_breakdown_tooltip" }
+					}
+					text_single = {
+						layoutpolicy_horizontal = expanding
+						text = "teq_prev_sub_detail"
+						fontsize = 13
+						default_format = "#weak"
+						align = right|nobaseline
+						tooltip = "teq_aid_breakdown_tooltip"
+					}
+					divider_light = { layoutpolicy_horizontal = expanding }
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						text_single = { text = "teq_prev_cen_label" fontsize = 15 align = left|nobaseline default_format = "#high" }
+						expand = {}
+						text_single = { text = "teq_prev_cen_val" fontsize = 16 align = right|nobaseline default_format = "#P" }
+					}
+				}
+
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					margin = { 16 12 }
+					spacing = 8
+
+					background = {
+						using = Background_Area_With_Header
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						margin_bottom = 4
+						text_single = {
+							text = "teq_stat_header"
+							fontsize = 16
+							default_format = "#high"
+							align = left|nobaseline
+						}
+						expand = {}
+						text_single = {
+							raw_text = "[SelectLocalization( EqualTo_CFixedPoint( Title.MakeScope.Var('teq_stat_months').GetValue, '(CFixedPoint)1' ), 'teq_period_monthly', SelectLocalization( EqualTo_CFixedPoint( Title.MakeScope.Var('teq_stat_months').GetValue, '(CFixedPoint)3' ), 'teq_period_quarterly', 'teq_period_none' ) )]"
+							fontsize = 13
+							default_format = "#weak"
+							align = right|nobaseline
+						}
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						text_single = { text = "teq_stat_col_label" fontsize = 15 align = left|nobaseline }
+						expand = {}
+						text_single = { text = "teq_stat_col_val" fontsize = 15 align = right|nobaseline default_format = "#high" }
+					}
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						text_single = { text = "teq_stat_sub_label" fontsize = 15 align = left|nobaseline tooltip = "teq_aid_breakdown_tooltip" }
+						expand = {}
+						text_single = { text = "teq_stat_sub_val" fontsize = 15 align = right|nobaseline tooltip = "teq_aid_breakdown_tooltip" }
+					}
+					text_single = {
+						layoutpolicy_horizontal = expanding
+						text = "teq_stat_sub_detail"
+						fontsize = 13
+						default_format = "#weak"
+						align = right|nobaseline
+						tooltip = "teq_aid_breakdown_tooltip"
+					}
+					divider_light = { layoutpolicy_horizontal = expanding }
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						text_single = { text = "teq_stat_cen_label" fontsize = 15 align = left|nobaseline default_format = "#high" }
+						expand = {}
+						text_single = { text = "teq_stat_cen_val" fontsize = 16 align = right|nobaseline default_format = "#P" }
+					}
+				}
+			}
+
+			# 规则说明
+			text_multi = {
+				layoutpolicy_horizontal = expanding
+				autoresize = yes
+				max_width = 1080
+				align = center
+				fontsize = 14
+				default_format = "#weak"
+				text = "teq_footer_note"
+				margin_top = 4
+			}
+
+			expand = {}
+
+			# 底部关闭按钮（门槛改动实时生效，无需消耗威望重新颁布预算）
+			hbox = {
+				margin_bottom = 8
+				button_standard = {
+					size = { 160 36 }
+					text = "CLOSE_LABEL"
+					onclick = "[GetScriptedGui('teq_close_apply_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					onclick = "[GetVariableSystem.Clear('teq_budget_tab')]"
+					onclick = "[TreasuryBudgetChangeWindow.Close]"
+				}
+			}
+		}
+	}
+}
+
+
+types TreasuryBudgetChangeLawTypes
+{
+	type vbox_changes_desc = vbox {
+		layoutpolicy_horizontal = expanding
+		layoutpolicy_vertical = expanding
+		margin = { 10 10 }
+
+		vbox = {
+			text_single = {
+				text = "WINDOW_TREASURY_BUDGET_CHANGE_EFFECTS"
+				margin = { 10 10 }
+			}
+		}
+
+		scrollbox = {
+			min_width = 350
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+
+			blockoverride "scrollbox_content"
+			{
+				vbox = {
+					layoutpolicy_horizontal = expanding
+
+					text_multi = {
+						layoutpolicy_horizontal = expanding
+						autoresize = yes
+						max_width = 350
+						margin_right = 40
+						text = "[TreasuryBudgetChangeWindow.GetBudgetEnactEffectDescription]"
+					}
+				}
+			}
+		}
+	}
+}
+
+types TeqTreasuryBudgetTypes
+{
+	type teq_checkbox = button_checkbox_label {
+		onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		blockoverride "checkbox" {
+			checked = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		}
+	}
+
+	type teq_option = button_standard {
+		blockoverride "button_standard_current" {
+			visible = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		}
+	}
+
+	type teq_table_header = hbox {
+		layoutpolicy_horizontal = expanding
+		min_height = 28
+		margin = { 14 2 }
+		spacing = 12
+
+		text_single = {
+			size = { 140 24 }
+			autoresize = no
+			align = left|vcenter
+			text = "teq_col_tier"
+			fontsize = 14
+			default_format = "#weak"
+		}
+		text_single = {
+			layoutpolicy_horizontal = expanding
+			min_height = 24
+			autoresize = no
+			align = left|vcenter
+			text = "teq_col_desc"
+			fontsize = 14
+			default_format = "#weak"
+		}
+		text_single = {
+			size = { 150 24 }
+			autoresize = no
+			align = left|vcenter
+			text = "teq_col_count"
+			fontsize = 14
+			default_format = "#weak"
+		}
+		text_single = {
+			size = { 96 24 }
+			autoresize = no
+			align = left|vcenter
+			text = "teq_col_toggle"
+			fontsize = 14
+			default_format = "#weak"
+		}
+		text_single = {
+			size = { 216 24 }
+			autoresize = no
+			align = center|vcenter
+			text = "teq_col_cap"
+			fontsize = 14
+			default_format = "#weak"
+		}
+	}
+
+	type teq_tier_row = hbox {
+		layoutpolicy_horizontal = expanding
+		min_height = 52
+		margin = { 14 6 }
+		spacing = 12
+
+		background = {
+			using = Background_Area
+			alpha = 0.6
+		}
+
+		text_single = {
+			size = { 140 36 }
+			autoresize = no
+			align = left|vcenter
+			fontsize = 16
+			default_format = "#high"
+			block "tier_name" {}
+		}
+
+		text_single = {
+			layoutpolicy_horizontal = expanding
+			min_height = 36
+			autoresize = no
+			align = left|vcenter
+			fontsize = 14
+			default_format = "#weak"
+			block "tier_desc" {}
+		}
+
+		text_single = {
+			size = { 150 36 }
+			autoresize = no
+			align = left|vcenter
+			fontsize = 14
+			tooltip = "teq_col_count_tt"
+			block "tier_count" {}
+		}
+
+		teq_checkbox = {
+			minimumsize = { 96 34 }
+			tooltip = "teq_tier_toggle_tt"
+			block "tier_toggle_ctx" {}
+			blockoverride "text" {
+				text = "teq_cap_on_label"
+				fontsize = 14
+			}
+		}
+
+		hbox = {
+			spacing = 8
+			button_standard = {
+				size = { 42 34 }
+				raw_text = "-"
+				tooltip = "teq_step_tooltip"
+				block "tier_minus_ctx" {}
+				onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			}
+
+			text_single = {
+				size = { 116 34 }
+				autoresize = no
+				align = center|vcenter
+				fontsize = 16
+				default_format = "#high"
+				tooltip = "teq_tier_val_tt"
+				block "tier_value" {}
+			}
+
+			button_standard = {
+				size = { 42 34 }
+				raw_text = "+"
+				tooltip = "teq_step_tooltip"
+				block "tier_plus_ctx" {}
+				onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			}
+		}
+	}
+}

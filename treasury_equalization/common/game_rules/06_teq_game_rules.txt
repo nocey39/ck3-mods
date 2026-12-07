@@ -1,5 +1,5 @@
-﻿# Treasury Equalization (TEQ) v2.1.0 - Game Rules (6 symmetrical rules, 3x2 grid)
-# All defaults are save-safe fallbacks so existing saves migrate smoothly.
+﻿# Treasury Equalization (TEQ) v3.0.0 - Game Rules
+# 仅保留 1 项生效范围规则；所有收入门槛均可在游戏内国库面板实时手动调整。
 
 teq_scope_rule = {
 	categories = {
@@ -11,62 +11,4 @@ teq_scope_rule = {
 	teq_scope_all = {}
 	teq_scope_major = {}
 	teq_scope_player_only = {}
-}
-
-teq_central_retain_rule = {
-	categories = {
-		teq_rules tweaks
-	}
-
-	default = teq_retain_standard
-
-	teq_retain_low = {}
-	teq_retain_standard = {}
-	teq_retain_high = {}
-}
-
-teq_base_incentive_rule = {
-	categories = {
-		teq_rules tweaks
-	}
-
-	default = teq_incentive_standard
-
-	teq_incentive_mild = {}
-	teq_incentive_standard = {}
-	teq_incentive_extreme = {}
-}
-
-teq_urgency_rule = {
-	categories = {
-		teq_rules tweaks
-	}
-
-	default = teq_urgency_standard
-
-	teq_urgency_standard = {}
-	teq_urgency_strong = {}
-}
-
-teq_player_private_rule = {
-	categories = {
-		teq_rules tweaks
-	}
-
-	default = teq_player_private_include
-
-	teq_player_private_include = {}
-	teq_player_private_exempt = {}
-}
-
-teq_budget_policy_rule = {
-	categories = {
-		teq_rules tweaks
-	}
-
-	default = teq_budget_balanced
-
-	teq_budget_balanced = {}
-	teq_budget_military = {}
-	teq_budget_tax_only = {}
 }

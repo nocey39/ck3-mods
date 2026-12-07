@@ -1,23 +1,15 @@
-﻿# Treasury Equalization (TEQ) v2.1.0 - Pure Read-Only Composite Shortfall & Progressive Budget Math
-# All script values here are side-effect-free and shared identically by Class A and Class B realms.
+﻿# Treasury Equalization (TEQ) v3.0.0 - Pure Read-Only Stock Cap, Scale & Cash-Flow Math
+# 所有函数无副作用，供原生修正缩放、月度/季度校准与国库面板实时预览共用。
 
-# --- Persisted variable safe getters ---
+# --- 全局当前月份键（防同月暂停连点重复除旧系数导致缓存漂移） ---
 
-teq_last_grant_val = {
-	value = 0
-	if = {
-		limit = { has_variable = teq_last_grant }
-		value = var:teq_last_grant
-	}
+teq_month_key = {
+	value = current_year
+	multiply = 12
+	add = current_month
 }
 
-teq_last_payout_sum_val = {
-	value = 0
-	if = {
-		limit = { has_variable = teq_last_payout_sum }
-		value = var:teq_last_payout_sum
-	}
-}
+# --- 5 个原生缩放修正的 scale 读取器（CK3 在 add_character_modifier 时快照此值） ---
 
 teq_base_mult_neg_scale = {
 	value = 0
@@ -39,63 +31,13 @@ teq_grant_add_scale = {
 	}
 }
 
-teq_eff_mult_val = {
-	value = teq_base_incentive_rate
-	if = {
-		limit = { has_variable = teq_eff_mult }
-		value = var:teq_eff_mult
-	}
-	min = 0.01
-	max = 10
-}
-
-teq_top_v_scale = {
-	value = 0
-	if = {
-		limit = { has_variable = teq_top_v_val }
-		value = var:teq_top_v_val
-		min = 0
-		max = 1
-	}
-}
-
-teq_top_nv_scale = {
-	value = 0
-	if = {
-		limit = { has_variable = teq_top_nv_val }
-		value = var:teq_top_nv_val
-		min = 0
-		max = 1
-	}
-}
-
-teq_salary_neg_scale = {
-	value = 0
-	if = {
-		limit = { has_variable = teq_salary_neg_val }
-		value = var:teq_salary_neg_val
-		min = 0
-		max = 0.90
-	}
-}
-
 teq_ministry_neg_scale = {
 	value = 0
 	if = {
 		limit = { has_variable = teq_ministry_neg_val }
 		value = var:teq_ministry_neg_val
 		min = 0
-		max = 0.95
-	}
-}
-
-teq_mil_pos_scale = {
-	value = 0
-	if = {
-		limit = { has_variable = teq_mil_pos_val }
-		value = var:teq_mil_pos_val
-		min = 0
-		max = 1.0
+		max = 2
 	}
 }
 
@@ -105,42 +47,51 @@ teq_mil_neg_scale = {
 		limit = { has_variable = teq_mil_neg_val }
 		value = var:teq_mil_neg_val
 		min = 0
-		max = 0.85
+		max = 2
 	}
 }
 
-teq_cardinal_neg_scale = {
+# --- 角色状态变量安全读取 ---
+
+teq_last_grant_val = {
 	value = 0
+	if = { limit = { has_variable = teq_last_grant } value = var:teq_last_grant min = 0 }
+}
+
+teq_last_payout_sum_val = {
+	value = 0
+	if = { limit = { has_variable = teq_last_payout_sum } value = var:teq_last_payout_sum min = 0 }
+}
+
+teq_eff_mult_val = {
+	value = teq_live_liege_mult_factor
+	if = { limit = { has_variable = teq_eff_mult } value = var:teq_eff_mult }
+	min = 0.02
+	max = 10
+}
+
+teq_last_keep_val = {
+	value = 1
 	if = {
-		limit = { has_variable = teq_cardinal_neg_val }
-		value = var:teq_cardinal_neg_val
-		min = 0
-		max = 0.95
+		limit = {
+			has_variable = teq_last_keep
+			OR = {
+				has_character_modifier = teq_base_mult_neg
+				has_character_modifier = teq_ministry_throttle
+				has_character_modifier = teq_military_throttle
+			}
+		}
+		value = var:teq_last_keep
+		min = 0.02
+		max = 1
 	}
 }
 
-# --- Engine-live modifier value getters ---
+# --- 引擎实时修正值读取 ---
 
-# Current effective (1 + monthly_treasury_from_liege_mult) as seen by the engine.
 teq_live_liege_mult_factor = {
 	value = 1
 	add = "modifier_value(monthly_treasury_from_liege_mult)"
-}
-
-teq_live_vassals_split = {
-	value = "modifier_value(monthly_treasury_from_vassals)"
-	min = 0
-	max = 1
-}
-
-teq_live_non_vassals_split = {
-	value = "modifier_value(monthly_treasury_from_non_vassals)"
-	min = 0
-	max = 1
-}
-
-teq_live_salary_base = {
-	value = "modifier_value(monthly_treasury_from_salary_budget_base)"
 }
 
 teq_live_ministry_base = {
@@ -151,36 +102,24 @@ teq_live_military_base = {
 	value = "modifier_value(monthly_treasury_from_military_budget_base)"
 }
 
-teq_live_cardinal_base = {
-	value = "modifier_value(monthly_treasury_from_cardinal_budget_base)"
+teq_live_ministry_mult_factor = {
+	value = 1
+	add = "modifier_value(monthly_treasury_from_ministry_budget_mult)"
 }
 
-# --- Landed Vassal Composite Target Reserve R_i = D_i + O_i ---
-
-teq_held_counties_value = {
-	value = 0
-	every_held_title = {
-		limit = { tier = tier_county }
-		add = 1
-	}
-	min = 1
+teq_live_military_mult_factor = {
+	value = 1
+	add = "modifier_value(monthly_treasury_from_military_budget_mult)"
 }
 
-# Development reserve D_i = clamp(250 + 150 * counties, 250, 3000) * era_mult (+ arms buffer for military governors).
-teq_dev_reserve = {
-	value = teq_held_counties_value
-	multiply = 150
-	add = 250
-	max = 3000
-	if = {
-		limit = { teq_is_military_governor = yes }
-		add = teq_mil_arms_reserve
-	}
-	multiply = teq_era_mult
-	min = 200
+# --- 去除本 Mod 自身津贴与中转支出后的真实收支（零反馈环） ---
+
+teq_base_treasury_income = {
+	value = monthly_character_treasury_income
+	subtract = teq_last_grant_val
+	min = 0
 }
 
-# Own recurring monthly treasury expense X_i^own (strips mod pass-through payouts to prevent feedback loops).
 teq_own_expense = {
 	value = monthly_character_treasury_income
 	subtract = monthly_character_treasury_balance
@@ -188,549 +127,211 @@ teq_own_expense = {
 	min = 0
 }
 
-# Operating reserve O_i: 3 months for civilian governors; rule-scaled months for military governors.
-teq_operating_reserve = {
-	value = teq_own_expense
-	if = {
-		limit = {
-			teq_is_military_governor = yes
-			teq_realm_or_self_at_war = yes
-		}
-		multiply = teq_mil_war_op_months
-	}
-	else_if = {
-		limit = { teq_is_military_governor = yes }
-		multiply = teq_mil_peace_op_months
-	}
-	else = {
-		multiply = 3
-	}
-}
-
-# Composite target reserve R_i = D_i + O_i.
-teq_target_reserve = {
-	value = teq_dev_reserve
-	add = teq_operating_reserve
-	min = 200
-}
-
-# Landed vassal wealth ratio rho_i = treasury / R_i.
-teq_wealth_ratio = {
-	value = treasury
-	divide = teq_target_reserve
-	min = 0
-}
-
-# --- Progressive Responsibility ("Develop First, Shoulder More When Rich") ---
-
-# Pre-grant live monthly treasury income (used for exact fixed-point break-even floor calculation).
-teq_base_treasury_income = {
-	value = monthly_character_treasury_income
-	subtract = teq_last_grant_val
-	min = 0
-}
-
-# Break-even retention floor (+3% green cushion) so progressive cuts NEVER push a rich governor
-# or middle-tier king (paying vanilla allowance to sub-vassals) into an artificial red deficit.
-# Divides BEFORE multiplying to guarantee immunity against 32-bit CFixedPoint overflow.
-teq_vassal_breakeven_retention = {
-	value = 0
-	if = {
-		limit = {
-			teq_base_treasury_income > 0.5
-			teq_own_expense > 0.1
-		}
-		value = teq_own_expense
-		divide = teq_base_treasury_income
-		multiply = 1.03
-		multiply = teq_live_liege_mult_factor
-		min = 0
-		max = 1.0
-	}
-}
-
-# Target local allowance retention for Class A landed vassals (rule-scaled progressive pace + break-even floor):
-# - Below tier_1: 1.00 (no cut -> keeps 100% vanilla allowance to develop first!)
-# - tier_1 .. tier_2: teq_tier1_retain_rate (default 50%), floored at break-even
-# - tier_2 .. tier_3: teq_tier2_retain_rate (default 30%), floored at break-even
-# - >= tier_3: teq_base_incentive_rate (default 15%), floored at break-even
-teq_vassal_target_retention = {
-	value = 1.0
-	if = {
-		limit = { teq_wealth_ratio >= teq_wealth_tier_3 }
-		value = teq_base_incentive_rate
-		min = teq_vassal_breakeven_retention
-	}
-	else_if = {
-		limit = { teq_wealth_ratio >= teq_wealth_tier_2 }
-		value = teq_tier2_retain_rate
-		min = teq_vassal_breakeven_retention
-	}
-	else_if = {
-		limit = { teq_wealth_ratio >= teq_wealth_tier_1 }
-		value = teq_tier1_retain_rate
-		min = teq_vassal_breakeven_retention
-	}
-	max = 1.0
-}
-
-# Mid-tier liege own-surplus sharing rate (0% while developing below tier_1; scales up progressively when rich).
-teq_mid_own_share_val = {
-	value = 0
-	if = {
-		limit = { teq_wealth_ratio >= teq_wealth_tier_3 }
-		value = 0.70
-	}
-	else_if = {
-		limit = { teq_wealth_ratio >= teq_wealth_tier_2 }
-		value = 0.50
-	}
-	else_if = {
-		limit = { teq_wealth_ratio >= teq_wealth_tier_1 }
-		value = 0.25
-	}
-}
-
-# --- Need-Based Weight W_i = (S_i / 100) * u_i^alpha * mil_mult ---
-
-# Stage 1 operating deficit claim: ONLY rescues genuinely needy/developing vassals (< tier_1, default 1.5x R_i).
-# Already-rich vassals experiencing a temporary deficit absorb it from their own large savings first.
-teq_own_deficit = {
-	value = 0
-	if = {
-		limit = { teq_wealth_ratio < teq_wealth_tier_1 }
-		subtract = teq_native_balance
-		min = 0
-	}
-}
-
-# Absolute shortfall S_i = max(0, R_i - treasury). Negative treasury (debt) naturally enlarges S_i.
-teq_shortfall_value = {
-	value = teq_target_reserve
-	subtract = treasury
-	min = 0
-}
-
-# Relative urgency ratio u_i = clamp((R_i - treasury) / R_i, 0, 2.0).
-teq_urgency_ratio = {
-	value = teq_shortfall_value
-	divide = teq_target_reserve
-	min = 0
-	max = 2.0
-}
-
-# Need weight W_i with balanced military governor priority (only applies while treasury < R_i).
-teq_need_weight = {
-	value = teq_shortfall_value
-	divide = 100
-	multiply = teq_urgency_ratio
-	if = {
-		limit = { has_game_rule = teq_urgency_strong }
-		multiply = teq_urgency_ratio
-	}
-	if = {
-		limit = {
-			teq_is_military_governor = yes
-			teq_realm_or_self_at_war = yes
-		}
-		multiply = teq_mil_war_weight_mult
-	}
-	else_if = {
-		limit = { teq_is_military_governor = yes }
-		multiply = teq_mil_peace_weight_mult
-	}
-	min = 0
-}
-
-# Critically damped monthly cap Cap_i = own_deficit + beta * S_i (beta = 0.20 => max 60% shortfall fill per quarter).
-teq_monthly_cap = {
-	value = teq_own_deficit
-	if = {
-		limit = { teq_shortfall_value > 0.1 }
-		add = {
-			value = teq_shortfall_value
-			multiply = teq_cap_shortfall_rate
-		}
-	}
-	min = 0
-}
-
-# --- Native pre-mod monthly balance recovery (breaks feedback loops cleanly) ---
-
+# 含当前节流修正、但不含本 Mod 津贴收入与中转支出的原生月净结余
 teq_native_balance = {
 	value = monthly_character_treasury_balance
-	add = teq_last_payout_sum_val
 	subtract = teq_last_grant_val
+	add = teq_last_payout_sum_val
 }
 
-# --- Independent Top Liege Dynamic Central Reserve & Progressive Surplus Sharing ---
-
-# Central public treasury reserve target R_top = clamp(800 + 12 * own_expense, 800, 12000) * era_mult.
-teq_top_target_reserve = {
-	value = teq_own_expense
-	multiply = 12
-	add = 800
-	max = 12000
-	multiply = teq_era_mult
-	min = 600
-}
-
-teq_top_wealth_ratio = {
-	value = treasury
-	divide = teq_top_target_reserve
-	min = 0
-}
-
-# Dynamic central retention rate: protects a poor Emperor (< 0.75x R_top), uses rule base at 0.75x..1.5x,
-# and smoothly tapers down to 0% as central treasury overflows (>= 4.0x R_top) so idle central wealth flows out.
-teq_top_effective_retain_rate = {
-	value = teq_central_retain_rate
+# 还原未施加节流修正前的原版月国库收入（同月已改修正时复用缓存，防暂停连点漂移；并设防非津贴收入虚高上限）
+teq_unthrottled_income = {
 	if = {
-		limit = { teq_top_wealth_ratio < 0.75 }
-		add = 0.30
-		max = 0.80
-	}
-	else_if = {
-		limit = { teq_top_wealth_ratio >= teq_wealth_tier_3 }
-		value = 0
-	}
-	else_if = {
-		limit = { teq_top_wealth_ratio >= teq_wealth_tier_2 }
-		multiply = 0.20
-	}
-	else_if = {
-		limit = { teq_top_wealth_ratio >= teq_wealth_tier_1 }
-		multiply = 0.50
-	}
-	min = 0
-	max = 0.85
-}
-
-teq_top_effective_distribute_rate = {
-	value = 1
-	subtract = teq_top_effective_retain_rate
-	min = 0
-	max = 1
-}
-
-# Safety scaling factor for independent top liege: 1.0 when treasury >= safe_floor, linearly tapers to 0 at treasury <= 0.
-teq_central_safety_factor = {
-	value = treasury
-	divide = teq_central_safe_floor
-	min = 0
-	max = 1
-}
-
-# Independent top liege dynamic monthly distributable pool P_top.
-teq_top_liege_monthly_pool = {
-	value = teq_native_balance
-	min = 0
-	multiply = teq_top_effective_distribute_rate
-	multiply = teq_central_safety_factor
-	min = 0
-}
-
-# Emergency Stage 1 deficit-rescue ceiling on top liege (up to 85% of native surplus, or higher when central is overflowing).
-teq_top_liege_rescue_pool = {
-	value = teq_native_balance
-	min = 0
-	multiply = 0.85
-	multiply = teq_central_safety_factor
-	min = teq_top_liege_monthly_pool
-}
-
-# --- Unified Private Gold, Salary, Ministry, Military & Cardinal Budget Targets ---
-
-# Reasonable private gold reserve G_i (develop personal estate/activities first; only throttle excess above 1.5x G_i).
-teq_private_gold_target = {
-	value = 400
-	if = {
-		limit = { is_independent_ruler = yes }
-		value = monthly_character_income
+		limit = {
+			has_variable = teq_cached_van_inc
+			var:teq_last_cal_month ?= teq_month_key
+		}
+		value = var:teq_cached_van_inc
 		min = 0
-		multiply = 6
-		add = 2000
-		max = 6000
 	}
 	else_if = {
-		limit = { highest_held_title_tier >= tier_kingdom }
-		value = 1200
-	}
-	else_if = {
-		limit = {
-			OR = {
-				highest_held_title_tier >= tier_duchy
-				is_landed = no
+		limit = { teq_last_keep_val < 0.999 }
+		value = teq_base_treasury_income
+		divide = teq_last_keep_val
+		if = {
+			limit = {
+				exists = primary_title
+				has_variable = teq_last_van_inc
+				var:teq_last_van_inc > 1
+				var:teq_cal_title ?= primary_title
+			}
+			max = {
+				value = var:teq_last_van_inc
+				multiply = 1.6
+				min = teq_base_treasury_income
 			}
 		}
-		value = 700
+		min = 0
 	}
-	multiply = teq_era_mult
-	min = 300
-}
-
-teq_gold_wealth_ratio = {
-	value = gold
-	divide = teq_private_gold_target
-	min = 0
-}
-
-# Unlanded court minister working treasury target anchored to CK3's hardcoded 20,000 Great Project AI threshold
-# (+70 ai_will_do bonus on prosperity / control / train troops / census / great barracks at treasury >= 20,000),
-# plus 1,000 cushion (21,000 base) and 6 months of own recurring expense (e.g. Grand Marshal MaA upkeep).
-teq_ministry_target_reserve = {
-	value = teq_own_expense
-	multiply = 6
-	add = teq_ministry_base_reserve
-}
-
-teq_ministry_wealth_ratio = {
-	value = treasury
-	divide = teq_ministry_target_reserve
-	min = 0
-}
-
-# Ecclesiastical cardinal working treasury target R_cardinal.
-teq_cardinal_target_reserve = {
-	value = teq_own_expense
-	multiply = 3
-	add = 1000
-	max = 4000
-	multiply = teq_era_mult
-	min = 800
-}
-
-teq_cardinal_wealth_ratio = {
-	value = treasury
-	divide = teq_cardinal_target_reserve
-	min = 0
-}
-
-# Top-liege private-gold-to-treasury redirection fraction (fraction of remaining private leak shifted to public treasury).
-teq_desired_top_v_fraction = {
-	value = 0
-	if = {
-		limit = { teq_private_throttle_allowed = yes }
-		if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_3 }
-			value = 1.00
-		}
-		else_if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_2 }
-			value = 0.85
-		}
-		else_if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_1 }
-			value = 0.50
-		}
+	else = {
+		value = teq_base_treasury_income
+		min = 0
 	}
 }
 
-teq_desired_top_nv_fraction = {
-	value = 0
-	if = {
-		limit = { teq_private_throttle_allowed = yes }
-		if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_3 }
-			value = 0.85
-		}
-		else_if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_2 }
-			value = 0.65
-		}
-		else_if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_1 }
-			value = 0.35
-		}
-	}
-}
-
-# Progressive salary budget throttle (-35% / -65% / -85% when personal gold >= 1.5x / 2.5x / 4.0x G_i).
-teq_desired_salary_neg = {
-	value = 0
+teq_effective_own_expense = {
 	if = {
 		limit = {
-			teq_private_throttle_allowed = yes
-			teq_has_salary_budget = yes
+			has_variable = teq_cached_own_exp
+			var:teq_last_cal_month ?= teq_month_key
 		}
-		if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_3 }
-			value = 0.85
-		}
-		else_if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_2 }
-			value = 0.65
-		}
-		else_if = {
-			limit = { teq_gold_wealth_ratio >= teq_wealth_tier_1 }
-			value = 0.35
-		}
+		value = var:teq_cached_own_exp
+		min = 0
+	}
+	else = {
+		value = teq_own_expense
+		min = 0
 	}
 }
 
-# Pure ratio-based ministry budget throttle for ALL unlanded officials (zero title-specific patches):
-# - < 0.50x R_ministry (~10,500):        0% (full vanilla budget toward 20k threshold)
-# - 0.50x .. 0.75x (~10,500 .. 15,750): -20% (light share to realm; keeps 80% build-up speed)
-# - 0.75x .. 1.00x (~15,750 .. 21,000): -40% (moderate share; steadily crosses 20k +70 ai_will_do bonus)
-# - 1.00x .. 1.20x (~21,000 .. 25,200): -80% (comfortably above 20k bonus; returns 80% to central pool)
-# - >= 1.20x (~25,200+):                -95% (20k bonus + full late-era launch cost covered; hard cap)
-teq_desired_ministry_neg = {
-	value = 0
-	if = {
-		limit = {
-			teq_budget_synergy_enabled = yes
-			is_landed = no
-			teq_has_ministry_budget = yes
-		}
-		if = {
-			limit = { teq_ministry_wealth_ratio >= 1.20 }
-			value = 0.95
-		}
-		else_if = {
-			limit = { teq_ministry_wealth_ratio >= 1.00 }
-			value = 0.80
-		}
-		else_if = {
-			limit = { teq_ministry_wealth_ratio >= 0.75 }
-			value = 0.40
-		}
-		else_if = {
-			limit = { teq_ministry_wealth_ratio >= 0.50 }
-			value = 0.20
-		}
-	}
+# --- 头衔作用域安全读取 4 档存量门槛与征收比例（未初始化时回落默认值） ---
+
+teq_title_cap_c = {
+	value = teq_default_cap_c
+	if = { limit = { has_variable = teq_cap_c } value = var:teq_cap_c }
+}
+teq_title_cap_d = {
+	value = teq_default_cap_d
+	if = { limit = { has_variable = teq_cap_d } value = var:teq_cap_d }
+}
+teq_title_cap_k = {
+	value = teq_default_cap_k
+	if = { limit = { has_variable = teq_cap_k } value = var:teq_cap_k }
+}
+teq_title_cap_e = {
+	value = teq_default_cap_e
+	if = { limit = { has_variable = teq_cap_e } value = var:teq_cap_e }
 }
 
-# Balanced / Military-Priority budget boost (underfunded / wartime landed military governors) & peacetime hoard throttle.
-teq_mil_wealth_ratio = {
-	value = teq_wealth_ratio
+# 返回 -1 表示平滑累进（超多少抽多少，最高 95%）；0..100 表示固定百分比
+teq_title_skim_pct = {
+	value = teq_default_skim_rate
 	if = {
-		limit = { is_landed = no }
-		value = teq_ministry_wealth_ratio
-	}
-}
-
-teq_desired_mil_pos = {
-	value = 0
-	if = {
-		limit = {
-			teq_budget_synergy_enabled = yes
-			is_landed = yes
-			teq_has_military_budget = yes
-			top_liege ?= { treasury >= teq_central_safe_floor }
-		}
+		limit = { has_variable = teq_skim_rate }
 		if = {
-			limit = { has_game_rule = teq_budget_military }
-			if = {
-				limit = {
-					teq_mil_wealth_ratio < 1.25
-					OR = {
-						teq_realm_or_self_at_war = yes
-						teq_own_deficit > 0.5
-					}
-				}
-				value = 0.75
-			}
-			else_if = {
-				limit = { teq_mil_wealth_ratio < 0.75 }
-				value = 0.40
-			}
+			limit = { var:teq_skim_rate < 0 }
+			value = -1
 		}
 		else = {
-			if = {
-				limit = {
-					teq_mil_wealth_ratio < 1.0
-					OR = {
-						teq_realm_or_self_at_war = yes
-						teq_own_deficit > 0.5
-					}
-				}
-				value = 0.50
-			}
-			else_if = {
-				limit = { teq_mil_wealth_ratio < 0.5 }
-				value = 0.25
-			}
+			value = var:teq_skim_rate
+			min = 0
+			max = 100
 		}
 	}
 }
 
-teq_desired_mil_neg = {
-	value = 0
+# 固定模式返回 0..1；平滑累进模式返回 -1（供脚本 O(1) 判定）
+teq_title_skim_factor = {
+	value = -1
 	if = {
 		limit = {
-			teq_budget_synergy_enabled = yes
-			teq_has_military_budget = yes
-			teq_realm_or_self_at_war = no
+			has_variable = teq_skim_rate
+			var:teq_skim_rate >= 0
 		}
+		value = var:teq_skim_rate
+		min = 0
+		max = 100
+		divide = 100
+	}
+}
+
+# --- 角色作用域：统一按最高头衔等级读取国库存量门槛与 20% 安全线 ---
+
+teq_subject_cap_val = {
+	value = -1
+	if = {
+		limit = { exists = scope:teq_cfg_title }
 		if = {
-			limit = { is_landed = no }
-			# Unlanded Grand Marshal: also anchored to 21,000 (+6x exp) Great Project motivation threshold.
-			if = {
-				limit = { has_game_rule = teq_budget_military }
-				if = {
-					limit = { teq_ministry_wealth_ratio >= 1.20 }
-					value = 0.60
-				}
-				else_if = {
-					limit = { teq_ministry_wealth_ratio >= 1.00 }
-					value = 0.30
-				}
-			}
-			else = {
-				if = {
-					limit = { teq_ministry_wealth_ratio >= 1.20 }
-					value = 0.75
-				}
-				else_if = {
-					limit = { teq_ministry_wealth_ratio >= 1.00 }
-					value = 0.40
-				}
-			}
+			limit = { highest_held_title_tier >= tier_empire }
+			value = scope:teq_cfg_title.teq_title_cap_e
 		}
 		else_if = {
-			limit = { has_game_rule = teq_budget_military }
-			if = {
-				limit = { teq_mil_wealth_ratio >= 4.5 }
-				value = 0.60
-			}
-			else_if = {
-				limit = { teq_mil_wealth_ratio >= 3.0 }
-				value = 0.30
-			}
+			limit = { highest_held_title_tier = tier_kingdom }
+			value = scope:teq_cfg_title.teq_title_cap_k
+		}
+		else_if = {
+			limit = { highest_held_title_tier = tier_duchy }
+			value = scope:teq_cfg_title.teq_title_cap_d
 		}
 		else = {
-			if = {
-				limit = { teq_mil_wealth_ratio >= 3.5 }
-				value = 0.75
-			}
-			else_if = {
-				limit = { teq_mil_wealth_ratio >= 2.0 }
-				value = 0.40
-			}
+			value = scope:teq_cfg_title.teq_title_cap_c
 		}
 	}
 }
 
-# Progressive cardinal budget throttle on overstocked ecclesiastical cardinals.
-teq_desired_cardinal_neg = {
+teq_subject_floor_val = {
+	value = 0
+	if = {
+		limit = { teq_subject_cap_val > 0 }
+		value = teq_subject_cap_val
+		multiply = teq_floor_ratio
+	}
+}
+
+# 角色作用域：当前存量对应的有效抽调比例 p（0..1；0 节点连续平滑累进）
+teq_subject_live_skim_rate = {
 	value = 0
 	if = {
 		limit = {
-			teq_budget_synergy_enabled = yes
-			teq_has_cardinal_budget = yes
+			exists = scope:teq_cfg_title
+			teq_subject_cap_val >= 0
+			treasury > teq_subject_cap_val
 		}
 		if = {
-			limit = { teq_cardinal_wealth_ratio >= teq_wealth_tier_3 }
-			value = 0.90
+			limit = {
+				scope:teq_cfg_title = {
+					has_variable = teq_skim_rate
+					var:teq_skim_rate >= 0
+				}
+			}
+			value = scope:teq_cfg_title.teq_title_skim_factor
 		}
 		else_if = {
-			limit = { teq_cardinal_wealth_ratio >= teq_wealth_tier_2 }
-			value = 0.75
+			limit = { teq_subject_cap_val = 0 }
+			value = teq_prog_max_factor
 		}
-		else_if = {
-			limit = { teq_cardinal_wealth_ratio >= teq_wealth_tier_1 }
-			value = 0.40
+		else = {
+			value = treasury
+			subtract = teq_subject_cap_val
+			divide = teq_subject_cap_val
+			min = 0
+			max = teq_prog_max_factor
 		}
+	}
+}
+
+# 角色作用域：目标收入保留系数 keep（0.02..1.0；保本底线 X_own 永不被砍亏）
+teq_subject_target_keep = {
+	value = 1
+	if = {
+		limit = {
+			exists = scope:teq_cfg_title
+			teq_subject_live_skim_rate > 0
+			teq_unthrottled_income > 0.5
+			teq_unthrottled_income > teq_effective_own_expense
+		}
+		value = teq_unthrottled_income
+		subtract = teq_effective_own_expense
+		multiply = { value = 1 subtract = teq_subject_live_skim_rate min = 0 }
+		add = teq_effective_own_expense
+		divide = teq_unthrottled_income
+		min = 0.02
+		max = 1
+	}
+}
+
+# 角色作用域：单月原生节流金额估算（供面板预览与校准共享）
+teq_subject_est_saved = {
+	value = 0
+	if = {
+		limit = {
+			exists = scope:teq_cfg_title
+			teq_subject_target_keep < 0.995
+			teq_unthrottled_income > teq_effective_own_expense
+		}
+		value = 1
+		subtract = teq_subject_target_keep
+		multiply = teq_unthrottled_income
+		min = 0
 	}
 }

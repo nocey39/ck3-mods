@@ -1,210 +1,44 @@
-﻿# Treasury Equalization (TEQ) v2.1.0 - Central Configuration & Tunable Constants
-# Single source of truth for all balance parameters, progressive thresholds, and game rule multipliers.
+﻿# Treasury Equalization (TEQ) v3.0.0 - Default Thresholds & Constants
+# 100% 原版税制 · 国库存量门槛 · 原生月度现金流修正（悬停可见，绝不倒扣历史旧存款）。
+# 不分有地/无地，统一按最高头衔等级设 4 档；-1 表示该档位不限（免抽调）。
 
-# Global month index (year * 12 + month).
-teq_month_key = {
-	value = current_year
-	multiply = 12
-	add = current_month
-}
+teq_default_cap_c = { value = 1000 }
+teq_default_cap_d = { value = 3000 }
+teq_default_cap_k = { value = 8000 }
+teq_default_cap_e = { value = 22000 } # 保留原版天朝大型工程 20,000 积极触发线
 
-# Cultural era scaling for development & private gold reserves.
-teq_era_mult = {
-	value = 0.8
+# 默认超额新增盈余征收比例：-1 = 平滑累进（超多少抽多少，上限 95%）；其余为固定百分比（50 / 75 / 90 / 100）
+teq_default_skim_rate = { value = -1 }
+
+# 平滑累进模式最高抽调系数（0.95 = 95% 封顶，永留 5% 尾差以保留封臣契约与种田收益）
+teq_prog_max_factor = { value = 0.95 }
+
+# 持续现金流补贴参数（全部来自本轮节流池，严格零和、绝不倒贴中央老本）：
+#   ① 月赤字止血：仅补贴国库低于门槛（或已负债）且原生月净结余 < 0 的臣属（富人先花自己存款）
+#   ② 负国库化债：每月偿还剩余欠债的 10%（不一次性砸钱清零）
+#   ③ 低位扶穷：安全线 = 门槛 × 20%，每月滴灌剩余缺口的 2%（离得越远补得越多，0 处连续无跳变）
+teq_debt_drip_rate = { value = 0.10 }
+teq_floor_ratio = { value = 0.20 }
+teq_floor_drip_rate = { value = 0.02 }
+
+# 单档上限安全边界与最小津贴阈值（过滤微尘抖动）
+teq_cap_max_limit = { value = 200000 }
+teq_min_grant = { value = 0.25 }
+
+# 修正脏阈值防抖参数（变化极小时不重挂修正，降低引擎重算开销）
+teq_mult_dirty_threshold = { value = 0.02 }
+teq_diff_abs_threshold = { value = 0.20 }
+teq_diff_rel_threshold = { value = 0.05 }
+teq_max_add_scale = { value = 50000 }
+
+# 政策版本号（用于旧版 v0.x / v1.x / v2.x 存档一次性迁移清理）
+teq_current_policy_version = { value = 301 }
+
+# 角色作用域：UI 调整步长（默认 ±500，可切 ±100 / ±2000）
+teq_ui_step_val = {
+	value = 500
 	if = {
-		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_late_medieval } }
-		value = 1.5
+		limit = { has_variable = teq_ui_step }
+		value = var:teq_ui_step
 	}
-	else_if = {
-		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_high_medieval } }
-		value = 1.25
-	}
-	else_if = {
-		limit = { exists = culture culture = { has_cultural_era_or_later = culture_era_early_medieval } }
-		value = 1.0
-	}
-}
-
-# Top-liege base central surplus retention share (game rule: 15% / 30% default / 50%).
-# Scales dynamically with central treasury wealth ratio (higher when poor, tapers smoothly to 0% when overflowing).
-teq_central_retain_rate = {
-	value = 0.30
-	if = {
-		limit = { has_game_rule = teq_retain_low }
-		value = 0.15
-	}
-	else_if = {
-		limit = { has_game_rule = teq_retain_high }
-		value = 0.50
-	}
-}
-
-# --- Progressive Responsibility Pace (controlled by teq_base_incentive_rule) ---
-# Mild:     2.0x -> 55%, 3.5x -> 35%, 5.0x -> 25% (longer local development)
-# Standard: 1.5x -> 50%, 2.5x -> 30%, 4.0x -> 15% (default balanced pace)
-# Strong:   1.0x -> 45%, 2.0x -> 20%, 3.0x ->  2% (earlier, stronger pooling; 2% technical floor for exact engine math)
-
-teq_wealth_tier_1 = {
-	value = 1.5
-	if = {
-		limit = { has_game_rule = teq_incentive_mild }
-		value = 2.0
-	}
-	else_if = {
-		limit = { has_game_rule = teq_incentive_extreme }
-		value = 1.0
-	}
-}
-
-teq_wealth_tier_2 = {
-	value = 2.5
-	if = {
-		limit = { has_game_rule = teq_incentive_mild }
-		value = 3.5
-	}
-	else_if = {
-		limit = { has_game_rule = teq_incentive_extreme }
-		value = 2.0
-	}
-}
-
-teq_wealth_tier_3 = {
-	value = 4.0
-	if = {
-		limit = { has_game_rule = teq_incentive_mild }
-		value = 5.0
-	}
-	else_if = {
-		limit = { has_game_rule = teq_incentive_extreme }
-		value = 3.0
-	}
-}
-
-teq_tier1_retain_rate = {
-	value = 0.50
-	if = {
-		limit = { has_game_rule = teq_incentive_mild }
-		value = 0.55
-	}
-	else_if = {
-		limit = { has_game_rule = teq_incentive_extreme }
-		value = 0.45
-	}
-}
-
-teq_tier2_retain_rate = {
-	value = 0.30
-	if = {
-		limit = { has_game_rule = teq_incentive_mild }
-		value = 0.35
-	}
-	else_if = {
-		limit = { has_game_rule = teq_incentive_extreme }
-		value = 0.20
-	}
-}
-
-teq_base_incentive_rate = {
-	value = 0.15
-	if = {
-		limit = { has_game_rule = teq_incentive_extreme }
-		value = 0.02
-	}
-	else_if = {
-		limit = { has_game_rule = teq_incentive_mild }
-		value = 0.25
-	}
-}
-
-# --- Military Governor Priority Constants (controlled by teq_budget_policy_rule) ---
-
-teq_mil_arms_reserve = {
-	value = 250
-	if = {
-		limit = { has_game_rule = teq_budget_military }
-		value = 500
-	}
-	else_if = {
-		limit = { has_game_rule = teq_budget_tax_only }
-		value = 0
-	}
-}
-
-teq_mil_peace_op_months = {
-	value = 5
-	if = {
-		limit = { has_game_rule = teq_budget_military }
-		value = 6
-	}
-	else_if = {
-		limit = { has_game_rule = teq_budget_tax_only }
-		value = 3
-	}
-}
-
-teq_mil_war_op_months = {
-	value = 6
-	if = {
-		limit = { has_game_rule = teq_budget_military }
-		value = 8
-	}
-	else_if = {
-		limit = { has_game_rule = teq_budget_tax_only }
-		value = 4
-	}
-}
-
-teq_mil_peace_weight_mult = {
-	value = 1.25
-	if = {
-		limit = { has_game_rule = teq_budget_military }
-		value = 1.60
-	}
-	else_if = {
-		limit = { has_game_rule = teq_budget_tax_only }
-		value = 1.0
-	}
-}
-
-teq_mil_war_weight_mult = {
-	value = 1.60
-	if = {
-		limit = { has_game_rule = teq_budget_military }
-		value = 2.20
-	}
-	else_if = {
-		limit = { has_game_rule = teq_budget_tax_only }
-		value = 1.20
-	}
-}
-
-# Unlanded ministry reserve base anchored to CK3's 20,000 Great Project AI threshold (+1,000 cushion).
-teq_ministry_base_reserve = { value = 21000 }
-
-# Monthly shortfall fill cap beta (critically damped for 3-month quarterly cycles: 3 * 0.20 = 60% max/quarter).
-teq_cap_shortfall_rate = {
-	value = 0.20
-}
-
-# Safe treasury floor for independent top liege before sharing central monthly surplus.
-# Scales with top liege's own monthly treasury income (6 months), clamped to [100, 500] so smaller kingdoms participate smoothly.
-teq_central_safe_floor = {
-	value = monthly_character_treasury_income
-	multiply = 6
-	min = 100
-	max = 500
-}
-
-# Dirty-threshold guards to avoid unnecessary modifier updates on stable/rich vassals.
-teq_diff_abs_threshold = {
-	value = 0.20
-}
-
-teq_diff_rel_threshold = {
-	value = 0.05
-}
-
-# Maximum raw monthly_treasury_from_liege_add scale safety clamp (prevents fixed-point overflow).
-teq_max_add_scale = {
-	value = 50000
 }

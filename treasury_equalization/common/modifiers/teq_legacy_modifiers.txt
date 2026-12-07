@@ -1,5 +1,17 @@
-﻿# Inert stubs for legacy v0.x and v1.0.1 modifiers so existing saves migrate cleanly to v2.0.0 with zero error.log warnings.
-# Removed automatically on first quarterly pulse by teq_purge_legacy_realm_state.
+﻿# Inert stubs for retired v0.x / v1.x / v2.x modifiers so existing saves migrate to v3.0.0
+# with zero error.log warnings and immediately restore 100% vanilla tax rates.
+# Automatically stripped on first pulse by teq_purge_legacy_realm.
+
+# v2.x retired modifiers (immediately neutralised on load; active 4 live in 03_teq_modifiers.txt)
+teq_central_tax_celestial = { hide_effects = yes }
+teq_central_tax_administrative = { hide_effects = yes }
+teq_central_tax_meritocratic = { hide_effects = yes }
+teq_central_tax_steppe_admin = { hide_effects = yes }
+teq_top_vassals_to_treasury = { hide_effects = yes }
+teq_top_non_vassals_to_treasury = { hide_effects = yes }
+teq_salary_throttle = { hide_effects = yes }
+teq_military_boost = { hide_effects = yes }
+teq_cardinal_throttle = { hide_effects = yes }
 
 # v1.0.1 retired modifiers
 teq_realm_equalization_active = { hide_effects = yes }

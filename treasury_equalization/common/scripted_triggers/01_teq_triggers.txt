@@ -1,23 +1,11 @@
-﻿# Treasury Equalization (TEQ) v2.1.1 - Scripted Triggers & Compatibility Adapters
-# Covers all realms with the Treasury Budget panel (realm_uses_treasury_laws_trigger / government_allows = treasury).
-# Zero vanilla overrides; non-treasury rulers short-circuit in O(1).
+﻿# Treasury Equalization (TEQ) v3.0.0 - Scripted Triggers
+# 零原版覆写；纯原生月度现金流修正（专注天朝/行政/贤能/草原行政，商业共和与教会国库自动跳过保持原版）。
 
-# Optional compatibility hook for third-party patches to exclude a custom government.
+# 可选第三方兼容钩子：排除特定自定义政体，或将具备封臣津贴的自定义国库政体接入统筹。
 teq_adapter_excludes_government = { always = no }
-
-# Optional compatibility hook for third-party patches to mark a custom government as A-class
-# (uses vanilla treasury_vassal_development / monthly_treasury_from_liege_add).
 teq_adapter_uses_vassal_allowance = { always = no }
 
-# Core check: any character whose government has a treasury budget system.
-teq_government_valid = {
-	has_treasury = yes
-	realm_uses_treasury_laws_trigger = yes
-	teq_adapter_excludes_government = no
-}
-
-# Class A: Treasury governments with native vassal allowance (treasury_vassal_development = yes).
-# Engine verified (PoC-1..4): monthly_treasury_from_liege_add is strictly zero-sum & directly visible.
+# 官僚国库政体（treasury_vassal_development = yes）：具备原生零和 monthly_treasury_from_liege_add/mult 悬停可见通道。
 teq_uses_vassal_allowance_channel = {
 	OR = {
 		has_government = celestial_government
@@ -28,111 +16,19 @@ teq_uses_vassal_allowance_channel = {
 	}
 }
 
-# Class B: Treasury budget governments without vassal allowance (Republic, Ecclesiastical, modded).
-# Uses identical composite-shortfall math via strictly zero-sum quarterly pay_treasury adapter.
-teq_uses_quarterly_transfer_channel = {
-	teq_government_valid = yes
-	teq_uses_vassal_allowance_channel = no
+# 核心判断：拥有国库、启用国库预算体系，且属于支持的官僚国库政体（自动排除共和/教会国库）。
+teq_government_valid = {
+	has_treasury = yes
+	realm_uses_treasury_laws_trigger = yes
+	teq_uses_vassal_allowance_channel = yes
+	teq_adapter_excludes_government = no
 }
 
-# Whether full budget-channel synergy (private gold split, salary/ministry/military/cardinal throttling) is enabled.
-teq_budget_synergy_enabled = {
-	NOT = { has_game_rule = teq_budget_tax_only }
-}
-
-# Whether private-gold split & salary budget throttling may apply to this character (respects player & budget policy rules).
-teq_private_throttle_allowed = {
-	teq_budget_synergy_enabled = yes
-	OR = {
-		is_ai = yes
-		NOT = { has_game_rule = teq_player_private_exempt }
-	}
-}
-
-# Military governor / frontier theme / military circuit detection (works across Celestial, Administrative, Meritocratic, modded).
-teq_is_military_governor = {
-	OR = {
-		vassal_contract_has_flag = province_military
-		vassal_contract_has_flag = celestial_province_military
-		vassal_contract_has_flag = admin_theme_military
-		vassal_contract_has_flag = celestial_military_appointment
-		teq_live_military_base > 0
-	}
-}
-
-# Whether this governor or their top liege is currently at war (raises military operating buffer & budget boost priority).
-teq_realm_or_self_at_war = {
-	OR = {
-		is_at_war = yes
-		top_liege ?= { is_at_war = yes }
-	}
-}
-
-# Engine-live budget channel membership checks (government- and mod-agnostic).
-teq_has_salary_budget = { teq_live_salary_base > 0 }
+# 实时预算通道检测（朝臣预算 / 军事预算）。
 teq_has_ministry_budget = { teq_live_ministry_base > 0 }
 teq_has_military_budget = { teq_live_military_base > 0 }
-teq_has_cardinal_budget = { teq_live_cardinal_base > 0 }
 
-# Fast gate for event hooks & cleanup: skips feudal/tribal/clan/barons in O(1).
-teq_has_any_active_modifier = {
-	OR = {
-		has_character_modifier = teq_central_tax_celestial
-		has_character_modifier = teq_central_tax_administrative
-		has_character_modifier = teq_central_tax_meritocratic
-		has_character_modifier = teq_central_tax_steppe_admin
-		has_character_modifier = teq_base_mult_neg
-		has_character_modifier = teq_need_grant
-		has_character_modifier = teq_top_vassals_to_treasury
-		has_character_modifier = teq_top_non_vassals_to_treasury
-		has_character_modifier = teq_salary_throttle
-		has_character_modifier = teq_ministry_throttle
-		has_character_modifier = teq_military_boost
-		has_character_modifier = teq_military_throttle
-		has_character_modifier = teq_cardinal_throttle
-		# Legacy v1.0.1 modifiers (for seamless save migration cleanup)
-		has_character_modifier = teq_realm_equalization_active
-		has_character_modifier = teq_subsidy_recipient
-		has_character_modifier = teq_refund_tier_1
-		has_character_modifier = teq_refund_tier_2
-		has_character_modifier = teq_refund_tier_3
-		has_character_modifier = teq_refund_tier_4
-		has_character_modifier = teq_minister_hoarding
-		has_character_modifier = teq_private_v_positive
-		has_character_modifier = teq_private_v_negative
-		has_character_modifier = teq_private_nv_positive
-		has_character_modifier = teq_private_nv_negative
-	}
-}
-
-teq_has_any_active_var = {
-	OR = {
-		has_variable = teq_last_grant
-		has_variable = teq_last_payout_sum
-		has_variable = teq_base_mult_neg_val
-		has_variable = teq_grant_add_val
-		has_variable = teq_eff_mult
-		has_variable = teq_cal_title
-		has_variable = teq_top_v_val
-		has_variable = teq_top_nv_val
-		has_variable = teq_salary_neg_val
-		has_variable = teq_ministry_neg_val
-		has_variable = teq_mil_pos_val
-		has_variable = teq_mil_neg_val
-		has_variable = teq_cardinal_neg_val
-	}
-}
-
-teq_character_relevant = {
-	is_alive = yes
-	OR = {
-		has_treasury = yes
-		teq_has_any_active_modifier = yes
-		teq_has_any_active_var = yes
-	}
-}
-
-# Scope game rule evaluated on independent top liege (cheapest-first ordering).
+# 游戏规则生效范围判断（在独立最高领主作用域求值）。
 teq_scope_rule_allows = {
 	OR = {
 		is_ai = no
@@ -154,26 +50,8 @@ teq_scope_rule_allows = {
 	}
 }
 
-# Whether this ruler holds ANY living tributary (CK3 unified subject_contracts apply <gov>_tax_contribution_add to tributaries too!).
-teq_has_any_tributary = {
-	any_tributary = {
-		is_alive = yes
-	}
-}
-
-# Whether this ruler currently carries any +100% Class A central tax contribution modifier.
-teq_has_central_tax_modifier = {
-	OR = {
-		has_character_modifier = teq_central_tax_celestial
-		has_character_modifier = teq_central_tax_administrative
-		has_character_modifier = teq_central_tax_meritocratic
-		has_character_modifier = teq_central_tax_steppe_admin
-	}
-}
-
-# Civil-war isolation: true if this vassal/official (or ANY liege above them in the chain) is at war with a superior.
-# Covers direct rebellion, sub-vassal rebellion against any higher tier (incl. 5-tier Hegemony), and loyal sub-vassals beneath a rebelling middle-tier liege.
-# Private vassal-vs-vassal wars remain FALSE and continue normal equalization.
+# 内战隔离：若该封臣/官员（或其任一上级领主）正在对上级开战，则立即剥离修正、不抽调也不补贴。
+# 封臣之间的私人战争不受影响。
 teq_hostile_to_superior = {
 	OR = {
 		AND = {
@@ -207,7 +85,7 @@ teq_hostile_to_superior = {
 	}
 }
 
-# Eligible independent realm top liege.
+# 合格的独立官僚国库国家最高领主。
 teq_realm_eligible = {
 	is_alive = yes
 	is_landed = yes
@@ -219,67 +97,159 @@ teq_realm_eligible = {
 	}
 	teq_government_valid = yes
 	teq_scope_rule_allows = yes
+}
+
+# 本国是否已启用统筹（默认开启；primary_title 上 teq_enabled = 0 时暂停并清空所有修正）。
+teq_realm_enabled = {
+	exists = primary_title
+	primary_title = {
+		NOT = { var:teq_enabled ?= 0 }
+	}
+}
+
+# 合格的参与对象：有地伯爵及以上封臣，或无地朝臣/尚书/大元帅（整条上级链均为官僚国库政体）。
+# 排除男爵、雇佣兵、骑士团、共和/教会/封建封臣与正在叛乱的分支；朝贡国不在 every_vassal_or_below 内。
+teq_subject_eligible = {
+	is_alive = yes
+	is_independent_ruler = no
+	teq_government_valid = yes
+	exists = liege
+	NOT = { any_liege_or_above = { teq_government_valid = no } }
 	OR = {
-		is_ai = no
-		any_vassal = {
-			is_alive = yes
-			is_landed = yes
-			highest_held_title_tier >= tier_county
-			teq_government_valid = yes
+		is_landed = no
+		highest_held_title_tier >= tier_county
+	}
+	trigger_if = {
+		limit = { exists = primary_title }
+		primary_title = {
+			is_mercenary_company = no
+			is_holy_order = no
 		}
 	}
+	teq_hostile_to_superior = no
 }
 
-# Fast chain-only check inside realm processing (assumes top_liege is verified eligible).
-# Strictly selects loyal landed county+ treasury governors; excludes barons, unlanded officials, and rebel branches.
-teq_landed_vassal_chain_ok = {
-	is_alive = yes
+# 有地伯爵及以上封臣（使用原生封臣津贴 mult/add 通道）。
+teq_landed_vassal_ok = {
+	teq_subject_eligible = yes
 	is_landed = yes
-	is_independent_ruler = no
 	highest_held_title_tier >= tier_county
 	exists = primary_title
-	teq_government_valid = yes
-	exists = liege
-	NOT = { any_liege_or_above = { teq_government_valid = no } }
-	teq_hostile_to_superior = no
 }
 
-# Unlanded court ministers, Grand Marshals, and ecclesiastical cardinals inside a treasury realm.
-# Never receive landed vassal grants, but participate in salary/ministry/military/cardinal budget flow balancing.
-# Excluded cleanly while hostile to liege/top_liege.
-teq_unlanded_official_chain_ok = {
+# 玩家能否看到统筹分页（需身处支持的官僚国库国家中；共和/教会及非国库最高领主下自动隐藏）。
+teq_player_can_see_panel = {
+	is_ai = no
 	is_alive = yes
-	is_landed = no
-	is_independent_ruler = no
+	is_ruler = yes
 	teq_government_valid = yes
-	exists = liege
-	NOT = { any_liege_or_above = { teq_government_valid = no } }
-	teq_hostile_to_superior = no
-	OR = {
-		teq_has_ministry_budget = yes
-		teq_has_salary_budget = yes
-		teq_has_military_budget = yes
-		teq_has_cardinal_budget = yes
+	exists = top_liege
+	top_liege = {
+		exists = primary_title
+		teq_government_valid = yes
 	}
 }
 
-# Standalone check for character-level hooks (on_title_gain, on_vassal_change, etc.).
-teq_landed_vassal_eligible = {
-	teq_landed_vassal_chain_ok = yes
-	NOT = { this = top_liege }
-	top_liege = { teq_realm_eligible = yes }
+# 玩家能否编辑门槛（仅独立最高领主可修改，封臣为只读查看）。
+teq_can_edit_policy = {
+	is_ai = no
+	is_alive = yes
+	is_independent_ruler = yes
+	exists = primary_title
+	teq_government_valid = yes
 }
 
-teq_unlanded_official_eligible = {
-	teq_unlanded_official_chain_ok = yes
-	NOT = { this = top_liege }
-	top_liege = { teq_realm_eligible = yes }
-}
-
-# Title scope: whether this realm is due for its staggered quarterly recalculation.
-teq_realm_quarter_due = {
+# 是否挂有任意 v3.0.0 活跃修正或状态变量（供事件钩子 O(1) 跳过无关角色）。
+teq_has_active_v3_modifier = {
 	OR = {
-		NOT = { has_variable = teq_next_quarter_month }
-		var:teq_next_quarter_month <= teq_month_key
+		has_character_modifier = teq_base_mult_neg
+		has_character_modifier = teq_need_grant
+		has_character_modifier = teq_ministry_throttle
+		has_character_modifier = teq_military_throttle
+	}
+}
+
+teq_has_active_v3_var = {
+	OR = {
+		has_variable = teq_last_grant
+		has_variable = teq_last_payout_sum
+		has_variable = teq_base_mult_neg_val
+		has_variable = teq_grant_add_val
+		has_variable = teq_ministry_neg_val
+		has_variable = teq_mil_neg_val
+		has_variable = teq_eff_mult
+		has_variable = teq_last_keep
+		has_variable = teq_last_van_inc
+		has_variable = teq_cached_van_inc
+		has_variable = teq_cached_own_exp
+		has_variable = teq_last_cal_month
+		has_variable = teq_cal_title
+	}
+}
+
+# 旧版 v0.x / v1.x / v2.x 退役修正残留检测（用于一次性迁移清理；不含 4 个 v3 活跃修正）。
+teq_has_legacy_modifier = {
+	OR = {
+		has_character_modifier = teq_central_tax_celestial
+		has_character_modifier = teq_central_tax_administrative
+		has_character_modifier = teq_central_tax_meritocratic
+		has_character_modifier = teq_central_tax_steppe_admin
+		has_character_modifier = teq_top_vassals_to_treasury
+		has_character_modifier = teq_top_non_vassals_to_treasury
+		has_character_modifier = teq_salary_throttle
+		has_character_modifier = teq_military_boost
+		has_character_modifier = teq_cardinal_throttle
+		has_character_modifier = teq_realm_equalization_active
+		has_character_modifier = teq_subsidy_recipient
+		has_character_modifier = teq_refund_tier_1
+		has_character_modifier = teq_refund_tier_2
+		has_character_modifier = teq_refund_tier_3
+		has_character_modifier = teq_refund_tier_4
+		has_character_modifier = teq_minister_hoarding
+		has_character_modifier = teq_private_v_positive
+		has_character_modifier = teq_private_v_negative
+		has_character_modifier = teq_private_nv_positive
+		has_character_modifier = teq_private_nv_negative
+		has_character_modifier = teq_control_development_positive
+		has_character_modifier = teq_control_development_negative
+		has_character_modifier = teq_control_military_positive
+		has_character_modifier = teq_control_military_negative
+		has_character_modifier = teq_refund_paused
+		has_character_modifier = teq_refund_positive
+		has_character_modifier = teq_refund_negative
+		has_character_modifier = teq_development_flow
+		has_character_modifier = teq_minister_development_flow
+		has_character_modifier = teq_minister_development_wealth
+		has_character_modifier = teq_minister_military_wealth
+		has_character_modifier = teq_minister_development_excluded
+		has_character_modifier = teq_development_wealth
+		has_character_modifier = teq_military_wealth
+		has_character_modifier = teq_military_need_bonus
+		has_character_modifier = teq_military_need_reduction
+		has_character_modifier = teq_regional_salary_weight
+		has_character_modifier = teq_minister_salary_weight
+		has_character_modifier = teq_court_raise
+		has_character_modifier = teq_court_lower
+		has_character_modifier = teq_allocation_development
+		has_character_modifier = teq_allocation_military
+		has_character_modifier = teq_allocation_salary
+		has_character_modifier = teq_public_collection
+		has_character_modifier = teq_public_tax
+		has_character_modifier = teq_central_tax
+		has_character_modifier = teq_military_development_excluded
+		has_character_modifier = teq_salary_probe
+		has_character_modifier = teq_fixed_payroll
+		has_character_modifier = teq_military_subsidy_recipient
+		has_character_modifier = teq_aid_tier_high
+		has_character_modifier = teq_aid_tier_low
+	}
+}
+
+teq_character_relevant = {
+	OR = {
+		teq_government_valid = yes
+		teq_has_active_v3_modifier = yes
+		teq_has_active_v3_var = yes
+		teq_has_legacy_modifier = yes
 	}
 }
