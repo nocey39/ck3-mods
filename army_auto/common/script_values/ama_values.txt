@@ -1427,7 +1427,55 @@ ama_needed_barter_goods_value = { value = var:ama_pay_barter_goods add = var:ama
 ama_upkeep_limit_value = { value = var:ama_upkeep_percent divide = 100 }
 ama_upkeep_budget_gold_value = { value = monthly_character_income multiply = ama_upkeep_limit_value }
 ama_upkeep_budget_treasury_value = { value = monthly_character_treasury_income multiply = ama_upkeep_limit_value }
-ama_monthly_remaining_value = { value = 20 subtract = var:ama_month_done min = 0 }
+# 按当前维护占停止线比例分档限制单日同步扩军次数，防止同日维护缓存未刷新导致超线。
+ama_upkeep_budget_gold_mid_value = { value = ama_upkeep_budget_gold_value multiply = 0.5 }
+ama_upkeep_budget_gold_high_value = { value = ama_upkeep_budget_gold_value multiply = 0.85 }
+ama_upkeep_budget_treasury_mid_value = { value = ama_upkeep_budget_treasury_value multiply = 0.5 }
+ama_upkeep_budget_treasury_high_value = { value = ama_upkeep_budget_treasury_value multiply = 0.85 }
+ama_upkeep_limit_mid_value = { value = ama_upkeep_limit_value multiply = 0.5 }
+ama_upkeep_limit_high_value = { value = ama_upkeep_limit_value multiply = 0.85 }
+ama_sync_day_limit_value = {
+    if = {
+        limit = {
+            OR = {
+                NOT = { government_allows = use_maa_maintenance }
+                var:ama_upkeep_percent = 0
+            }
+        }
+        value = 9999
+    }
+    else_if = {
+        limit = {
+            OR = { monthly_character_men_at_arms_expense_gold <= 0 monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_mid_value }
+            OR = { monthly_character_men_at_arms_expense_treasury <= 0 monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_mid_value }
+            OR = { monthly_character_men_at_arms_expense_prestige <= 0 character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_mid_value }
+        }
+        value = 12
+    }
+    else_if = {
+        limit = {
+            OR = { monthly_character_men_at_arms_expense_gold <= 0 monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_high_value }
+            OR = { monthly_character_men_at_arms_expense_treasury <= 0 monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_high_value }
+            OR = { monthly_character_men_at_arms_expense_prestige <= 0 character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_high_value }
+        }
+        value = 4
+    }
+    else = {
+        value = 1
+    }
+}
+# 月度上限：0 或旧存档未设置表示不限（返回 9999）。
+ama_monthly_remaining_value = {
+    if = {
+        limit = { has_variable = ama_monthly_cap var:ama_monthly_cap > 0 }
+        value = var:ama_monthly_cap
+        subtract = var:ama_month_done
+        min = 0
+    }
+    else = {
+        value = 9999
+    }
+}
 ama_deficit_archer_cavalry_value = { value = var:ama_plan_archer_cavalry subtract = var:ama_plan_count_archer_cavalry }
 ama_deficit_archers_value = { value = var:ama_plan_archers subtract = var:ama_plan_count_archers }
 ama_deficit_camel_cavalry_value = { value = var:ama_plan_camel_cavalry subtract = var:ama_plan_count_camel_cavalry }
@@ -2305,34 +2353,27 @@ ama_rule_cycle_value = { value = 0
             } add = 2 }
     }
 }
-# House political strength is not aspiration upgrade level. Do not use it as one.
-ama_rule_pending_house_value = { value = 0
-    if = { limit = { exists = house }
-        if = { limit = { house = {
-                    is_powerful_family = yes
-                    exists = house_aspiration
-                    house_aspiration = house_aspiration:army_quartermasters
-                } } value = 1 }
-    }
+# Character scope. Uses CK3 1.21 official mod-only modifier_value() to aggregate
+# all title-MAA cap bonuses (laws, contracts, dynastic cycle, house aspirations,
+# buildings such as Great Barracks, republic laws, and 3rd-party mods).
+ama_title_cap_modifier_value = {
+    value = "modifier_value(men_at_arms_title_cap)"
 }
-# Presence is detectable, but enabled/ruined/lease semantics are not yet verified.
-# Count it as pending, never silently add +1 or assume zero contribution.
-ama_rule_pending_building_value = { value = 0
-    every_held_title = { limit = { holder = root tier = tier_barony exists = title_province }
-        if = { limit = { title_province = { has_building = celestial_great_barracks_01 } } add = 1 }
-    }
-}
+ama_rule_pending_house_value = { value = 0 }
+ama_rule_pending_building_value = { value = 0 }
 ama_size_next_level_value = { value = maa_size add = 1 }
-# Title scope. Unknown rank/source remains -1, never zero capacity.
-ama_tc_cap_value = { value = -1
-    if = { limit = { exists = holder ama_rule_base_value >= 0
-            holder = { ama_rule_pending_house_value = 0 ama_rule_pending_building_value = 0 }
+# Title scope. Unknown rank remains -1, never zero capacity.
+ama_tc_cap_value = {
+    value = -1
+    if = {
+        limit = {
+            exists = holder
+            ama_rule_base_value >= 0
         }
-        value = { value = ama_rule_base_value
-            add = holder.ama_rule_laws_value add = holder.ama_rule_contracts_value
-            add = holder.ama_rule_timed_value add = holder.ama_rule_cycle_value
-            min = 0 floor = yes
-        }
+        value = ama_rule_base_value
+        add = holder.ama_title_cap_modifier_value
+        min = 0
+        floor = yes
     }
 }
 ama_pick_cost_value = { value = 0 add = var:ama_pay_gold add = var:ama_pay_treasury add = var:ama_pay_prestige add = var:ama_pay_piety add = var:ama_pay_barter_goods }

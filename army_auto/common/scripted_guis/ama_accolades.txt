@@ -27,7 +27,13 @@ ama_acc_toggle_gui = {
 }
 ama_acc_check_gui = {
     scope = character
-    is_valid = { ama_acc_available_trigger = yes has_variable = ama_acc_enabled }
+    is_valid = {
+        ama_acc_available_trigger = yes
+        OR = {
+            has_variable = ama_acc_enabled
+            var:ama_acc_auto_successor ?= 1
+        }
+    }
     effect = { ama_acc_manual_check_effect = yes }
 }
 ama_acc_edit_gui = {

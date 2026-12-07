@@ -22,14 +22,40 @@ ama_player_change = {
 ama_monthly_check = {
     effect = { if = { limit = { has_variable = ama_clock_pending exists = scope:ama_clock_ticket scope:ama_clock_ticket = var:ama_generation }
             remove_variable = ama_clock_pending
+            if = { limit = { has_variable = ama_continue_pending } remove_variable = ama_continue_pending }
             ama_size_cancel_effect = yes
+            clear_variable_list = ama_size_blocked
+            set_variable = { name = ama_size_attempts value = 0 }
+            set_variable = { name = ama_size_skips value = 0 }
+            set_variable = { name = ama_size_timeouts value = 0 }
             set_variable = { name = ama_month_done value = 0 }
+            set_variable = { name = ama_upkeep_ops_done value = 0 }
+            # 先推进 generation 并排程下月/复查，确保 ama_begin_effect 内排队的次日续跑票据与新 generation 一致。
+            ama_schedule_effect = yes
             if = { limit = { ama_active_trigger = yes } ama_begin_effect = yes }
             ama_acc_check_effect = yes
-            ama_schedule_effect = yes
+            ama_knight_manage_effect = yes
+            set_variable = { name = ama_knight_cd value = yes days = 7 }
         } }
 }
 ama_confirm_transaction = { effect = { ama_confirm_effect = yes ama_recalculate_plan_effect = yes } }
+# 触发维护停止线分档限速或单帧批处理上限后，次日引擎刷新维护费再自动续跑。
+ama_upkeep_continue = {
+    effect = {
+        if = {
+            limit = {
+                has_variable = ama_continue_pending
+                exists = scope:ama_continue_ticket
+                scope:ama_continue_ticket = var:ama_generation
+            }
+            remove_variable = ama_continue_pending
+            if = {
+                limit = { ama_can_check_trigger = yes ama_monthly_remaining_value > 0 }
+                ama_begin_effect = yes
+            }
+        }
+    }
+}
 quarterly_playable_pulse = { on_actions = { ama_recover } }
 ama_recover = {
     trigger = { ama_clock_needed_trigger = yes NOT = { has_variable = ama_clock_pending } }
@@ -39,7 +65,7 @@ ama_repl_fallback = { effect = { if = { limit = {
                 has_variable = ama_repl_pending scope:ama_repl_fallback_ticket = var:ama_repl_ticket
             } ama_repl_abort_effect = yes } } }
 
-# Retry when money, raised armies, or capacity change between monthly ticks.
+# 按玩家设定的检查频率（默认每 3 天）在月度间隙复查；骑士巡检保持至少 7 天间隔。
 ama_weekly_review = {
     effect = {
         if = {
@@ -49,11 +75,21 @@ ama_weekly_review = {
                 exists = scope:ama_clock_ticket
                 scope:ama_clock_ticket = var:ama_generation
             }
+            if = { limit = { NOT = { has_variable = ama_check_interval } } set_variable = { name = ama_check_interval value = 3 } }
             if = {
-                limit = { ama_can_check_trigger = yes ama_monthly_remaining_value > 0 }
+                limit = {
+                    NOT = { var:ama_check_interval = 30 }
+                    ama_can_check_trigger = yes
+                    ama_monthly_remaining_value > 0
+                }
                 ama_begin_effect = yes
             }
-            trigger_event = { on_action = ama_weekly_review days = 7 }
+            if = {
+                limit = { NOT = { has_variable = ama_knight_cd } }
+                ama_knight_manage_effect = yes
+                set_variable = { name = ama_knight_cd value = yes days = 7 }
+            }
+            ama_schedule_review_effect = yes
         }
     }
 }

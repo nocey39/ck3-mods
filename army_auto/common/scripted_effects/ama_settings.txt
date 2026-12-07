@@ -5,6 +5,9 @@
     if = { limit = { NOT = { has_variable = ama_strategy } } set_variable = { name = ama_strategy value = 0 } }
     if = { limit = { NOT = { has_variable = ama_wallet } } set_variable = { name = ama_wallet value = 0 } }
     if = { limit = { NOT = { has_variable = ama_upkeep_percent } } set_variable = { name = ama_upkeep_percent value = 50 } }
+    if = { limit = { NOT = { has_variable = ama_check_interval } } set_variable = { name = ama_check_interval value = 3 } }
+    if = { limit = { NOT = { has_variable = ama_monthly_cap } } set_variable = { name = ama_monthly_cap value = 0 } }
+    if = { limit = { NOT = { has_variable = ama_upkeep_ops_done } } set_variable = { name = ama_upkeep_ops_done value = 0 } }
     if = { limit = { NOT = { has_variable = ama_generation } } set_variable = { name = ama_generation value = 0 } }
     if = { limit = { NOT = { has_variable = ama_tx_sequence } } set_variable = { name = ama_tx_sequence value = 0 } }
     if = { limit = { NOT = { has_variable = ama_cursor } } set_variable = { name = ama_cursor value = 0 } }
@@ -64,6 +67,7 @@
         }
         set_variable = ama_sources_initialized
     }
+    ama_knight_initialize_effect = yes
     ama_refresh_modes_effect = yes
     set_variable = ama_configured
     ama_refresh_title_availability_effect = yes
@@ -91,24 +95,52 @@ ama_open_effect = {
         if = { limit = { has_variable = ama_rule_show } ama_rule_refresh_effect = yes }
     }
 }
+ama_schedule_review_effect = {
+    if = { limit = { NOT = { has_variable = ama_check_interval } } set_variable = { name = ama_check_interval value = 3 } }
+    if = { limit = { var:ama_check_interval = 1 }
+        trigger_event = { on_action = ama_weekly_review days = 1 }
+    }
+    else_if = { limit = { var:ama_check_interval = 3 }
+        trigger_event = { on_action = ama_weekly_review days = 3 }
+    }
+    else_if = { limit = { var:ama_check_interval = 7 }
+        trigger_event = { on_action = ama_weekly_review days = 7 }
+    }
+    else_if = { limit = { var:ama_knight_enabled ?= 1 }
+        # 军队频率设为每月时，若仍开启骑士管理，则维持 7 天骑士巡检（不触发军队检查）。
+        trigger_event = { on_action = ama_weekly_review days = 7 }
+    }
+}
+ama_queue_continue_effect = {
+    if = {
+        limit = {
+            ama_active_trigger = yes
+            NOT = { has_variable = ama_continue_pending }
+        }
+        set_variable = ama_continue_pending
+        save_scope_value_as = { name = ama_continue_ticket value = var:ama_generation }
+        trigger_event = { on_action = ama_upkeep_continue days = 1 }
+    }
+}
 ama_schedule_effect = {
     if = { limit = { ama_clock_needed_trigger = yes NOT = { has_variable = ama_clock_pending } }
         change_variable = { name = ama_generation add = 1 }
         set_variable = ama_clock_pending
         save_scope_value_as = { name = ama_clock_ticket value = var:ama_generation }
         trigger_event = { on_action = ama_monthly_check months = 1 }
-        trigger_event = { on_action = ama_weekly_review days = 7 }
+        ama_schedule_review_effect = yes
     }
 }
 ama_restart_effect = {
     ama_size_cancel_effect = yes
-    remove_variable = ama_clock_pending
+    if = { limit = { has_variable = ama_clock_pending } remove_variable = ama_clock_pending }
+    if = { limit = { has_variable = ama_continue_pending } remove_variable = ama_continue_pending }
     change_variable = { name = ama_generation add = 1 }
     ama_schedule_effect = yes
 }
 ama_begin_effect = {
     if = { limit = { ama_can_check_trigger = yes }
-        remove_variable = ama_rt_ready
+        # 同月内复用 ama_rt_ready 缓存；月切、立即检查及开关切换处会主动清空重采。
         clear_variable_list = ama_size_blocked
         set_variable = { name = ama_size_attempts value = 0 }
         set_variable = { name = ama_size_skips value = 0 }
@@ -116,6 +148,7 @@ ama_begin_effect = {
         if = { limit = { NOT = { has_variable = ama_month_done } } set_variable = { name = ama_month_done value = 0 } }
         set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
         set_variable = { name = ama_completed value = 0 }
+        set_variable = { name = ama_upkeep_ops_done value = 0 }
         set_variable = { name = ama_repl_done value = 0 }
         if = { limit = { var:ama_remaining > 0 } ama_step_effect = yes }
         else = { set_variable = { name = ama_status value = 12 } }
@@ -127,6 +160,12 @@ ama_inherit_effect = {
     set_variable = { name = ama_strategy value = scope:previous_player_character.var:ama_strategy }
     set_variable = { name = ama_wallet value = scope:previous_player_character.var:ama_wallet }
     set_variable = { name = ama_upkeep_percent value = scope:previous_player_character.var:ama_upkeep_percent }
+    if = { limit = { scope:previous_player_character = { has_variable = ama_check_interval } }
+        set_variable = { name = ama_check_interval value = scope:previous_player_character.var:ama_check_interval }
+    }
+    if = { limit = { scope:previous_player_character = { has_variable = ama_monthly_cap } }
+        set_variable = { name = ama_monthly_cap value = scope:previous_player_character.var:ama_monthly_cap }
+    }
     set_variable = { name = ama_cursor value = scope:previous_player_character.var:ama_cursor }
     set_variable = { name = ama_replace_enabled value = scope:previous_player_character.var:ama_replace_enabled }
     set_variable = { name = ama_reserve_gold value = scope:previous_player_character.var:ama_reserve_gold }
@@ -172,6 +211,7 @@ ama_inherit_effect = {
             set_variable = { name = ama_expand_enabled value = 1 }
         }
     }
+    ama_knight_inherit_effect = yes
     ama_refresh_modes_effect = yes
     ama_recalculate_plan_effect = yes
     ama_restart_effect = yes
@@ -1464,26 +1504,15 @@ ama_rule_refresh_effect = {
         set_variable = { name = ama_rule_common_contracts value = ama_rule_contracts_value }
         set_variable = { name = ama_rule_common_timed value = ama_rule_timed_value }
         set_variable = { name = ama_rule_common_cycle value = ama_rule_cycle_value }
-        set_variable = { name = ama_rule_common_pending_house value = ama_rule_pending_house_value }
-        set_variable = { name = ama_rule_common_pending_building value = ama_rule_pending_building_value }
         every_held_title = { limit = { holder = scope:ama_rule_owner }
-            set_variable = { name = ama_rule_visible value = 0 }
             if = { limit = { holder = scope:ama_rule_owner tier >= tier_county ama_rule_title_candidate_trigger = yes }
-                set_variable = { name = ama_rule_owner value = scope:ama_rule_owner }
                 set_variable = { name = ama_rule_base value = ama_rule_base_value }
                 set_variable = { name = ama_rule_laws value = scope:ama_rule_owner.var:ama_rule_common_laws }
                 set_variable = { name = ama_rule_contracts value = scope:ama_rule_owner.var:ama_rule_common_contracts }
                 set_variable = { name = ama_rule_timed value = scope:ama_rule_owner.var:ama_rule_common_timed }
                 set_variable = { name = ama_rule_cycle value = scope:ama_rule_owner.var:ama_rule_common_cycle }
-                set_variable = { name = ama_rule_pending_house value = scope:ama_rule_owner.var:ama_rule_common_pending_house }
-                set_variable = { name = ama_rule_pending_building value = scope:ama_rule_owner.var:ama_rule_common_pending_building }
-                set_variable = { name = ama_rule_pending value = { value = var:ama_rule_pending_house add = var:ama_rule_pending_building } }
-                set_variable = { name = ama_rule_subtotal value = { value = var:ama_rule_base
-                        add = var:ama_rule_laws add = var:ama_rule_contracts add = var:ama_rule_timed add = var:ama_rule_cycle } }
-                set_variable = { name = ama_rule_estimate value = -1 }
-                if = { limit = { var:ama_rule_pending = 0 var:ama_rule_base >= 0 }
-                    set_variable = { name = ama_rule_estimate value = { value = var:ama_rule_subtotal min = 0 floor = yes } }
-                }
+                set_variable = { name = ama_rule_subtotal value = ama_tc_cap_value }
+                set_variable = { name = ama_rule_estimate value = ama_tc_cap_value }
                 set_variable = { name = ama_rule_used value = ama_rule_owned_count_value }
                 set_variable = { name = ama_rule_weight value = 0 }
                 set_variable = { name = ama_rule_selected value = 0 }
@@ -2771,10 +2800,8 @@ ama_rule_refresh_effect = {
                         }
                     }
                 }
-                set_variable = { name = ama_rule_visible value = 1 }
                 scope:ama_rule_owner = { change_variable = { name = ama_rule_titles add = 1 } }
             } }
-        set_variable = ama_rule_ready
     } }
 ama_tc_plan_effect = {
     set_variable = { name = ama_tc_cap value = ama_tc_cap_value }

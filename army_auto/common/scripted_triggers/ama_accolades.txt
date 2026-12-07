@@ -212,6 +212,8 @@ ama_clock_needed_trigger = {
     OR = {
         ama_active_trigger = yes
         AND = { has_variable = ama_acc_enabled ama_acc_available_trigger = yes }
+        AND = { var:ama_acc_auto_successor ?= 1 ama_acc_available_trigger = yes }
+        AND = { var:ama_knight_enabled ?= 1 ama_player_trigger = yes }
     }
 }
 

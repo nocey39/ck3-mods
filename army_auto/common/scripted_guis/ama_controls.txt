@@ -2,8 +2,15 @@
     scope = character
     is_shown = { has_variable = ama_panel_open }
     effect = {
-        remove_variable = ama_acc_picker
-        remove_variable = ama_panel_open
+        if = { limit = { has_variable = ama_acc_picker } remove_variable = ama_acc_picker }
+        if = { limit = { has_variable = ama_panel_open } remove_variable = ama_panel_open }
+        # 面板内调整过目标/策略/预算后，关闭窗口时自动触发一次复查，避免干等下次周期。
+        if = { limit = { has_variable = ama_config_dirty }
+            remove_variable = ama_config_dirty
+            if = { limit = { ama_can_check_trigger = yes ama_monthly_remaining_value > 0 }
+                ama_begin_effect = yes
+            }
+        }
     }
 }
 ama_toggle_gui = {
@@ -19,11 +26,20 @@ ama_toggle_gui = {
                 set_variable = { name = ama_expand_enabled value = 1 }
             }
             ama_refresh_modes_effect = yes
-            if = { limit = { ama_active_trigger = yes } ama_begin_effect = yes }
+            # 必须先重启计时器再发起检查，否则 ama_restart_effect 会立刻取消刚启动的采样。
             ama_restart_effect = yes
+            if = { limit = { ama_active_trigger = yes } ama_begin_effect = yes }
         } }
 }
-ama_check_gui = { scope = character is_valid = { ama_can_check_trigger = yes } effect = { ama_begin_effect = yes } }
+ama_check_gui = {
+    scope = character
+    is_valid = { ama_can_check_trigger = yes }
+    effect = {
+        if = { limit = { has_variable = ama_config_dirty } remove_variable = ama_config_dirty }
+        if = { limit = { has_variable = ama_rt_ready } remove_variable = ama_rt_ready }
+        ama_begin_effect = yes
+    }
+}
 ama_reserves_toggle_gui = {
     scope = character is_shown = { has_variable = ama_reserves_open } is_valid = { ama_player_trigger = yes }
     effect = { if = { limit = { ama_player_trigger = yes }
@@ -115,7 +131,7 @@ ama_add_archer_cavalry_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_archer_cavalry = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archer_cavalry = 0 }
             set_variable = { name = ama_target_archer_cavalry value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_archers_gui = {
@@ -123,7 +139,7 @@ ama_add_archers_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_archers = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archers = 0 }
             set_variable = { name = ama_target_archers value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_camel_cavalry_gui = {
@@ -131,7 +147,7 @@ ama_add_camel_cavalry_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_camel_cavalry = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_camel_cavalry = 0 }
             set_variable = { name = ama_target_camel_cavalry value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_elephant_cavalry_gui = {
@@ -139,7 +155,7 @@ ama_add_elephant_cavalry_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_elephant_cavalry = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_elephant_cavalry = 0 }
             set_variable = { name = ama_target_elephant_cavalry value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_gunpowder_gui = {
@@ -147,7 +163,7 @@ ama_add_gunpowder_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_gunpowder = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_gunpowder = 0 }
             set_variable = { name = ama_target_gunpowder value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_heavy_cavalry_gui = {
@@ -155,7 +171,7 @@ ama_add_heavy_cavalry_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_heavy_cavalry = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_cavalry = 0 }
             set_variable = { name = ama_target_heavy_cavalry value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_heavy_infantry_gui = {
@@ -163,7 +179,7 @@ ama_add_heavy_infantry_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_heavy_infantry = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_infantry = 0 }
             set_variable = { name = ama_target_heavy_infantry value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_light_cavalry_gui = {
@@ -171,7 +187,7 @@ ama_add_light_cavalry_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_light_cavalry = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_light_cavalry = 0 }
             set_variable = { name = ama_target_light_cavalry value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_pikemen_gui = {
@@ -179,7 +195,7 @@ ama_add_pikemen_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_pikemen = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_pikemen = 0 }
             set_variable = { name = ama_target_pikemen value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_siege_weapon_gui = {
@@ -187,7 +203,7 @@ ama_add_siege_weapon_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_siege_weapon = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_siege_weapon = 0 }
             set_variable = { name = ama_target_siege_weapon value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_add_skirmishers_gui = {
@@ -195,139 +211,141 @@ ama_add_skirmishers_gui = {
     is_valid = { ama_player_trigger = yes var:ama_target_skirmishers = 0 }
     effect = { if = { limit = { ama_player_trigger = yes var:ama_target_skirmishers = 0 }
             set_variable = { name = ama_target_skirmishers value = 1 }
-            ama_recalculate_plan_effect = yes
+            ama_recalculate_plan_effect = yes set_variable = ama_config_dirty
         } }
 }
 ama_strategy_0_gui = { scope = character is_shown = { var:ama_strategy = 0 }
     is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } set_variable = { name = ama_strategy value = 0 } } }
+    effect = { if = { limit = { ama_player_trigger = yes } set_variable = { name = ama_strategy value = 0 } set_variable = ama_config_dirty } }
 }
 ama_strategy_1_gui = { scope = character is_shown = { var:ama_strategy = 1 }
     is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } set_variable = { name = ama_strategy value = 1 } } }
+    effect = { if = { limit = { ama_player_trigger = yes } set_variable = { name = ama_strategy value = 1 } set_variable = ama_config_dirty } }
 }
 ama_strategy_2_gui = { scope = character is_shown = { var:ama_strategy = 2 }
     is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } set_variable = { name = ama_strategy value = 2 } } }
+    effect = { if = { limit = { ama_player_trigger = yes } set_variable = { name = ama_strategy value = 2 } set_variable = ama_config_dirty } }
 }
 ama_cost_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_fee_percent > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_fee_percent > 0 } change_variable = { name = ama_fee_percent subtract = 10 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_fee_percent > 0 } change_variable = { name = ama_fee_percent subtract = 10 } set_variable = ama_config_dirty } }
 }
 ama_cost_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_fee_percent < 100 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_fee_percent < 100 } change_variable = { name = ama_fee_percent add = 10 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_fee_percent < 100 } change_variable = { name = ama_fee_percent add = 10 } set_variable = ama_config_dirty } }
 }
 ama_upkeep_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_upkeep_percent > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_upkeep_percent > 0 } change_variable = { name = ama_upkeep_percent subtract = 10 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_upkeep_percent > 0 } change_variable = { name = ama_upkeep_percent subtract = 10 } set_variable = ama_config_dirty } }
 }
 ama_upkeep_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_upkeep_percent < 100 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_upkeep_percent < 100 } change_variable = { name = ama_upkeep_percent add = 10 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_upkeep_percent < 100 } change_variable = { name = ama_upkeep_percent add = 10 } set_variable = ama_config_dirty } }
 }
 ama_target_archer_cavalry_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_archer_cavalry > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archer_cavalry > 0 } change_variable = { name = ama_target_archer_cavalry subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archer_cavalry > 0 } change_variable = { name = ama_target_archer_cavalry subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_archer_cavalry_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_archer_cavalry < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archer_cavalry < 10 } change_variable = { name = ama_target_archer_cavalry add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archer_cavalry < 10 } change_variable = { name = ama_target_archer_cavalry add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_archers_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_archers > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archers > 0 } change_variable = { name = ama_target_archers subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archers > 0 } change_variable = { name = ama_target_archers subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_archers_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_archers < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archers < 10 } change_variable = { name = ama_target_archers add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_archers < 10 } change_variable = { name = ama_target_archers add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_camel_cavalry_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_camel_cavalry > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_camel_cavalry > 0 } change_variable = { name = ama_target_camel_cavalry subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_camel_cavalry > 0 } change_variable = { name = ama_target_camel_cavalry subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_camel_cavalry_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_camel_cavalry < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_camel_cavalry < 10 } change_variable = { name = ama_target_camel_cavalry add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_camel_cavalry < 10 } change_variable = { name = ama_target_camel_cavalry add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_elephant_cavalry_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_elephant_cavalry > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_elephant_cavalry > 0 } change_variable = { name = ama_target_elephant_cavalry subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_elephant_cavalry > 0 } change_variable = { name = ama_target_elephant_cavalry subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_elephant_cavalry_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_elephant_cavalry < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_elephant_cavalry < 10 } change_variable = { name = ama_target_elephant_cavalry add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_elephant_cavalry < 10 } change_variable = { name = ama_target_elephant_cavalry add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_gunpowder_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_gunpowder > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_gunpowder > 0 } change_variable = { name = ama_target_gunpowder subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_gunpowder > 0 } change_variable = { name = ama_target_gunpowder subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_gunpowder_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_gunpowder < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_gunpowder < 10 } change_variable = { name = ama_target_gunpowder add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_gunpowder < 10 } change_variable = { name = ama_target_gunpowder add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_heavy_cavalry_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_heavy_cavalry > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_cavalry > 0 } change_variable = { name = ama_target_heavy_cavalry subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_cavalry > 0 } change_variable = { name = ama_target_heavy_cavalry subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_heavy_cavalry_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_heavy_cavalry < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_cavalry < 10 } change_variable = { name = ama_target_heavy_cavalry add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_cavalry < 10 } change_variable = { name = ama_target_heavy_cavalry add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_heavy_infantry_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_heavy_infantry > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_infantry > 0 } change_variable = { name = ama_target_heavy_infantry subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_infantry > 0 } change_variable = { name = ama_target_heavy_infantry subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_heavy_infantry_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_heavy_infantry < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_infantry < 10 } change_variable = { name = ama_target_heavy_infantry add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_heavy_infantry < 10 } change_variable = { name = ama_target_heavy_infantry add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_light_cavalry_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_light_cavalry > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_light_cavalry > 0 } change_variable = { name = ama_target_light_cavalry subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_light_cavalry > 0 } change_variable = { name = ama_target_light_cavalry subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_light_cavalry_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_light_cavalry < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_light_cavalry < 10 } change_variable = { name = ama_target_light_cavalry add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_light_cavalry < 10 } change_variable = { name = ama_target_light_cavalry add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_pikemen_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_pikemen > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_pikemen > 0 } change_variable = { name = ama_target_pikemen subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_pikemen > 0 } change_variable = { name = ama_target_pikemen subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_pikemen_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_pikemen < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_pikemen < 10 } change_variable = { name = ama_target_pikemen add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_pikemen < 10 } change_variable = { name = ama_target_pikemen add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_siege_weapon_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_siege_weapon > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_siege_weapon > 0 } change_variable = { name = ama_target_siege_weapon subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_siege_weapon > 0 } change_variable = { name = ama_target_siege_weapon subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_siege_weapon_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_siege_weapon < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_siege_weapon < 10 } change_variable = { name = ama_target_siege_weapon add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_siege_weapon < 10 } change_variable = { name = ama_target_siege_weapon add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_skirmishers_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_skirmishers > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_skirmishers > 0 } change_variable = { name = ama_target_skirmishers subtract = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_skirmishers > 0 } change_variable = { name = ama_target_skirmishers subtract = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_target_skirmishers_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_target_skirmishers < 10 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_skirmishers < 10 } change_variable = { name = ama_target_skirmishers add = 1 } ama_recalculate_plan_effect = yes } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_target_skirmishers < 10 } change_variable = { name = ama_target_skirmishers add = 1 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 ama_reserve_gold_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_gold > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_gold > 0 } change_variable = { name = ama_reserve_gold subtract = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_gold > 0 } change_variable = { name = ama_reserve_gold subtract = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_gold_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_gold < 1000000 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_gold < 1000000 } change_variable = { name = ama_reserve_gold add = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_gold < 1000000 } change_variable = { name = ama_reserve_gold add = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_treasury_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_treasury > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_treasury > 0 } change_variable = { name = ama_reserve_treasury subtract = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_treasury > 0 } change_variable = { name = ama_reserve_treasury subtract = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_treasury_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_treasury < 1000000 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_treasury < 1000000 } change_variable = { name = ama_reserve_treasury add = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_treasury < 1000000 } change_variable = { name = ama_reserve_treasury add = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_prestige_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_prestige > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_prestige > 0 } change_variable = { name = ama_reserve_prestige subtract = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_prestige > 0 } change_variable = { name = ama_reserve_prestige subtract = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_prestige_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_prestige < 1000000 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_prestige < 1000000 } change_variable = { name = ama_reserve_prestige add = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_prestige < 1000000 } change_variable = { name = ama_reserve_prestige add = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_piety_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_piety > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_piety > 0 } change_variable = { name = ama_reserve_piety subtract = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_piety > 0 } change_variable = { name = ama_reserve_piety subtract = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_piety_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_piety < 1000000 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_piety < 1000000 } change_variable = { name = ama_reserve_piety add = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_piety < 1000000 } change_variable = { name = ama_reserve_piety add = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_barter_goods_minus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_barter_goods > 0 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_barter_goods > 0 } change_variable = { name = ama_reserve_barter_goods subtract = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_barter_goods > 0 } change_variable = { name = ama_reserve_barter_goods subtract = 100 } set_variable = ama_config_dirty } }
 }
 ama_reserve_barter_goods_plus_gui = { scope = character is_valid = { ama_player_trigger = yes var:ama_reserve_barter_goods < 1000000 }
-    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_barter_goods < 1000000 } change_variable = { name = ama_reserve_barter_goods add = 100 }  } }
+    effect = { if = { limit = { ama_player_trigger = yes var:ama_reserve_barter_goods < 1000000 } change_variable = { name = ama_reserve_barter_goods add = 100 } set_variable = ama_config_dirty } }
 }
 ama_wallet_prev_gui = { scope = character is_valid = { ama_player_trigger = yes }
     effect = { if = { limit = { ama_player_trigger = yes }
             if = { limit = { var:ama_wallet = 0 } set_variable = { name = ama_wallet value = 4 } }
             else = { change_variable = { name = ama_wallet subtract = 1 } }
+            set_variable = ama_config_dirty
         } }
 }
 ama_wallet_next_gui = { scope = character is_valid = { ama_player_trigger = yes }
     effect = { if = { limit = { ama_player_trigger = yes }
             if = { limit = { var:ama_wallet = 4 } set_variable = { name = ama_wallet value = 0 } }
             else = { change_variable = { name = ama_wallet add = 1 } }
+            set_variable = ama_config_dirty
         } }
 }
 ama_rule_toggle_gui = { scope = character
@@ -371,6 +389,97 @@ ama_replace_toggle_gui = { scope = character is_shown = { var:ama_replace_enable
     effect = { if = { limit = { ama_player_trigger = yes }
             if = { limit = { var:ama_replace_enabled = 1 } set_variable = { name = ama_replace_enabled value = 0 } }
             else = { set_variable = { name = ama_replace_enabled value = 1 } }
+            set_variable = ama_config_dirty
+        } }
+}
+# 检查频率档位（1天 / 3天 / 7天 / 每月）
+ama_interval_1_gui = {
+    scope = character
+    is_shown = { var:ama_check_interval ?= 1 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_check_interval value = 1 }
+            ama_restart_effect = yes
+        } }
+}
+ama_interval_3_gui = {
+    scope = character
+    is_shown = { OR = { NOT = { has_variable = ama_check_interval } var:ama_check_interval = 3 } }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_check_interval value = 3 }
+            ama_restart_effect = yes
+        } }
+}
+ama_interval_7_gui = {
+    scope = character
+    is_shown = { var:ama_check_interval ?= 7 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_check_interval value = 7 }
+            ama_restart_effect = yes
+        } }
+}
+ama_interval_30_gui = {
+    scope = character
+    is_shown = { var:ama_check_interval ?= 30 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_check_interval value = 30 }
+            ama_restart_effect = yes
+        } }
+}
+# 月度操作上限档位（20 / 50 / 100 / 不限=0）
+ama_cap_20_gui = {
+    scope = character
+    is_shown = { var:ama_monthly_cap ?= 20 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_monthly_cap value = 20 }
+            set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+            if = { limit = { var:ama_status = 12 var:ama_remaining > 0 } set_variable = { name = ama_status value = 0 } }
+            set_variable = ama_config_dirty
+        } }
+}
+ama_cap_50_gui = {
+    scope = character
+    is_shown = { var:ama_monthly_cap ?= 50 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_monthly_cap value = 50 }
+            set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+            if = { limit = { var:ama_status = 12 var:ama_remaining > 0 } set_variable = { name = ama_status value = 0 } }
+            set_variable = ama_config_dirty
+        } }
+}
+ama_cap_100_gui = {
+    scope = character
+    is_shown = { var:ama_monthly_cap ?= 100 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_monthly_cap value = 100 }
+            set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+            if = { limit = { var:ama_status = 12 var:ama_remaining > 0 } set_variable = { name = ama_status value = 0 } }
+            set_variable = ama_config_dirty
+        } }
+}
+ama_cap_0_gui = {
+    scope = character
+    is_shown = { OR = { NOT = { has_variable = ama_monthly_cap } var:ama_monthly_cap = 0 } }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_monthly_cap value = 0 }
+            set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+            if = { limit = { var:ama_status = 12 var:ama_remaining > 0 } set_variable = { name = ama_status value = 0 } }
+            set_variable = ama_config_dirty
         } }
 }
 ama_repl_receive_gui = { scope = character

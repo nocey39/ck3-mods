@@ -1,6 +1,24 @@
 ﻿
 on_game_start_after_lobby = { on_actions = { ama_acc_load } }
 on_player_character_change = { on_actions = { ama_acc_inherit } }
+on_accolade_created = { on_actions = { ama_acc_on_event_successor } }
+on_accolade_new_acclaimed_knight = { on_actions = { ama_acc_on_event_successor } }
+on_accolade_acclaimed_death = { on_actions = { ama_acc_on_event_successor } }
+on_accolade_acclaimed_removal = { on_actions = { ama_acc_on_event_successor } }
+
+ama_acc_on_event_successor = {
+    effect = {
+        accolade_owner ?= {
+            if = {
+                limit = {
+                    ama_acc_available_trigger = yes
+                    var:ama_acc_auto_successor ?= 1
+                }
+                ama_acc_maintain_successors_effect = yes
+            }
+        }
+    }
+}
 ama_acc_load = {
     effect = {
         every_player = { ama_acc_refresh_on_load_effect = yes }
@@ -18,6 +36,10 @@ ama_acc_inherit = {
             if = {
                 limit = { scope:previous_player_character = { has_variable = ama_acc_enabled } }
                 set_variable = ama_acc_enabled
+            }
+            if = {
+                limit = { scope:previous_player_character = { has_variable = ama_acc_auto_successor } }
+                set_variable = { name = ama_acc_auto_successor value = scope:previous_player_character.var:ama_acc_auto_successor }
             }
             if = {
                 limit = { scope:previous_player_character = { has_variable = ama_acc_first_1 } }
@@ -60,7 +82,16 @@ ama_acc_inherit = {
                 set_variable = { name = ama_acc_second_5 value = scope:previous_player_character.var:ama_acc_second_5 }
             }
 
-            if = { limit = { has_variable = ama_acc_enabled } ama_initialize_effect = yes ama_schedule_effect = yes }
+            if = {
+                limit = {
+                    OR = {
+                        has_variable = ama_acc_enabled
+                        var:ama_acc_auto_successor ?= 1
+                    }
+                }
+                ama_initialize_effect = yes
+                ama_schedule_effect = yes
+            }
         }
     }
 }

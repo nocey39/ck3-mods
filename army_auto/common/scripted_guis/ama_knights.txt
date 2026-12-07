@@ -1,0 +1,193 @@
+﻿# ==============================================================================
+# Army Development Assistant v0.11.0
+# Tab Switchers, Accolade Successor Toggle, and Knight Auto-Management GUIs
+# ==============================================================================
+
+ama_tab_0_gui = {
+    scope = character
+    is_shown = { OR = { NOT = { has_variable = ama_ui_tab } var:ama_ui_tab = 0 } }
+    is_valid = { ama_player_trigger = yes }
+    effect = {
+        if = { limit = { ama_player_trigger = yes }
+            set_variable = { name = ama_ui_tab value = 0 }
+            remove_variable = ama_acc_picker
+        }
+    }
+}
+
+ama_tab_1_gui = {
+    scope = character
+    is_shown = { var:ama_ui_tab ?= 1 }
+    is_valid = { ama_player_trigger = yes }
+    effect = {
+        if = { limit = { ama_player_trigger = yes }
+            set_variable = { name = ama_ui_tab value = 1 }
+            remove_variable = ama_acc_picker
+        }
+    }
+}
+
+ama_tab_2_gui = {
+    scope = character
+    is_shown = { var:ama_ui_tab ?= 2 }
+    is_valid = { ama_player_trigger = yes }
+    effect = {
+        if = { limit = { ama_player_trigger = yes }
+            set_variable = { name = ama_ui_tab value = 2 }
+            remove_variable = ama_acc_picker
+        }
+    }
+}
+
+# Accolade Auto-Successor Toggle
+ama_acc_successor_toggle_gui = {
+    scope = character
+    is_valid = { ama_acc_available_trigger = yes }
+    is_shown = { var:ama_acc_auto_successor ?= 1 }
+    effect = {
+        if = {
+            limit = { ama_acc_available_trigger = yes }
+            ama_initialize_effect = yes
+            if = {
+                limit = { var:ama_acc_auto_successor ?= 1 }
+                set_variable = { name = ama_acc_auto_successor value = 0 }
+            }
+            else = {
+                set_variable = { name = ama_acc_auto_successor value = 1 }
+                ama_acc_maintain_successors_effect = yes
+                ama_schedule_effect = yes
+            }
+        }
+    }
+}
+
+# Knight Auto-Management Controls
+ama_knight_toggle_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_enabled ?= 1 }
+    effect = {
+        if = {
+            limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            if = {
+                limit = { var:ama_knight_enabled ?= 1 }
+                set_variable = { name = ama_knight_enabled value = 0 }
+            }
+            else = {
+                set_variable = { name = ama_knight_enabled value = 1 }
+                ama_knight_manage_effect = yes
+                ama_schedule_effect = yes
+            }
+        }
+    }
+}
+
+ama_knight_heir_toggle_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_protect_heir ?= 1 }
+    effect = {
+        if = {
+            limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            if = { limit = { var:ama_knight_protect_heir ?= 1 } set_variable = { name = ama_knight_protect_heir value = 0 } }
+            else = { set_variable = { name = ama_knight_protect_heir value = 1 } }
+            if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        }
+    }
+}
+
+ama_knight_family_toggle_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_protect_family ?= 1 }
+    effect = {
+        if = {
+            limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            if = { limit = { var:ama_knight_protect_family ?= 1 } set_variable = { name = ama_knight_protect_family value = 0 } }
+            else = { set_variable = { name = ama_knight_protect_family value = 1 } }
+            if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        }
+    }
+}
+
+ama_knight_elite_toggle_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_force_elite ?= 1 }
+    effect = {
+        if = {
+            limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            if = { limit = { var:ama_knight_force_elite ?= 1 } set_variable = { name = ama_knight_force_elite value = 0 } }
+            else = { set_variable = { name = ama_knight_force_elite value = 1 } }
+            if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        }
+    }
+}
+
+ama_knight_prowess_0_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_min_prowess ?= 0 }
+    effect = {
+        if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_knight_min_prowess value = 0 }
+            if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        }
+    }
+}
+
+ama_knight_prowess_12_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_min_prowess ?= 12 }
+    effect = {
+        if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_knight_min_prowess value = 12 }
+            if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        }
+    }
+}
+
+ama_knight_prowess_16_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_min_prowess ?= 16 }
+    effect = {
+        if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_knight_min_prowess value = 16 }
+            if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        }
+    }
+}
+
+ama_knight_prowess_20_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    is_shown = { var:ama_knight_min_prowess ?= 20 }
+    effect = {
+        if = { limit = { ama_player_trigger = yes }
+            ama_initialize_effect = yes
+            set_variable = { name = ama_knight_min_prowess value = 20 }
+            if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        }
+    }
+}
+
+ama_knight_run_now_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes var:ama_knight_enabled ?= 1 }
+    effect = { ama_knight_manage_effect = yes }
+}
+
+ama_knight_reset_all_gui = {
+    scope = character
+    is_valid = { ama_player_trigger = yes }
+    effect = { ama_knight_reset_all_effect = yes }
+}

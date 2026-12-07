@@ -30,14 +30,45 @@ ama_create_scoped_regiment_effect = {
 }
 
 ama_commit_selected_effect = {
-    set_variable = ama_tx_pending
+    if = { limit = { has_variable = ama_sync_ok } remove_variable = ama_sync_ok }
+    if = { limit = { NOT = { has_variable = ama_upkeep_ops_done } } set_variable = { name = ama_upkeep_ops_done value = 0 } }
     set_variable = { name = ama_tx_type value = var:ama_candidate }
     set_variable = { name = ama_tx_mode value = var:ama_candidate_mode }
     set_variable = { name = ama_tx_category value = var:ama_candidate_category }
     set_variable = { name = ama_tx_wait value = 3 }
     change_variable = { name = ama_tx_sequence add = 1 }
     if = { limit = { var:ama_candidate_mode = 1 }
+        if = { limit = { var:ama_candidate_source = 1 exists = var:ama_candidate_title }
+            var:ama_candidate_title = { save_scope_value_as = { name = ama_sync_before value = ama_rule_owned_count_value } }
+        }
+        else = { save_scope_value_as = { name = ama_sync_before value = maa_regiments_count } }
         ama_create_scoped_regiment_effect = { SOURCE = var:ama_candidate_source TITLE = var:ama_candidate_title }
+        if = { limit = { var:ama_candidate_source = 1 exists = var:ama_candidate_title }
+            var:ama_candidate_title = { save_scope_value_as = { name = ama_sync_after value = ama_rule_owned_count_value } }
+        }
+        else = { save_scope_value_as = { name = ama_sync_after value = maa_regiments_count } }
+        if = { limit = { scope:ama_sync_after > scope:ama_sync_before }
+            # 引擎当帧已同步建团：直接扣费并推进计数，免去次日等待。
+            ama_pay_effect = yes
+            set_variable = { name = ama_last_type value = var:ama_tx_type }
+            set_variable = { name = ama_last_mode value = var:ama_tx_mode }
+            set_variable = { name = ama_cursor value = var:ama_tx_category }
+            set_variable = { name = ama_origin_cursor value = var:ama_tx_source }
+            set_variable = { name = ama_status value = 2 }
+            change_variable = { name = ama_completed add = 1 }
+            change_variable = { name = ama_upkeep_ops_done add = 1 }
+            change_variable = { name = ama_month_done add = 1 }
+            set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+            ama_recalculate_plan_effect = yes
+            set_variable = ama_sync_ok
+        }
+        else = {
+            # 若未即时生效，回退到原版次日确认与 3 天超时退款机制。
+            set_variable = ama_tx_pending
+            ama_pay_effect = yes
+            set_variable = { name = ama_status value = 1 }
+            ama_queue_confirmation_effect = yes
+        }
     }
     else = {
         set_variable = { name = ama_tx_regiment value = var:ama_candidate_regiment }
@@ -46,10 +77,60 @@ ama_commit_selected_effect = {
             change_maa_regiment_size = { size = 1 }
         }
         set_variable = { name = ama_before_size value = scope:ama_size_before }
+        if = { limit = { var:ama_tx_regiment = { maa_size > scope:ama_size_before } }
+            # 引擎当帧已同步扩编：直接扣费，并利用已读回的原生上限连续扩编本队。
+            ama_pay_effect = yes
+            set_variable = { name = ama_last_type value = var:ama_tx_type }
+            set_variable = { name = ama_last_mode value = var:ama_tx_mode }
+            set_variable = { name = ama_cursor value = var:ama_tx_category }
+            set_variable = { name = ama_origin_cursor value = var:ama_tx_source }
+            set_variable = { name = ama_status value = 2 }
+            change_variable = { name = ama_completed add = 1 }
+            change_variable = { name = ama_upkeep_ops_done add = 1 }
+            change_variable = { name = ama_month_done add = 1 }
+            set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+            set_variable = ama_sync_ok
+            if = { limit = { has_variable = ama_burst_stop } remove_variable = ama_burst_stop }
+            while = {
+                count = 50
+                limit = {
+                    NOT = { has_variable = ama_burst_stop }
+                    var:ama_remaining > 0
+                    var:ama_upkeep_ops_done < ama_sync_day_limit_value
+                    ama_upkeep_ok_trigger = yes
+                    ama_affordable_trigger = yes
+                    exists = scope:ama_size_max
+                    var:ama_tx_regiment = {
+                        can_upgrade_maa = yes
+                        is_raised = no
+                        is_maa_in_combat = no
+                        maa_size < scope:ama_size_max
+                    }
+                }
+                var:ama_tx_regiment = {
+                    save_scope_value_as = { name = ama_step_before value = maa_size }
+                    change_maa_regiment_size = { size = 1 }
+                }
+                if = { limit = { var:ama_tx_regiment = { maa_size > scope:ama_step_before } }
+                    ama_pay_effect = yes
+                    change_variable = { name = ama_completed add = 1 }
+                    change_variable = { name = ama_upkeep_ops_done add = 1 }
+                    change_variable = { name = ama_month_done add = 1 }
+                    set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+                }
+                else = {
+                    set_variable = ama_burst_stop
+                }
+            }
+            if = { limit = { has_variable = ama_burst_stop } remove_variable = ama_burst_stop }
+        }
+        else = {
+            set_variable = ama_tx_pending
+            ama_pay_effect = yes
+            set_variable = { name = ama_status value = 1 }
+            ama_queue_confirmation_effect = yes
+        }
     }
-    ama_pay_effect = yes
-    set_variable = { name = ama_status value = 1 }
-    ama_queue_confirmation_effect = yes
 }
 
 ama_commit_effect = {
@@ -7846,6 +7927,14 @@ if = {
                     name = ama_completed
                     add = 1
                 }
+                set_variable = {
+                    name = ama_upkeep_ops_done
+                    value = 0
+                }
+                if = {
+                    limit = { NOT = { var:ama_tx_mode = 4 } }
+                    set_variable = { name = ama_upkeep_ops_done value = 1 }
+                }
                 change_variable = {
                     name = ama_month_done
                     add = 1
@@ -7918,11 +8007,17 @@ if = {
     }
 }
 ama_step_scored_effect = {
-    if = {
+    if = { limit = { NOT = { has_variable = ama_upkeep_ops_done } } set_variable = { name = ama_upkeep_ops_done value = 0 } }
+    if = { limit = { has_variable = ama_batch_stop } remove_variable = ama_batch_stop }
+    # 平铺 while 批处理同步解散与新建（单帧最多 32 次），避免深递归与卡顿；扩编交由 GUI 回调衔接。
+    while = {
+        count = 32
         limit = {
+            NOT = { has_variable = ama_batch_stop }
             ama_can_check_trigger = yes
             var:ama_remaining > 0
         }
+        if = { limit = { has_variable = ama_sync_ok } remove_variable = ama_sync_ok }
         ama_clear_candidate_effect = yes
         ama_direct_find_effect = yes
         if = {
@@ -7931,136 +8026,145 @@ ama_step_scored_effect = {
                 var:ama_candidate_mode = 4
             }
             ama_direct_commit_effect = yes
-        }
-        else = {
             if = {
-                limit = {
-                    ama_can_check_trigger = yes
-                    var:ama_remaining > 0
+                limit = { has_variable = ama_sync_ok }
+                remove_variable = ama_sync_ok
+                if = {
+                    limit = { var:ama_remaining <= 0 }
+                    set_variable = { name = ama_status value = 12 }
+                    set_variable = ama_batch_stop
+                }
+            }
+            else = {
+                set_variable = ama_batch_stop
+            }
+        }
+        else_if = {
+            limit = { ama_upkeep_ok_trigger = yes }
+            if = {
+                limit = { var:ama_upkeep_ops_done >= ama_sync_day_limit_value }
+                set_variable = { name = ama_remaining value = 0 }
+                ama_queue_continue_effect = yes
+                set_variable = ama_batch_stop
+            }
+            else = {
+                ama_clear_candidate_effect = yes
+                if = {
+                    limit = {
+                        OR = {
+                            var:ama_create_enabled = 1
+                            AND = {
+                                var:ama_title_create_enabled = 1
+                                ama_title_create_available_trigger = yes
+                            }
+                        }
+                    }
+                    if = {
+                        limit = {
+                            var:ama_title_create_enabled = 1
+                            ama_title_create_available_trigger = yes
+                            var:ama_origin_cursor = 0
+                        }
+                        ama_find_title_create_effect = yes
+                    }
+                    if = {
+                        limit = {
+                            var:ama_create_enabled = 1
+                            NOT = { has_variable = ama_candidate }
+                        }
+                        ama_find_create_effect = yes
+                    }
+                    if = {
+                        limit = {
+                            var:ama_title_create_enabled = 1
+                            ama_title_create_available_trigger = yes
+                            NOT = { has_variable = ama_candidate }
+                        }
+                        ama_find_title_create_effect = yes
+                    }
                 }
                 if = {
                     limit = {
-                        ama_upkeep_ok_trigger = yes
-                    }
-                    ama_clear_candidate_effect = yes
-                    if = {
-                        limit = {
-                            OR = {
-                                var:ama_create_enabled = 1
-                                AND = {
-                                    var:ama_title_create_enabled = 1
-                                    ama_title_create_available_trigger = yes
-                                }
-                            }
+                        OR = {
+                            var:ama_expand_enabled = 1
+                            var:ama_title_expand_enabled = 1
                         }
-                        if = {
-                            limit = {
-                                var:ama_title_create_enabled = 1
-                                ama_title_create_available_trigger = yes
-                                var:ama_origin_cursor = 0
-                            }
-                            ama_find_title_create_effect = yes
-                        }
-                        if = {
-                            limit = {
-                                var:ama_create_enabled = 1
-                                NOT = {
-                                    has_variable = ama_candidate
-                                }
-                            }
-                            ama_find_create_effect = yes
-                        }
-                        if = {
-                            limit = {
-                                var:ama_title_create_enabled = 1
-                                ama_title_create_available_trigger = yes
-                                NOT = {
-                                    has_variable = ama_candidate
-                                }
-                            }
-                            ama_find_title_create_effect = yes
-                        }
+                        NOT = { has_variable = ama_candidate }
                     }
                     if = {
                         limit = {
-                            OR = {
-                                var:ama_expand_enabled = 1
-                                var:ama_title_expand_enabled = 1
-                            }
-                            NOT = {
-                                has_variable = ama_candidate
-                            }
+                            var:ama_title_expand_enabled = 1
+                            var:ama_origin_cursor = 0
                         }
-                        if = {
-                            limit = {
-                                var:ama_title_expand_enabled = 1
-                                var:ama_origin_cursor = 0
-                            }
-                            ama_find_title_expand_effect = yes
-                        }
-                        if = {
-                            limit = {
-                                var:ama_expand_enabled = 1
-                                NOT = {
-                                    has_variable = ama_candidate
-                                }
-                            }
-                            ama_find_expand_effect = yes
-                        }
-                        if = {
-                            limit = {
-                                var:ama_title_expand_enabled = 1
-                                NOT = {
-                                    has_variable = ama_candidate
-                                }
-                            }
-                            ama_find_title_expand_effect = yes
-                        }
+                        ama_find_title_expand_effect = yes
                     }
                     if = {
                         limit = {
-                            has_variable = ama_candidate
+                            var:ama_expand_enabled = 1
+                            NOT = { has_variable = ama_candidate }
                         }
-                        ama_request_effect = yes
+                        ama_find_expand_effect = yes
                     }
                     if = {
                         limit = {
-                            NOT = {
-                                has_variable = ama_tx_pending
-                            }
-                            NOT = {
-                                has_variable = ama_size_pending
-                            }
-                            NOT = {
-                                has_variable = ama_repl_pending
-                            }
-                            NOT = {
-                                var:ama_status = 10
-                            }
+                            var:ama_title_expand_enabled = 1
+                            NOT = { has_variable = ama_candidate }
                         }
-                        set_variable = {
-                            name = ama_remaining
-                            value = 0
-                        }
-                        set_variable = {
-                            name = ama_status
-                            value = 3
-                        }
+                        ama_find_title_expand_effect = yes
                     }
                 }
+                if = {
+                    limit = { has_variable = ama_candidate }
+                    ama_request_effect = yes
+                }
+                if = {
+                    limit = { has_variable = ama_sync_ok }
+                    remove_variable = ama_sync_ok
+                    if = {
+                        limit = { var:ama_remaining <= 0 }
+                        set_variable = { name = ama_status value = 12 }
+                        set_variable = ama_batch_stop
+                    }
+                    else_if = {
+                        limit = { var:ama_upkeep_ops_done >= ama_sync_day_limit_value }
+                        set_variable = { name = ama_remaining value = 0 }
+                        ama_queue_continue_effect = yes
+                        set_variable = ama_batch_stop
+                    }
+                }
+                else_if = {
+                    limit = {
+                        OR = {
+                            has_variable = ama_tx_pending
+                            has_variable = ama_size_pending
+                            has_variable = ama_repl_pending
+                            var:ama_status = 10
+                        }
+                    }
+                    set_variable = ama_batch_stop
+                }
                 else = {
-                    set_variable = {
-                        name = ama_remaining
-                        value = 0
-                    }
-                    set_variable = {
-                        name = ama_status
-                        value = 4
-                    }
+                    set_variable = { name = ama_remaining value = 0 }
+                    set_variable = { name = ama_status value = 3 }
+                    set_variable = ama_batch_stop
                 }
             }
         }
+        else = {
+            set_variable = { name = ama_remaining value = 0 }
+            set_variable = { name = ama_status value = 4 }
+            set_variable = ama_batch_stop
+        }
     }
+    if = {
+        limit = {
+            NOT = { has_variable = ama_batch_stop }
+            ama_can_check_trigger = yes
+            var:ama_remaining > 0
+        }
+        ama_queue_continue_effect = yes
+    }
+    if = { limit = { has_variable = ama_batch_stop } remove_variable = ama_batch_stop }
 }
 
 ama_size_clear_request_effect = {
@@ -8095,7 +8199,8 @@ ama_size_cancel_effect = {
 }
 ama_size_queue_effect = {
     if = { limit = { ama_can_check_trigger = yes var:ama_candidate_mode = 2 exists = var:ama_candidate_regiment }
-        if = { limit = { var:ama_size_attempts < 20 }
+        # 仅按跳过次数做主限流（120 队），并设 200 次总探测兜底，避免低上限满编队卡死整轮。
+        if = { limit = { var:ama_size_skips < 120 var:ama_size_attempts < 200 }
             change_variable = { name = ama_size_ticket add = 1 }
             change_variable = { name = ama_size_attempts add = 1 }
             set_variable = { name = ama_size_unit value = var:ama_candidate_regiment }
@@ -8128,6 +8233,7 @@ ama_request_effect = {
 ama_size_receive_effect = {
     if = { limit = { ama_size_receive_trigger = yes }
         ama_size_clear_request_effect = yes
+        if = { limit = { has_variable = ama_sync_ok } remove_variable = ama_sync_ok }
         set_variable = { name = ama_size_last_current value = scope:ama_size_current }
         set_variable = { name = ama_size_last_max value = scope:ama_size_max }
         set_variable = { name = ama_size_last_state value = 4 }
@@ -8139,12 +8245,39 @@ ama_size_receive_effect = {
             set_variable = ama_size_authorized
             ama_commit_effect = yes
             remove_variable = ama_size_authorized
-            if = { limit = { has_variable = ama_tx_pending }
+            if = { limit = { has_variable = ama_sync_ok }
+                set_variable = { name = ama_size_last_state value = 2 }
+                set_variable = { name = ama_size_last_current value = scope:ama_size_object.maa_size }
+            }
+            else_if = { limit = { has_variable = ama_tx_pending }
                 set_variable = { name = ama_size_last_state value = 2 }
             }
         }
         else = { set_variable = { name = ama_size_last_state value = 3 } }
-        if = { limit = { NOT = { has_variable = ama_tx_pending } }
+        if = { limit = { has_variable = ama_sync_ok }
+            remove_variable = ama_sync_ok
+            if = { limit = { var:ama_remaining <= 0 }
+                set_variable = { name = ama_status value = 12 }
+            }
+            else_if = { limit = { ama_upkeep_ok_trigger = no }
+                set_variable = { name = ama_remaining value = 0 }
+                set_variable = { name = ama_status value = 4 }
+            }
+            else_if = { limit = { var:ama_upkeep_ops_done >= ama_sync_day_limit_value }
+                set_variable = { name = ama_remaining value = 0 }
+                ama_queue_continue_effect = yes
+            }
+            else = {
+                # 已扩满或本兵种余钱不足时加入本轮已处理列表，但不计入失败跳过次数。
+                if = { limit = { OR = { scope:ama_size_object.maa_size >= scope:ama_size_max ama_affordable_trigger = no } }
+                    add_to_variable_list = { name = ama_size_blocked target = scope:ama_size_object }
+                }
+                if = { limit = { ama_active_trigger = yes var:ama_remaining > 0 }
+                    ama_step_effect = yes
+                }
+            }
+        }
+        else_if = { limit = { NOT = { has_variable = ama_tx_pending } }
             add_to_variable_list = { name = ama_size_blocked target = scope:ama_size_object }
             change_variable = { name = ama_size_skips add = 1 }
             if = { limit = { ama_active_trigger = yes var:ama_remaining > 0 }
@@ -27643,19 +27776,35 @@ ama_direct_commit_effect = {
                 if = { limit = { var:ama_repl_source = 1 }
                     set_variable = { name = ama_tx_title value = var:ama_repl_title } }
                 set_variable = { name = ama_tx_wait value = 3 }
-                set_variable = ama_tx_pending
                 change_variable = { name = ama_tx_sequence add = 1 }
-set_variable = { name = ama_paid_gold value = 0 }
-set_variable = { name = ama_paid_treasury value = 0 }
-set_variable = { name = ama_paid_prestige value = 0 }
-set_variable = { name = ama_paid_piety value = 0 }
-set_variable = { name = ama_paid_barter_goods value = 0 }
-var:ama_tx_regiment = { destroy_maa_regiment = yes }
-                set_variable = { name = ama_status value = 1 }
-                ama_queue_confirmation_effect = yes
+                set_variable = { name = ama_paid_gold value = 0 }
+                set_variable = { name = ama_paid_treasury value = 0 }
+                set_variable = { name = ama_paid_prestige value = 0 }
+                set_variable = { name = ama_paid_piety value = 0 }
+                set_variable = { name = ama_paid_barter_goods value = 0 }
+                var:ama_tx_regiment = { destroy_maa_regiment = yes }
+                save_scope_as = ama_owner
+                if = { limit = { ama_direct_retired_trigger = yes }
+                    # 解散当帧已同步生效：不计入维护费增量计数，可继续同帧清理/补招。
+                    set_variable = { name = ama_last_type value = var:ama_tx_type }
+                    set_variable = { name = ama_last_mode value = 4 }
+                    set_variable = { name = ama_cursor value = var:ama_tx_category }
+                    set_variable = { name = ama_origin_cursor value = var:ama_tx_source }
+                    set_variable = { name = ama_status value = 2 }
+                    change_variable = { name = ama_completed add = 1 }
+                    change_variable = { name = ama_month_done add = 1 }
+                    set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
+                    ama_recalculate_plan_effect = yes
+                    set_variable = ama_sync_ok
+                }
+                else = {
+                    set_variable = ama_tx_pending
+                    set_variable = { name = ama_status value = 1 }
+                    ama_queue_confirmation_effect = yes
+                }
             }
         }
-        if = { limit = { NOT = { has_variable = ama_tx_pending } }
+        if = { limit = { NOT = { has_variable = ama_tx_pending } NOT = { has_variable = ama_sync_ok } }
             set_variable = { name = ama_remaining value = 0 }
             set_variable = { name = ama_status value = 15 }
         }

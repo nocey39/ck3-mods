@@ -3,7 +3,6 @@
 ama_rt_cancel_effect = {
     remove_variable = ama_rt_pending
     remove_variable = ama_rt_ready
-    clear_variable_list = ama_rt_requests
     clear_variable_list = ama_rt_requests_0
     clear_variable_list = ama_rt_requests_1
     if = { limit = { NOT = { has_variable = ama_rt_ticket } } set_variable = { name = ama_rt_ticket value = 0 } }
@@ -11,7 +10,20 @@ ama_rt_cancel_effect = {
 }
 ama_step_effect = {
     if = { limit = { ama_can_check_trigger = yes var:ama_remaining > 0 }
-        if = { limit = { has_variable = ama_rt_ready }
+        # 仅在启用新建（含依赖新建开关的自动解散）且本月尚未缓存属性时，才采样 103 个兵种预览属性；纯扩编直接跳过。
+        if = {
+            limit = {
+                OR = {
+                    has_variable = ama_rt_ready
+                    AND = {
+                        NOT = { var:ama_create_enabled = 1 }
+                        OR = {
+                            NOT = { var:ama_title_create_enabled = 1 }
+                            ama_title_create_available_trigger = no
+                        }
+                    }
+                }
+            }
             ama_step_scored_effect = yes
         }
         else = {

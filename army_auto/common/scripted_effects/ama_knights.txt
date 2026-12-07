@@ -1,0 +1,403 @@
+﻿# ==============================================================================
+# Army Development Assistant v0.11.0
+# Accolade Successor Auto-Maintenance & Knight Status Auto-Management
+# ==============================================================================
+
+ama_knight_initialize_effect = {
+    if = { limit = { NOT = { has_variable = ama_ui_tab } } set_variable = { name = ama_ui_tab value = 0 } }
+    if = { limit = { NOT = { has_variable = ama_acc_auto_successor } } set_variable = { name = ama_acc_auto_successor value = 0 } }
+    if = { limit = { NOT = { has_variable = ama_knight_enabled } } set_variable = { name = ama_knight_enabled value = 0 } }
+    if = { limit = { NOT = { has_variable = ama_knight_protect_heir } } set_variable = { name = ama_knight_protect_heir value = 1 } }
+    if = { limit = { NOT = { has_variable = ama_knight_protect_family } } set_variable = { name = ama_knight_protect_family value = 1 } }
+    if = { limit = { NOT = { has_variable = ama_knight_min_prowess } } set_variable = { name = ama_knight_min_prowess value = 12 } }
+    if = { limit = { NOT = { has_variable = ama_knight_force_elite } } set_variable = { name = ama_knight_force_elite value = 0 } }
+}
+
+ama_knight_inherit_effect = {
+    if = {
+        limit = { exists = scope:previous_player_character }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_acc_auto_successor } }
+            set_variable = { name = ama_acc_auto_successor value = scope:previous_player_character.var:ama_acc_auto_successor }
+        }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_knight_enabled } }
+            set_variable = { name = ama_knight_enabled value = scope:previous_player_character.var:ama_knight_enabled }
+        }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_knight_protect_heir } }
+            set_variable = { name = ama_knight_protect_heir value = scope:previous_player_character.var:ama_knight_protect_heir }
+        }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_knight_protect_family } }
+            set_variable = { name = ama_knight_protect_family value = scope:previous_player_character.var:ama_knight_protect_family }
+        }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_knight_min_prowess } }
+            set_variable = { name = ama_knight_min_prowess value = scope:previous_player_character.var:ama_knight_min_prowess }
+        }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_knight_force_elite } }
+            set_variable = { name = ama_knight_force_elite value = scope:previous_player_character.var:ama_knight_force_elite }
+        }
+        if = {
+            limit = { var:ama_knight_enabled ?= 1 }
+            ama_knight_manage_effect = yes
+        }
+        if = {
+            limit = { var:ama_acc_auto_successor ?= 1 }
+            ama_acc_maintain_successors_effect = yes
+        }
+    }
+}
+
+# ==============================================================================
+# Knight Auto-Management (Character scope)
+# ==============================================================================
+ama_knight_evaluate_one_effect = {
+    # Hard safety rule: never forbid Acclaimed Knights or Accolade Successors.
+    if = {
+        limit = {
+            OR = {
+                is_acclaimed = yes
+                is_accolade_successor = yes
+            }
+        }
+        set_knight_status = force
+    }
+    else_if = {
+        limit = {
+            scope:ama_k_owner = {
+                var:ama_knight_protect_heir ?= 1
+                exists = player_heir
+            }
+            this = scope:ama_k_owner.player_heir
+        }
+        set_knight_status = forbid
+    }
+    else_if = {
+        limit = {
+            scope:ama_k_owner = { var:ama_knight_protect_family ?= 1 }
+            OR = {
+                is_child_of = scope:ama_k_owner
+                is_spouse_of = scope:ama_k_owner
+            }
+        }
+        set_knight_status = forbid
+    }
+    else_if = {
+        limit = {
+            scope:ama_k_owner = { var:ama_knight_min_prowess > 0 }
+            prowess < scope:ama_k_owner.var:ama_knight_min_prowess
+        }
+        set_knight_status = forbid
+    }
+    else_if = {
+        limit = {
+            scope:ama_k_owner = { var:ama_knight_force_elite ?= 1 }
+            prowess >= 20
+        }
+        set_knight_status = force
+    }
+    else = {
+        set_knight_status = default
+    }
+}
+
+ama_knight_manage_effect = {
+    if = {
+        limit = {
+            ama_player_trigger = yes
+            var:ama_knight_enabled ?= 1
+        }
+        save_scope_as = ama_k_owner
+        every_courtier = {
+            limit = {
+                is_alive = yes
+                is_adult = yes
+                is_ai = yes
+            }
+            ama_knight_evaluate_one_effect = yes
+        }
+        every_vassal = {
+            limit = {
+                is_alive = yes
+                is_adult = yes
+                is_ai = yes
+            }
+            ama_knight_evaluate_one_effect = yes
+        }
+    }
+}
+
+ama_knight_reset_all_effect = {
+    if = {
+        limit = { ama_player_trigger = yes }
+        every_courtier = {
+            limit = {
+                is_alive = yes
+                is_adult = yes
+                is_ai = yes
+                is_acclaimed = no
+                is_accolade_successor = no
+            }
+            set_knight_status = default
+        }
+        every_vassal = {
+            limit = {
+                is_alive = yes
+                is_adult = yes
+                is_ai = yes
+                is_acclaimed = no
+                is_accolade_successor = no
+            }
+            set_knight_status = default
+        }
+    }
+}
+
+# ==============================================================================
+# Accolade Successor Auto-Maintenance
+# ==============================================================================
+# Accolade scope: map initial_type to flag:<attr> saved as scope:ama_acc_need_type
+ama_acc_detect_initial_flag_effect = {
+    if = { limit = { initial_type = accolade_type:marauder_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:marauder_attribute } }
+    else_if = { limit = { initial_type = accolade_type:idealist_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:idealist_attribute } }
+    else_if = { limit = { initial_type = accolade_type:charmer_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:charmer_attribute } }
+    else_if = { limit = { initial_type = accolade_type:thug_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:thug_attribute } }
+    else_if = { limit = { initial_type = accolade_type:disciplinarian_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:disciplinarian_attribute } }
+    else_if = { limit = { initial_type = accolade_type:fanatic_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:fanatic_attribute } }
+    else_if = { limit = { initial_type = accolade_type:valiant_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:valiant_attribute } }
+    else_if = { limit = { initial_type = accolade_type:stalwart_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:stalwart_attribute } }
+    else_if = { limit = { initial_type = accolade_type:scoundrel_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:scoundrel_attribute } }
+    else_if = { limit = { initial_type = accolade_type:archer_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:archer_attribute } }
+    else_if = { limit = { initial_type = accolade_type:skirmisher_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:skirmisher_attribute } }
+    else_if = { limit = { initial_type = accolade_type:pike_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:pike_attribute } }
+    else_if = { limit = { initial_type = accolade_type:outrider_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:outrider_attribute } }
+    else_if = { limit = { initial_type = accolade_type:vanguard_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:vanguard_attribute } }
+    else_if = { limit = { initial_type = accolade_type:lancer_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:lancer_attribute } }
+    else_if = { limit = { initial_type = accolade_type:crossbowmen_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:crossbowmen_attribute } }
+    else_if = { limit = { initial_type = accolade_type:besieger_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:besieger_attribute } }
+    else_if = { limit = { initial_type = accolade_type:camelry_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:camelry_attribute } }
+    else_if = { limit = { initial_type = accolade_type:elephantry_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:elephantry_attribute } }
+    else_if = { limit = { initial_type = accolade_type:horse_archer_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:horse_archer_attribute } }
+    else_if = { limit = { initial_type = accolade_type:gunpowder_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:gunpowder_attribute } }
+    else_if = { limit = { initial_type = accolade_type:huntsmaster_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:huntsmaster_attribute } }
+    else_if = { limit = { initial_type = accolade_type:blademaster_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:blademaster_attribute } }
+    else_if = { limit = { initial_type = accolade_type:master_of_revels_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:master_of_revels_attribute } }
+    else_if = { limit = { initial_type = accolade_type:house_knight_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:house_knight_attribute } }
+    else_if = { limit = { initial_type = accolade_type:politicker_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:politicker_attribute } }
+    else_if = { limit = { initial_type = accolade_type:tactician_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:tactician_attribute } }
+    else_if = { limit = { initial_type = accolade_type:reeve_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:reeve_attribute } }
+    else_if = { limit = { initial_type = accolade_type:manipulator_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:manipulator_attribute } }
+    else_if = { limit = { initial_type = accolade_type:mentor_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:mentor_attribute } }
+    else_if = { limit = { initial_type = accolade_type:contender_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:contender_attribute } }
+}
+
+# Accolade scope: optionally detect planned secondary attribute from owner's 5 slots
+ama_acc_detect_secondary_flag_effect = {
+    if = {
+        limit = {
+            scope:owner = { has_variable = ama_acc_first_1 has_variable = ama_acc_second_1 }
+            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_1
+        }
+        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_1 }
+    }
+    else_if = {
+        limit = {
+            scope:owner = { has_variable = ama_acc_first_2 has_variable = ama_acc_second_2 }
+            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_2
+        }
+        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_2 }
+    }
+    else_if = {
+        limit = {
+            scope:owner = { has_variable = ama_acc_first_3 has_variable = ama_acc_second_3 }
+            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_3
+        }
+        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_3 }
+    }
+    else_if = {
+        limit = {
+            scope:owner = { has_variable = ama_acc_first_4 has_variable = ama_acc_second_4 }
+            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_4
+        }
+        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_4 }
+    }
+    else_if = {
+        limit = {
+            scope:owner = { has_variable = ama_acc_first_5 has_variable = ama_acc_second_5 }
+            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_5
+        }
+        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_5 }
+    }
+}
+
+# Accolade scope: fill a single accolade's missing successor
+ama_acc_fill_one_successor_effect = {
+    save_temporary_scope_as = ama_acc_need
+    ama_acc_detect_initial_flag_effect = yes
+    if = {
+        limit = { exists = scope:ama_acc_need_type }
+        ama_acc_detect_secondary_flag_effect = yes
+        # Priority 1: Pick highest-prowess existing eligible courtier or barony vassal
+        scope:owner = {
+            ordered_courtier = {
+                limit = {
+                    is_alive = yes
+                    is_adult = yes
+                    is_ai = yes
+                    is_acclaimed = no
+                    is_accolade_successor = no
+                    highest_held_title_tier <= tier_barony
+                    prowess >= 8
+                    can_be_knight_trigger = { ARMY_OWNER = scope:owner }
+                    ama_acc_fit_trigger = { TYPE = scope:ama_acc_need_type }
+                    trigger_if = {
+                        limit = { scope:owner = { exists = player_heir } }
+                        NOT = { this = scope:owner.player_heir }
+                    }
+                    trigger_if = {
+                        limit = { scope:owner = { var:ama_knight_enabled ?= 1 var:ama_knight_protect_family ?= 1 } }
+                        NOT = { is_child_of = scope:owner }
+                        NOT = { is_spouse_of = scope:owner }
+                    }
+                }
+                order_by = prowess
+                max = 1
+                check_range_bounds = no
+                save_temporary_scope_as = ama_acc_courtier_cand
+            }
+            ordered_vassal = {
+                limit = {
+                    is_alive = yes
+                    is_adult = yes
+                    is_ai = yes
+                    is_acclaimed = no
+                    is_accolade_successor = no
+                    highest_held_title_tier <= tier_barony
+                    prowess >= 8
+                    can_be_knight_trigger = { ARMY_OWNER = scope:owner }
+                    ama_acc_fit_trigger = { TYPE = scope:ama_acc_need_type }
+                    trigger_if = {
+                        limit = { scope:owner = { exists = player_heir } }
+                        NOT = { this = scope:owner.player_heir }
+                    }
+                    trigger_if = {
+                        limit = { scope:owner = { var:ama_knight_enabled ?= 1 var:ama_knight_protect_family ?= 1 } }
+                        NOT = { is_child_of = scope:owner }
+                        NOT = { is_spouse_of = scope:owner }
+                    }
+                }
+                order_by = prowess
+                max = 1
+                check_range_bounds = no
+                save_temporary_scope_as = ama_acc_vassal_cand
+            }
+            if = {
+                limit = { exists = scope:ama_acc_courtier_cand exists = scope:ama_acc_vassal_cand }
+                if = {
+                    limit = { scope:ama_acc_courtier_cand.prowess >= scope:ama_acc_vassal_cand.prowess }
+                    scope:ama_acc_courtier_cand = { save_temporary_scope_as = ama_acc_existing_cand }
+                }
+                else = {
+                    scope:ama_acc_vassal_cand = { save_temporary_scope_as = ama_acc_existing_cand }
+                }
+            }
+            else_if = {
+                limit = { exists = scope:ama_acc_courtier_cand }
+                scope:ama_acc_courtier_cand = { save_temporary_scope_as = ama_acc_existing_cand }
+            }
+            else_if = {
+                limit = { exists = scope:ama_acc_vassal_cand }
+                scope:ama_acc_vassal_cand = { save_temporary_scope_as = ama_acc_existing_cand }
+            }
+        }
+        if = {
+            limit = { exists = scope:ama_acc_existing_cand }
+            scope:ama_acc_existing_cand = { set_knight_status = force }
+            set_accolade_successor = scope:ama_acc_existing_cand
+        }
+        # Priority 2: Fallback — spawn & train a qualified knight if no existing eligible successor was appointed
+        if = {
+            limit = {
+                OR = {
+                    NOT = { exists = accolade_successor }
+                    accolade_successor = { is_alive = no }
+                }
+            }
+            scope:owner = {
+                if = {
+                    limit = {
+                        OR = {
+                            scope:ama_acc_need_type = flag:contender_attribute
+                            AND = {
+                                exists = scope:ama_acc_need_second
+                                scope:ama_acc_need_second = flag:contender_attribute
+                            }
+                        }
+                    }
+                    ama_acc_spawn_effect = { PROWESS = 24 }
+                }
+                else = {
+                    ama_acc_spawn_effect = { PROWESS = 15 }
+                }
+            }
+            scope:ama_acc_candidate = {
+                ama_acc_train_effect = { TYPE = scope:ama_acc_need_type }
+                if = {
+                    limit = { exists = scope:ama_acc_need_second }
+                    ama_acc_train_effect = { TYPE = scope:ama_acc_need_second }
+                }
+                if = {
+                    limit = { is_lowborn = yes }
+                    create_dynasty = { spread_to_descendants = yes }
+                }
+            }
+            if = {
+                limit = {
+                    scope:ama_acc_candidate = {
+                        can_be_knight_trigger = { ARMY_OWNER = scope:owner }
+                        ama_acc_fit_trigger = { TYPE = scope:ama_acc_need_type }
+                    }
+                }
+                scope:ama_acc_candidate = { set_knight_status = force }
+                set_accolade_successor = scope:ama_acc_candidate
+            }
+            if = {
+                limit = {
+                    OR = {
+                        NOT = { exists = accolade_successor }
+                        accolade_successor != scope:ama_acc_candidate
+                    }
+                }
+                scope:ama_acc_candidate = {
+                    set_knight_status = default
+                    move_to_pool = yes
+                }
+            }
+        }
+    }
+}
+
+# Character scope: inspect all active accolades and maintain missing successors
+ama_acc_maintain_successors_effect = {
+    if = {
+        limit = {
+            ama_acc_available_trigger = yes
+            var:ama_acc_auto_successor ?= 1
+        }
+        save_scope_as = owner
+        save_scope_as = value_target
+        every_accolade = {
+            limit = {
+                exists = acclaimed_knight
+                OR = {
+                    NOT = { exists = accolade_successor }
+                    accolade_successor = { is_alive = no }
+                }
+            }
+            ama_acc_fill_one_successor_effect = yes
+        }
+    }
+}

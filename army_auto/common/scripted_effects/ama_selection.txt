@@ -4,7 +4,6 @@
     remove_variable = ama_candidate_title
     set_variable = { name = ama_candidate_source value = 0 }
     set_variable = { name = ama_quote_source value = 0 }
-    set_variable = { name = ama_best_score value = -1 }
     set_variable = { name = ama_best_deficit value = -1 }
     set_variable = { name = ama_best_size value = 999999 }
 }
