@@ -9,7 +9,7 @@ dau_quarterly_check = {
             if = {
                 limit = { domicile = { var:dau_elapsed >= var:dau_interval } }
                 domicile = { set_variable = { name = dau_elapsed value = 0 } }
-                dau_check_effect = yes
+                dau_check_initialized_effect = yes
             }
             dau_save_settings_effect = yes
         }

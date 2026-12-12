@@ -1,7 +1,15 @@
 ﻿# All effects below execute in the current player character scope.
 # Domicile variables are a runtime cache; persistent settings use its title.
 dau_initialize_effect = {
-    dau_preset_prepare_residence_effect = yes
+    # Track only outstanding new-game imports, including pre-patch pending saves.
+    if = {
+        limit = {
+            has_variable = dau_preset_residence_pending
+            has_domicile = no
+            NOT = { is_target_in_global_variable_list = { name = dau_deferred_owners target = this } }
+        }
+        add_to_global_variable_list = { name = dau_deferred_owners target = this }
+    }
     if = {
         limit = { has_domicile = yes }
         dau_find_settings_store_effect = yes
@@ -47,6 +55,10 @@ set_variable = { name = dau_elapsed value = scope:dau_settings_store.var:dau_sav
         set_variable = dau_settings_loaded
         }
         dau_preset_apply_residence_effect = yes
+        if = {
+            limit = { is_target_in_global_variable_list = { name = dau_deferred_owners target = this } }
+            remove_list_global_variable = { name = dau_deferred_owners target = this }
+        }
         domicile = {
             dau_snap_tier_var_effect = { VAR = dau_cost_percent }
             dau_snap_tier_var_effect = { VAR = dau_time_percent }
@@ -73,6 +85,14 @@ dau_check_effect = {
     if = {
         limit = { is_ai = no is_alive = yes has_domicile = yes }
         dau_initialize_effect = yes
+        dau_check_initialized_effect = yes
+    }
+}
+
+# Scheduled callers have already initialized the current player's domicile.
+dau_check_initialized_effect = {
+    if = {
+        limit = { is_ai = no is_alive = yes has_domicile = yes }
         if = { limit = { domicile = { has_variable = dau_enabled } }
         if = {
             limit = { domicile = { has_ongoing_domicile_construction = yes } }
@@ -193,6 +213,7 @@ dau_pay_selected_effect = {
 
 dau_clear_temporary_effect = {
     remove_variable = dau_candidate
+    remove_variable = dau_native_domicile_selected
     remove_variable = dau_any_eligible
     remove_variable = dau_best_main
     remove_variable = dau_best_score

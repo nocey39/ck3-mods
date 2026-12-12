@@ -1215,7 +1215,7 @@ dau_market_building_profile_effect = {
         building_type:weapon_armor_smith_3 = { dau_mkt_p_35_effect = yes }
         building_type:weapon_armor_smith_4 = { dau_mkt_p_35_effect = yes }
         building_type:weapon_armor_smith_5 = { dau_mkt_p_35_effect = yes }
-        building_type:cattle_resource_building_1 = { dau_mkt_p_36_effect = yes }
+        building_type:cattle_resource_building_1 = { dau_mkt_p_37_effect = yes }
         building_type:minor_grazing_1 = { dau_mkt_p_36_effect = yes }
         building_type:minor_grazing_2 = { dau_mkt_p_36_effect = yes }
         building_type:minor_grazing_3 = { dau_mkt_p_36_effect = yes }
@@ -1722,6 +1722,16 @@ dau_market_building_profile_effect = {
         building_type:wanua_salt_barter_3 = { dau_mkt_p_72_effect = yes }
         building_type:wanua_salt_barter_4 = { dau_mkt_p_72_effect = yes }
         building_type:wanua_salt_barter_5 = { dau_mkt_p_72_effect = yes }
+        building_type:fish_resource_building_1 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_2 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_3 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_4 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_5 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_6 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_7 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_8 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_9 = { dau_mkt_p_73_effect = yes }
+        building_type:fish_resource_building_10 = { dau_mkt_p_73_effect = yes }
         building_type:fishing_villages_1 = { dau_mkt_p_73_effect = yes }
         building_type:fishing_villages_2 = { dau_mkt_p_73_effect = yes }
         building_type:fishing_villages_3 = { dau_mkt_p_73_effect = yes }
@@ -2838,6 +2848,20 @@ dau_market_food_snapshot_effect = {
         }
     }
     if = {
+        limit = { trade_good_unfulfilled_need = { target = trade_good_type:trade_good_meat value > 0 } }
+        scope:dau_market_anchor = {
+            set_variable = dau_market_food_shortage
+            add_to_variable_list = { name = dau_market_short_food_goods target = trade_good_type:trade_good_meat }
+        }
+    }
+    else_if = {
+        limit = { any_trade_good_with_need = { this = trade_good_type:trade_good_meat } trade_good_surplus = { target = trade_good_type:trade_good_meat value < 12 } }
+        scope:dau_market_anchor = {
+            set_variable = dau_market_food_tight
+            add_to_variable_list = { name = dau_market_tight_food_goods target = trade_good_type:trade_good_meat }
+        }
+    }
+    if = {
         limit = { trade_good_unfulfilled_need = { target = trade_good_type:trade_good_fish value > 0 } }
         scope:dau_market_anchor = {
             set_variable = dau_market_food_shortage
@@ -3019,9 +3043,11 @@ dau_mkt_p_30_effect = {
     dau_market_check_in_good = { TYPE = trade_good_type:trade_good_stone }
 }
 dau_mkt_p_31_effect = {
-    dau_market_check_in_good = { TYPE = trade_good_type:trade_good_cattle }
-    dau_market_check_in_good = { TYPE = trade_good_type:trade_good_salt }
-    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = no }
+    if = {
+        limit = { scope:dau_market = { trade_good_surplus = { target = trade_good_type:trade_good_cattle value < 30 } } }
+        set_variable = dau_market_blocked
+    }
+    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
 }
 dau_mkt_p_32_effect = {
@@ -3041,9 +3067,13 @@ dau_mkt_p_36_effect = {
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_beasts_of_burden FOOD = no }
 }
 dau_mkt_p_37_effect = {
-    dau_market_check_in_cat = { TYPE = trade_good_category:trade_category_cereals }
     dau_market_check_out_good = { TYPE = trade_good_type:trade_good_cattle FOOD = no }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_beasts_of_burden FOOD = no }
+    if = {
+        limit = { NOT = { rite = { rite_has_parameter = meat_forbidden } } }
+        dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
+        dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
+    }
 }
 dau_mkt_p_38_effect = {
     dau_market_check_in_good = { TYPE = trade_good_type:trade_good_alum }
@@ -3127,9 +3157,8 @@ dau_mkt_p_58_effect = {
     dau_market_check_in_good = { TYPE = trade_good_type:trade_good_oil }
 }
 dau_mkt_p_59_effect = {
-    dau_market_check_in_good = { TYPE = trade_good_type:trade_good_horses }
     dau_market_check_out_good = { TYPE = trade_good_type:trade_good_furs FOOD = no }
-    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = no }
+    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_clothes FOOD = no }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
 }
@@ -3165,7 +3194,7 @@ dau_mkt_p_66_effect = {
 }
 dau_mkt_p_67_effect = {
     dau_market_check_in_good = { TYPE = trade_good_type:trade_good_wood }
-    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = no }
+    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
 }
 dau_mkt_p_68_effect = {
@@ -3423,7 +3452,7 @@ dau_mkt_p_122_effect = {
 }
 dau_mkt_p_123_effect = {
     dau_market_check_in_cat = { TYPE = trade_good_category:trade_category_carpentry_supplies }
-    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = no }
+    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
 }
 dau_mkt_p_124_effect = {
@@ -3690,9 +3719,11 @@ dau_mkt_p_183_effect = {
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_alcohol FOOD = no }
 }
 dau_mkt_p_184_effect = {
-    dau_market_check_in_good = { TYPE = trade_good_type:trade_good_furs }
-    dau_market_check_in_good = { TYPE = trade_good_type:trade_good_salt }
-    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = no }
+    if = {
+        limit = { scope:dau_market = { trade_good_surplus = { target = trade_good_type:trade_good_furs value < 10 } } }
+        set_variable = dau_market_blocked
+    }
+    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
 }
 dau_mkt_p_185_effect = {
@@ -3797,14 +3828,17 @@ dau_mkt_p_206_effect = {
     dau_market_check_in_good = { TYPE = trade_good_type:trade_good_salt }
 }
 dau_mkt_p_207_effect = {
-    dau_market_check_in_good = { TYPE = trade_good_type:trade_good_cattle }
+    if = {
+        limit = { scope:dau_market = { trade_good_surplus = { target = trade_good_type:trade_good_cattle value < 10 } } }
+        set_variable = dau_market_blocked
+    }
     dau_market_check_out_good = { TYPE = trade_good_type:trade_good_leather FOOD = no }
-    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = no }
+    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_clothes FOOD = no }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
 }
 dau_mkt_p_208_effect = {
-    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = no }
+    dau_market_check_out_good = { TYPE = trade_good_type:trade_good_meat FOOD = yes }
     dau_market_check_out_cat = { TYPE = trade_good_category:trade_category_meat FOOD = yes }
 }
 dau_mkt_p_209_effect = {

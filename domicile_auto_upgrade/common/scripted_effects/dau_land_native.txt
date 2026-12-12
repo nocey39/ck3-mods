@@ -113,9 +113,8 @@ dau_land_native_note_empty_trade_post_district_slot_effect = {
 
 # Fallback hook used by the generated switch when a building_type has no row.
 # 1) Calls explicit playset adapters first;
-# 2) Silently falls back to native engine eligibility for unknown 3rd-party mod
-#    upgrades and level-1 regular buildings in free slots with conservative quotes,
-#    while keeping vacant duchy capital / special district slots strictly protected.
+# 2) Only free mode may use unpriced upgrades and regular empty slots.
+#    Never bill a guessed price. Registered quotes take precedence.
 dau_land_native_quote_adapter_effect = {
     dau_land_registered_quote_effect = yes
     if = {
@@ -131,7 +130,7 @@ dau_land_native_quote_adapter_effect = {
             dau_land_native_apply_quote_effect = {
                 GOLD = 0
                 TREASURY = 0
-                FLEX_GOLD = 250
+                FLEX_GOLD = 0
                 PRESTIGE = 0
                 PIETY = 0
                 INFLUENCE = 0
@@ -159,18 +158,27 @@ dau_land_native_quote_adapter_effect = {
             dau_land_native_apply_quote_effect = {
                 GOLD = 0
                 TREASURY = 0
-                FLEX_GOLD = 150
+                FLEX_GOLD = 0
                 PRESTIGE = 0
                 PIETY = 0
                 INFLUENCE = 0
                 CATEGORY = 0
             }
         }
+        if = {
+            limit = {
+                has_variable = dau_land_q_valid
+                NOT = { AND = { has_variable = dau_up_cost_percent var:dau_up_cost_percent = 0 } }
+            }
+            remove_variable = dau_land_q_valid
+            set_variable = dau_unpriced_candidate
+        }
     }
 }
 
 # Root = payer. Clears stale quote state, then evaluates the generated quote.
 dau_land_native_prepare_quote_effect = {
+    remove_variable = dau_unpriced_candidate
     remove_variable = dau_land_q_valid
     remove_variable = dau_land_q_empty_district_slot
     set_variable = { name = dau_land_q_district_kind value = 0 }

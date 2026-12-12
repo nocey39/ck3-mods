@@ -1,6 +1,6 @@
 ﻿l_english:
  dau_land_settings_decision:0 "Auto Construction Assistant"
- dau_land_settings_decision_desc:0 "Unified entry for Domain and Domicile Construction Assistants: opens Domain Assistant when landed, or Domicile Assistant when landless with a domicile, with one-click switching inside the panel."
+ dau_land_settings_decision_desc:0 "Manage domain and residence construction, area, costs, build time and reserves in one panel."
  dau_land_settings_decision_tooltip:0 "Open Auto Construction Assistant"
  dau_land_settings_decision_confirm:0 "Open settings"
  dau_land_panel_title:0 "Domain Construction Assistant"

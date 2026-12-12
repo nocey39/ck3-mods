@@ -1,6 +1,6 @@
 ﻿l_simp_chinese:
  dau_land_settings_decision:0 "自动建设助手"
- dau_land_settings_decision_desc:0 "统一管理领地建设助手与住所建设助手：有领地时默认打开领地建设助手，无领地且有住所时自动打开住所建设助手，面板顶部可一键互切。"
+ dau_land_settings_decision_desc:0 "在同一面板管理领地和住所的自动建设，设置管理范围、费用、工期和保留资金。"
  dau_land_settings_decision_tooltip:0 "打开自动建设助手设置面板"
  dau_land_settings_decision_confirm:0 "打开设置"
  dau_land_panel_title:0 "领地建设助手"

@@ -1,29 +1,37 @@
-﻿# 领地建设助手：开局默认游戏规则（仅决定新档初始配置，局内面板随时可改，不影响成就）
-
-dau_up_rule_preset = {
-	default = dau_up_preset_steady
-	categories = {
-		dau_upgrade_rules tweaks
-	}
-
-	dau_up_preset_steady = {}
-	dau_up_preset_full_infra = {}
-	dau_up_preset_military = {}
-	dau_up_preset_relax = {}
-	dau_up_preset_paused = {}
+﻿dau_v18_land = {
+    categories = { dau_upgrade_rules }
+    default = dau_v18_land0
+    dau_v18_land0 = {}
+    dau_v18_land1 = {}
 }
 
-dau_up_rule_reserve = {
-	default = dau_up_reserve_500
-	categories = {
-		dau_upgrade_rules tweaks
-	}
+dau_v18_home = {
+    categories = { dau_upgrade_rules }
+    default = dau_v18_home0
+    dau_v18_home0 = {}
+    dau_v18_home1 = {}
+}
 
-	dau_up_reserve_0 = {}
-	dau_up_reserve_200 = {}
-	dau_up_reserve_500 = {}
-	dau_up_reserve_1000 = {}
-	dau_up_reserve_2000 = {}
+dau_v18_scope = {
+    categories = { dau_upgrade_rules }
+    default = dau_v18_range3
+    dau_v18_range1 = {}
+    dau_v18_range2 = {}
+    dau_v18_range3 = {}
+}
+
+dau_v18_holdings = {
+    categories = { dau_upgrade_rules }
+    default = dau_v18_holdings1
+    dau_v18_holdings0 = {}
+    dau_v18_holdings1 = {}
+}
+
+dau_v18_feudal = {
+    categories = { dau_upgrade_rules }
+    default = dau_v18_feudal1
+    dau_v18_feudal0 = {}
+    dau_v18_feudal1 = {}
 }
 
 dau_up_rule_cost = {

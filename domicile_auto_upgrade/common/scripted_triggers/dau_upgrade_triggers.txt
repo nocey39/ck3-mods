@@ -427,7 +427,6 @@ dau_upgrade_can_found_regular_district_trigger = {
 #   高规模大城或增槽模组（district_slot_add）下则自动开启第二条路线填满空槽。
 dau_upgrade_route_cross_allowed_trigger = {
 	OR = {
-		scope:dau_up_payer = { var:dau_up_route_mode = 3 }
 		free_district_slots >= 2
 		AND = {
 			district_slots >= 5
@@ -460,57 +459,25 @@ dau_upgrade_route_allowed_trigger = {
 	}
 }
 
-# Root = 省份。当前伯爵领是否低于玩家设定的控制力基线警戒线（50 为原版全税收惩罚归零线）。
-# dau_up_guard_mode: 0=关闭, 1=仅危机(<50), 2=稳健(<62, 留出升一级规模安全垫), 3=严格(<75, 默认)
 dau_upgrade_needs_control_trigger = {
 	exists = county
-	OR = {
-		AND = {
-			scope:dau_up_payer = { var:dau_up_guard_mode = 1 }
-			county.county_control_baseline < 50
-		}
-		AND = {
-			scope:dau_up_payer = { var:dau_up_guard_mode = 2 }
-			county.county_control_baseline < 62
-		}
-		AND = {
-			scope:dau_up_payer = { var:dau_up_guard_mode = 3 }
-			county.county_control_baseline < 75
-		}
-	}
+	county.county_control_baseline < 100
 }
 
 # Root = 省份。当前伯爵领是否处于控制力危机(<50)。
 dau_upgrade_control_crisis_trigger = {
 	exists = county
-	scope:dau_up_payer = { var:dau_up_guard_mode >= 1 }
 	county.county_control_baseline < 50
 }
 
-# Root = 省份。当前伯爵领是否低于玩家设定的大众好感度警戒线（原版每 +25 一档且反哺控制力基线）。
-# dau_up_guard_mode: 0=关闭, 1=仅危机(<0), 2=稳健(<50), 3=严格(<75, 默认)
 dau_upgrade_needs_opinion_trigger = {
 	exists = county
-	OR = {
-		AND = {
-			scope:dau_up_payer = { var:dau_up_guard_mode = 1 }
-			county.base_popular_opinion < 0
-		}
-		AND = {
-			scope:dau_up_payer = { var:dau_up_guard_mode = 2 }
-			county.base_popular_opinion < 50
-		}
-		AND = {
-			scope:dau_up_payer = { var:dau_up_guard_mode = 3 }
-			county.base_popular_opinion < 75
-		}
-	}
+	county.base_popular_opinion < 100
 }
 
 # Root = 省份。当前伯爵领是否处于大众好感危机(<0)。
 dau_upgrade_opinion_crisis_trigger = {
 	exists = county
-	scope:dau_up_payer = { var:dau_up_guard_mode >= 1 }
 	county.base_popular_opinion < 0
 }
 

@@ -17,7 +17,7 @@
                     limit = {
                         dau_monthly_active_trigger = yes
                     }
-                    dau_check_effect = yes
+                    dau_check_initialized_effect = yes
                 }
                 dau_start_monthly_effect = yes
             }
@@ -40,6 +40,7 @@ dau_frequency_player_change = {
         is_alive = yes
     }
     effect = {
+        dau_preset_transfer_residence_effect = yes
         dau_sync_domicile_time_on_player_change_effect = yes
         dau_initialize_effect = yes
     }
