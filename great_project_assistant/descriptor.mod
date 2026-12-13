@@ -1,7 +1,7 @@
-version="0.2.1"
+version="0.3.0"
 tags={
-	"Gameplay"
-	"Utilities"
+    "Gameplay"
+    "Utilities"
 }
 name="工程管理助手 / Great Project Assistant"
 picture="thumbnail.png"

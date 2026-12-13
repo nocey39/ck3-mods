@@ -1,41 +1,46 @@
 ﻿# ==============================================================================
-# Great Project Assistant (GPA) v0.2.1 - Native Build Speed Modifiers
-# CK3 1.21 uses great_project_build_speed on the province holder.
-# NEGATIVE values shorten build time (faster). Pure reduction tiers: 75% -> 0%.
-# Static discrete modifiers avoid scaled-modifier snapshot cache issues.
+# Great Project Assistant (GPA) v0.3.0 - Native Build Speed Modifiers
+# Aligned to suite standard 6-tier scale: 100% / 75% / 50% / 25% / 10% / 0%.
+# Legacy 30/20/5 modifiers retained only for smooth save cleanup, never re-added.
 # ==============================================================================
 
 gpa_speed_75 = {
-	icon = stewardship_positive
-	great_project_build_speed = -0.25
+    icon = stewardship_positive
+    great_project_build_speed = -0.25
 }
 
 gpa_speed_50 = {
-	icon = stewardship_positive
-	great_project_build_speed = -0.50
+    icon = stewardship_positive
+    great_project_build_speed = -0.50
 }
 
-gpa_speed_30 = {
-	icon = stewardship_positive
-	great_project_build_speed = -0.70
-}
-
-gpa_speed_20 = {
-	icon = stewardship_positive
-	great_project_build_speed = -0.80
+gpa_speed_25 = {
+    icon = stewardship_positive
+    great_project_build_speed = -0.75
 }
 
 gpa_speed_10 = {
-	icon = stewardship_positive
-	great_project_build_speed = -0.90
-}
-
-gpa_speed_5 = {
-	icon = stewardship_positive
-	great_project_build_speed = -0.95
+    icon = stewardship_positive
+    great_project_build_speed = -0.90
 }
 
 gpa_speed_0 = {
-	icon = stewardship_positive
-	great_project_build_speed = -1.00
+    icon = stewardship_positive
+    great_project_build_speed = -1.00
+}
+
+# Legacy v0.2.x modifiers kept solely so existing saves load cleanly before cleanup.
+gpa_speed_30 = {
+    icon = stewardship_positive
+    great_project_build_speed = -0.70
+}
+
+gpa_speed_20 = {
+    icon = stewardship_positive
+    great_project_build_speed = -0.80
+}
+
+gpa_speed_5 = {
+    icon = stewardship_positive
+    great_project_build_speed = -0.95
 }
