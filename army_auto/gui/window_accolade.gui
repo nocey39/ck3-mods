@@ -39,72 +39,60 @@ window = {
 		}
 	}
 
-	# Army Development Assistant: verbatim 6f01709 silent auto-level-up driver
+	# Army Development Assistant: fast 2-step silent auto-level-up driver (maxes 1->3 stars in a single invisible open)
+	widget = {
+		size = { 1 1 }
+		alwaystransparent = yes
+		datacontext = "[AccoladeView.GetAccolade]"
+		state = {
+			name = "ama_acc_finish_upgrade"
+			trigger_when = "[And(GetVariableSystem.Exists('ama_acc_auto_view'), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'))]"
+			duration = 0.18
+			on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', Accolade.MakeScope).End)]"
+			on_finish = "[AccoladeView.Close]"
+			on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
+		}
+	}
 	widget = {
 		size = { 1 1 }
 		alwaystransparent = yes
 		state = {
 			name = "ama_acc_cancel_upgrade"
-			trigger_when = "[And(GetVariableSystem.Exists('ama_acc_auto_view'), ObjectsEqual(AccoladeView.GetAccolade, GetPlayer.MakeScope.Var('ama_acc_target').Accolade.Self))]"
-			duration = 0.8
+			trigger_when = "[GetVariableSystem.Exists('ama_acc_auto_view')]"
+			duration = 0.6
 			on_finish = "[GetScriptedGui('ama_acc_abort_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 			on_finish = "[AccoladeView.Close]"
 			on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
 		}
 	}
 	vbox = {
+		name = "ama_acc_upgrade_host"
 		size = { 1 1 }
 		alwaystransparent = yes
-		datamodel = "[GetPlayer.MakeScope.GetList('ama_acc_requests_0')]"
+		datacontext = "[AccoladeView.GetAccolade]"
+		datamodel = "[Accolade.GetObtainedAccoladeTypes]"
 		item = {
-			vbox = {
-				name = "ama_acc_upgrade_host_0"
+			widget = {
 				size = { 1 1 }
 				alwaystransparent = yes
-				datacontext = "[AccoladeView.GetAccolade]"
-				datamodel = "[Accolade.GetObtainedAccoladeTypes]"
-				item = {
-					widget = {
-						size = { 1 1 }
-						alwaystransparent = yes
-						state = {
-							name = "ama_acc_level_up"
-							trigger_when = "[And4(And4(GetVariableSystem.Exists('ama_acc_auto_view'), And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), ObjectsEqual(AccoladeView.GetAccolade, GetPlayer.MakeScope.Var('ama_acc_target').Accolade.Self), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2')), ObjectsEqual(ObtainedAccoladeType.GetType, GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))), GreaterThan_int32(Accolade.GetAvailableLevelUpPoints, '(int32)0'), LessThan_int32(ObtainedAccoladeType.GetLevel, '(int32)3'))]"
-							duration = 0.1
-							on_finish = "[AccoladeView.LevelUpAccoladeType(ObtainedAccoladeType.Self)]"
-							on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)]"
-							on_finish = "[AccoladeView.Close]"
-							on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
-						}
+				widget = {
+					size = { 1 1 }
+					alwaystransparent = yes
+					state = {
+						name = "ama_acc_level_up_1"
+						trigger_when = "[And4(GetVariableSystem.Exists('ama_acc_auto_view'), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'), GreaterThan_int32(Accolade.GetAvailableLevelUpPoints, '(int32)0'), LessThan_int32(ObtainedAccoladeType.GetLevel, '(int32)3'))]"
+						duration = 0.05
+						on_finish = "[AccoladeView.LevelUpAccoladeType(ObtainedAccoladeType.Self)]"
 					}
 				}
-			}
-		}
-	}
-	vbox = {
-		size = { 1 1 }
-		alwaystransparent = yes
-		datamodel = "[GetPlayer.MakeScope.GetList('ama_acc_requests_1')]"
-		item = {
-			vbox = {
-				name = "ama_acc_upgrade_host_1"
-				size = { 1 1 }
-				alwaystransparent = yes
-				datacontext = "[AccoladeView.GetAccolade]"
-				datamodel = "[Accolade.GetObtainedAccoladeTypes]"
-				item = {
-					widget = {
-						size = { 1 1 }
-						alwaystransparent = yes
-						state = {
-							name = "ama_acc_level_up"
-							trigger_when = "[And4(And4(GetVariableSystem.Exists('ama_acc_auto_view'), And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), ObjectsEqual(AccoladeView.GetAccolade, GetPlayer.MakeScope.Var('ama_acc_target').Accolade.Self), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2')), ObjectsEqual(ObtainedAccoladeType.GetType, GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))), GreaterThan_int32(Accolade.GetAvailableLevelUpPoints, '(int32)0'), LessThan_int32(ObtainedAccoladeType.GetLevel, '(int32)3'))]"
-							duration = 0.1
-							on_finish = "[AccoladeView.LevelUpAccoladeType(ObtainedAccoladeType.Self)]"
-							on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)]"
-							on_finish = "[AccoladeView.Close]"
-							on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
-						}
+				widget = {
+					size = { 1 1 }
+					alwaystransparent = yes
+					state = {
+						name = "ama_acc_level_up_2"
+						trigger_when = "[And4(GetVariableSystem.Exists('ama_acc_auto_view'), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'), GreaterThan_int32(Accolade.GetAvailableLevelUpPoints, '(int32)0'), LessThan_int32(ObtainedAccoladeType.GetLevel, '(int32)3'))]"
+						duration = 0.12
+						on_finish = "[AccoladeView.LevelUpAccoladeType(ObtainedAccoladeType.Self)]"
 					}
 				}
 			}

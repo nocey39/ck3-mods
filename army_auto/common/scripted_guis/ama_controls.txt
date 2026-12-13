@@ -416,7 +416,8 @@ ama_acc_complete_gui = {
         var:ama_acc_target ?= scope:ama_acc_reply
     }
     effect = {
-        ama_acc_clear_request_effect = yes
+        add_to_variable_list = { name = ama_acc_recent_done target = scope:ama_acc_reply }
+        ama_acc_plan_secondary_effect = yes
         trigger_event = { on_action = ama_acc_secondary_followup days = 1 }
     }
 }
@@ -424,7 +425,10 @@ ama_acc_complete_gui = {
 ama_acc_abort_gui = {
     scope = character
     is_valid = { has_variable = ama_acc_request }
-    effect = { ama_acc_clear_request_effect = yes }
+    effect = {
+        clear_variable_list = ama_acc_recent_done
+        ama_acc_clear_request_effect = yes
+    }
 }
 
 ama_acc_clear_popup_gui = {

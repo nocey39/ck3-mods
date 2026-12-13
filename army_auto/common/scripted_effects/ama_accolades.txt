@@ -216,6 +216,7 @@ ama_acc_create_one_effect = {
                     is_accolade_successor = no
                     highest_held_title_tier <= tier_barony
                     prowess >= 8
+                    exists = liege
                     is_potential_knight = yes
                     can_be_knight_trigger = { ARMY_OWNER = scope:owner }
                     ama_acc_fit_trigger = { TYPE = scope:owner.var:ama_acc_pick_attr }
@@ -243,6 +244,7 @@ ama_acc_create_one_effect = {
                     is_accolade_successor = no
                     highest_held_title_tier <= tier_barony
                     prowess >= 8
+                    exists = liege
                     is_potential_knight = yes
                     can_be_knight_trigger = { ARMY_OWNER = scope:owner }
                     ama_acc_fit_trigger = { TYPE = scope:owner.var:ama_acc_pick_attr }
@@ -306,7 +308,10 @@ ama_acc_create_one_effect = {
             limit = {
                 exists = scope:ama_acc_candidate
                 scope:ama_acc_candidate = {
-                    is_potential_knight = yes
+                    OR = {
+                        scope:owner.var:ama_acc_spawned_temp ?= 1
+                        AND = { exists = liege is_potential_knight = yes }
+                    }
                     can_be_knight_trigger = { ARMY_OWNER = scope:owner }
                     ama_acc_fit_trigger = { TYPE = scope:owner.var:ama_acc_pick_attr }
                 }
@@ -468,101 +473,6 @@ ama_acc_try_sec_list_effect = {
     ama_acc_try_sec_attr_effect = { ATTR = flag:charmer_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
 }
 
-# Accolade scope: pick the next attribute (< 3 stars) to level up.
-# Priority 1: Primary (initial_type) to 3 stars first; Priority 2: Secondary attribute to 3 stars.
-# Always uses literal flag:$KEY$ (Jomini save_temporary_scope_value_as cannot copy flags from another scope).
-ama_acc_try_upg_initial_effect = {
-    if = {
-        limit = {
-            NOT = { exists = scope:ama_acc_upg_attr }
-            initial_type = accolade_type:$KEY$
-            accolade_attribute_level = { type = $KEY$ level < 3 }
-        }
-        save_temporary_scope_value_as = { name = ama_acc_upg_attr value = flag:$KEY$ }
-    }
-}
-
-ama_acc_try_upg_attr_effect = {
-    if = {
-        limit = {
-            NOT = { exists = scope:ama_acc_upg_attr }
-            has_accolade_type = $KEY$
-            accolade_attribute_level = { type = $KEY$ level < 3 }
-        }
-        save_temporary_scope_value_as = { name = ama_acc_upg_attr value = flag:$KEY$ }
-    }
-}
-
-ama_acc_pick_upgrade_type_effect = {
-    # Pass 1: Primary attribute (initial_type) first
-    ama_acc_try_upg_initial_effect = { KEY = lancer_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = vanguard_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = besieger_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = crossbowmen_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = archer_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = horse_archer_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = gunpowder_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = elephantry_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = pike_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = outrider_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = camelry_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = skirmisher_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = blademaster_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = valiant_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = stalwart_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = tactician_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = disciplinarian_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = contender_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = house_knight_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = fanatic_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = marauder_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = thug_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = huntsmaster_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = mentor_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = reeve_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = politicker_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = idealist_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = master_of_revels_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = scoundrel_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = manipulator_attribute }
-    ama_acc_try_upg_initial_effect = { KEY = charmer_attribute }
-    # Pass 2: Secondary attribute (military & MAA first, then general)
-    if = {
-        limit = { NOT = { exists = scope:ama_acc_upg_attr } }
-        ama_acc_try_upg_attr_effect = { KEY = lancer_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = vanguard_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = besieger_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = crossbowmen_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = archer_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = horse_archer_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = gunpowder_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = elephantry_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = pike_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = outrider_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = camelry_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = skirmisher_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = blademaster_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = valiant_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = stalwart_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = tactician_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = disciplinarian_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = contender_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = house_knight_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = fanatic_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = marauder_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = thug_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = huntsmaster_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = mentor_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = reeve_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = politicker_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = idealist_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = master_of_revels_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = scoundrel_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = manipulator_attribute }
-        ama_acc_try_upg_attr_effect = { KEY = charmer_attribute }
-    }
-}
-
 ama_acc_plan_secondary_effect = {
     ama_acc_clear_request_effect = yes
     if = {
@@ -581,7 +491,10 @@ ama_acc_plan_secondary_effect = {
                 accolade_can_spend_attribute = yes
                 accolade_can_have_more_attributes = yes
                 ama_acc_has_secondary_trigger = no
-                scope:owner = { NOT = { has_variable = ama_acc_request } }
+                scope:owner = {
+                    NOT = { has_variable = ama_acc_request }
+                    NOT = { is_target_in_variable_list = { name = ama_acc_recent_done target = prev } }
+                }
             }
             save_temporary_scope_as = ama_acc_current
             ama_acc_try_sec_list_effect = { REQUIRE_FIT = yes }
@@ -605,24 +518,24 @@ ama_acc_plan_secondary_effect = {
                 }
             }
         }
-        # Pass 2: Silently auto-level existing attributes (Primary to 3 stars first, then Secondary to 3 stars).
+        # Pass 2: Silently auto-level existing attributes via native window_accolade.gui
+        # (checks ObtainedAccoladeType.GetLevel < 3 & AvailableLevelUpPoints > 0 directly,
+        # with zero dependency on accolade_attribute_level or flag-key string matching).
         if = {
             limit = { NOT = { has_variable = ama_acc_request } }
             every_accolade = {
                 limit = {
                     exists = acclaimed_knight
                     accolade_can_spend_attribute = yes
-                    scope:owner = { NOT = { has_variable = ama_acc_request } }
+                    scope:owner = {
+                        NOT = { has_variable = ama_acc_request }
+                        NOT = { is_target_in_variable_list = { name = ama_acc_recent_done target = prev } }
+                    }
                 }
                 save_temporary_scope_as = ama_acc_current
-                ama_acc_pick_upgrade_type_effect = yes
-                if = {
-                    limit = { exists = scope:ama_acc_upg_attr }
-                    scope:owner = {
-                        set_variable = { name = ama_acc_target value = scope:ama_acc_current }
-                        set_variable = { name = ama_acc_target_type value = scope:ama_acc_upg_attr }
-                        set_variable = { name = ama_acc_request value = 2 }
-                    }
+                scope:owner = {
+                    set_variable = { name = ama_acc_target value = scope:ama_acc_current }
+                    set_variable = { name = ama_acc_request value = 2 }
                 }
             }
         }
@@ -678,6 +591,7 @@ ama_acc_auto_fill_effect = {
         }
         save_scope_as = owner
         save_scope_as = value_target
+        clear_variable_list = ama_acc_recent_done
         set_variable = { name = ama_acc_stop_loop value = 0 }
         set_variable = { name = ama_acc_created_any value = 0 }
         # Cap at min(max_accolades, 5) to respect vanilla UI & game balance even if other mods raise max_accolades

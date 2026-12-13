@@ -8,6 +8,26 @@ on_accolade_created = { on_actions = { ama_acc_on_event_successor } }
 on_accolade_new_acclaimed_knight = { on_actions = { ama_acc_on_event_successor } }
 on_accolade_acclaimed_death = { on_actions = { ama_acc_on_event_successor } }
 on_accolade_acclaimed_removal = { on_actions = { ama_acc_on_event_successor } }
+on_accolade_rank_change = { on_actions = { ama_acc_on_rank_up } }
+
+ama_acc_on_rank_up = {
+    effect = {
+        if = {
+            limit = { scope:positive ?= yes }
+            accolade_owner ?= {
+                if = {
+                    limit = {
+                        ama_acc_available_trigger = yes
+                        var:ama_acc_auto_create ?= 1
+                        NOT = { has_variable = ama_acc_request }
+                    }
+                    clear_variable_list = ama_acc_recent_done
+                    ama_acc_plan_secondary_effect = yes
+                }
+            }
+        }
+    }
+}
 
 ama_acc_on_event_successor = {
     effect = {
@@ -56,7 +76,9 @@ ama_acc_secondary_followup = {
             limit = {
                 ama_acc_available_trigger = yes
                 var:ama_acc_auto_create ?= 1
+                NOT = { has_variable = ama_acc_request }
             }
+            clear_variable_list = ama_acc_recent_done
             ama_acc_plan_secondary_effect = yes
         }
     }
