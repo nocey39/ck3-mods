@@ -87,8 +87,7 @@ court_auto_check_need_specialist_effect = {
     remove_variable = court_auto_need_spec
     if = {
         limit = {
-            is_landed = yes
-            exists = capital_province
+            exists = scope:court_auto_spawn_loc
             OR = {
                 can_employ_court_position_type = $POSITION$
                 AND = {
@@ -118,7 +117,7 @@ court_auto_recruit_standard_effect = {
         if = {
             limit = { has_variable = court_auto_need_spec }
             create_character = {
-                location = scope:court_auto_owner.capital_province
+                location = scope:court_auto_spawn_loc
                 employer = scope:court_auto_owner
                 culture = scope:court_auto_owner.culture
                 faith = scope:court_auto_owner.faith
@@ -161,7 +160,7 @@ court_auto_recruit_xp_effect = {
         if = {
             limit = { has_variable = court_auto_need_spec }
             create_character = {
-                location = scope:court_auto_owner.capital_province
+                location = scope:court_auto_spawn_loc
                 employer = scope:court_auto_owner
                 culture = scope:court_auto_owner.culture
                 faith = scope:court_auto_owner.faith
@@ -197,17 +196,95 @@ court_auto_recruit_xp_effect = {
     remove_variable = court_auto_spec_tries
 }
 
-# Master specialist pass for all 51 recruitable non-camp court positions.
+# Master specialist pass: supports landed rulers, landless noble families (estates),
+# and landless adventurer camps (all 51 regular + 28 camp officer positions = 79 total).
+court_auto_recruit_stooge_effect = {
+    set_variable = { name = court_auto_spec_tries value = 0 }
+    while = {
+        limit = { var:court_auto_spec_tries < 2 }
+        change_variable = { name = court_auto_spec_tries add = 1 }
+        court_auto_check_need_specialist_effect = { POSITION = stooge_camp_officer }
+        if = {
+            limit = { has_variable = court_auto_need_spec }
+            create_character = {
+                location = scope:court_auto_spawn_loc
+                employer = scope:court_auto_owner
+                culture = scope:court_auto_owner.culture
+                faith = scope:court_auto_owner.faith
+                dynasty = none
+                age = { 22 35 }
+                gender_female_chance = 50
+                diplomacy = { 1 3 }
+                martial = { 1 3 }
+                stewardship = { 1 3 }
+                intrigue = { 1 3 }
+                learning = { 0 2 }
+                prowess = { 1 3 }
+                random_traits = no
+                trait = trusting
+                trait = content
+                trait = humble
+                trait = education_diplomacy_1
+                trait = intellect_bad_3
+                save_scope_as = court_auto_spawn
+            }
+            court_auto_place_specialist_effect = { POSITION = stooge_camp_officer }
+        }
+        else = {
+            set_variable = { name = court_auto_spec_tries value = 2 }
+        }
+    }
+    remove_variable = court_auto_need_spec
+    remove_variable = court_auto_spec_tries
+}
+
 court_auto_recruit_specialists_effect = {
+    clear_saved_scope = court_auto_spawn_loc
+    if = { limit = { exists = capital_province } capital_province = { save_scope_as = court_auto_spawn_loc } }
+    else_if = { limit = { exists = domicile.domicile_location } domicile.domicile_location = { save_scope_as = court_auto_spawn_loc } }
+    else_if = { limit = { exists = location } location = { save_scope_as = court_auto_spawn_loc } }
+
     if = {
         limit = {
-            is_landed = yes
-            exists = capital_province
+            exists = scope:court_auto_spawn_loc
             has_variable = court_auto_recruit_specialists
         }
         save_scope_as = liege
 
-        # === Core & Universal Positions ===
+        if = {
+            limit = { has_government = landless_adventurer_government }
+            # === All 28 Landless Adventurer Camp Officers ===
+            court_auto_recruit_standard_effect = { POSITION = second_camp_officer FEMALE_CHANCE = 50 P1 = diligent P2 = brave P3 = patient EDU = education_martial_4 TRAIT1 = overseer TRAIT2 = loyal TRAIT3 = intellect_good_2 }
+            court_auto_recruit_standard_effect = { POSITION = quartermaster_camp_officer FEMALE_CHANCE = 50 P1 = greedy P2 = diligent P3 = patient EDU = education_stewardship_4 TRAIT1 = logistician TRAIT2 = avaricious TRAIT3 = administrator }
+            court_auto_recruit_standard_effect = { POSITION = armorer_camp_officer FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = temperate EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = intellect_good_3 TRAIT3 = erudite }
+            court_auto_recruit_xp_effect = { POSITION = chief_forager_camp_officer FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = brave EDU = education_learning_4 TRAIT1 = lifestyle_herbalist TRAIT2 = lifestyle_hunter TRAIT3 = lifestyle_traveler XP_TRAIT = lifestyle_traveler XP_VAL = 100 }
+            court_auto_recruit_standard_effect = { POSITION = master_thief_camp_officer FEMALE_CHANCE = 50 P1 = deceitful P2 = ambitious P3 = patient EDU = education_intrigue_4 TRAIT1 = schemer TRAIT2 = intellect_good_2 TRAIT3 = physique_good_2 }
+            court_auto_recruit_standard_effect = { POSITION = head_porter_camp_officer FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = temperate EDU = education_stewardship_4 TRAIT1 = logistician TRAIT2 = administrator TRAIT3 = overseer }
+            court_auto_recruit_xp_effect = { POSITION = head_groom_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_stewardship_4 TRAIT1 = lifestyle_herbalist TRAIT2 = lifestyle_hunter TRAIT3 = lifestyle_traveler XP_TRAIT = lifestyle_traveler XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = huntperson_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = patient P3 = diligent EDU = education_martial_4 TRAIT1 = lifestyle_hunter TRAIT2 = lifestyle_traveler TRAIT3 = strong XP_TRAIT = lifestyle_hunter XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = kennelperson_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = gallant TRAIT2 = lifestyle_hunter TRAIT3 = strong XP_TRAIT = lifestyle_hunter XP_VAL = 100 }
+            court_auto_recruit_standard_effect = { POSITION = chief_engineer_camp_officer FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = calm EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = military_engineer TRAIT3 = intellect_good_2 }
+            court_auto_recruit_standard_effect = { POSITION = witness_camp_officer FEMALE_CHANCE = 50 P1 = trusting P2 = gregarious P3 = humble EDU = education_diplomacy_4 TRAIT1 = diplomat TRAIT2 = loyal TRAIT3 = intellect_good_2 }
+            court_auto_recruit_standard_effect = { POSITION = person_haggler_camp_officer FEMALE_CHANCE = 50 P1 = deceitful P2 = gregarious P3 = patient EDU = education_stewardship_4 TRAIT1 = avaricious TRAIT2 = schemer TRAIT3 = diplomat }
+            court_auto_recruit_xp_effect = { POSITION = camp_cook_camp_officer FEMALE_CHANCE = 50 P1 = gluttonous P2 = patient P3 = diligent EDU = education_intrigue_4 TRAIT1 = comfort_eater TRAIT2 = lifestyle_herbalist TRAIT3 = lifestyle_reveler XP_TRAIT = lifestyle_reveler XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = master_bard_camp_officer FEMALE_CHANCE = 50 P1 = gregarious P2 = generous P3 = compassionate EDU = education_diplomacy_4 TRAIT1 = lifestyle_poet TRAIT2 = lifestyle_reveler TRAIT3 = seducer XP_TRAIT = lifestyle_reveler XP_VAL = 100 }
+            court_auto_recruit_stooge_effect = yes
+            court_auto_recruit_xp_effect = { POSITION = master_of_arms_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = just EDU = education_martial_4 TRAIT1 = overseer TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = light_cavalry_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = camelry_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = elephantry_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = heavy_cavalry_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = horse_archer_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = archer_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = heavy_infantry_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = light_infantry_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_xp_effect = { POSITION = pike_captain_camp_officer FEMALE_CHANCE = 50 P1 = brave P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = gallant TRAIT3 = lifestyle_blademaster XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+            court_auto_recruit_standard_effect = { POSITION = master_of_spoils_camp_officer FEMALE_CHANCE = 50 P1 = greedy P2 = ambitious P3 = deceitful EDU = education_stewardship_4 TRAIT1 = reaver TRAIT2 = avaricious TRAIT3 = schemer }
+            court_auto_recruit_standard_effect = { POSITION = laureate_camp_officer FEMALE_CHANCE = 50 P1 = gregarious P2 = diligent P3 = patient EDU = education_diplomacy_4 TRAIT1 = lifestyle_poet TRAIT2 = diplomat TRAIT3 = erudite }
+            court_auto_recruit_xp_effect = { POSITION = camp_priest_camp_officer FEMALE_CHANCE = 50 P1 = zealous P2 = diligent P3 = temperate EDU = education_learning_4 TRAIT1 = theologian TRAIT2 = erudite TRAIT3 = lifestyle_mystic XP_TRAIT = lifestyle_mystic XP_VAL = 100 }
+        }
+        else = {
+            # === All 51 Regular & DLC Court Positions (Landed + Landless Noble Families) ===
         court_auto_recruit_xp_effect = { POSITION = court_physician_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = temperate EDU = education_learning_4 TRAIT1 = lifestyle_physician TRAIT2 = lifestyle_herbalist TRAIT3 = lifestyle_mystic XP_TRAIT = lifestyle_physician XP_VAL = 100 }
         court_auto_recruit_xp_effect = { POSITION = travel_leader_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = brave P3 = patient EDU = education_stewardship_4 TRAIT1 = lifestyle_traveler TRAIT2 = adventurer TRAIT3 = flexible_leader XP_TRAIT = lifestyle_traveler XP_VAL = 100 }
         court_auto_recruit_standard_effect = { POSITION = antiquarian_court_position FEMALE_CHANCE = 50 P1 = shy P2 = diligent P3 = patient EDU = education_learning_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = erudite }
@@ -271,5 +348,7 @@ court_auto_recruit_specialists_effect = {
 
         # === Cave Hermit (requires lifestyle_mystic XP >= 50) ===
         court_auto_recruit_xp_effect = { POSITION = cave_hermit_court_position FEMALE_CHANCE = 50 P1 = patient P2 = humble P3 = calm EDU = education_learning_4 TRAIT1 = lifestyle_mystic TRAIT2 = lifestyle_herbalist TRAIT3 = lifestyle_gardener XP_TRAIT = lifestyle_mystic XP_VAL = 100 }
+        }
     }
+    clear_saved_scope = court_auto_spawn_loc
 }
