@@ -1,4 +1,4 @@
-# 领地全权自动建设（CK3 1.21 原生版）
+﻿# 领地全权自动建设（CK3 1.21 原生版）
 #
 # 设计理念：
 # - 合法性、科技、文化、信仰、地形与区划解锁全权交由引擎判定，不维护庞大的建筑名单；
@@ -399,8 +399,6 @@ dau_upgrade_clear_target_effect = {
 # Root = 省份。彻底清理省份上的本轮临时计算与确认变量，防止污染存档。
 dau_upgrade_clear_province_effect = {
 	remove_variable = dau_food_short
-	remove_variable = dau_food_local_short
-	remove_variable = dau_growth_deferred
 	remove_variable = dau_up_target_built
 	remove_variable = dau_up_confirm_missing
 	remove_variable = dau_up_target_confirmed
@@ -490,8 +488,7 @@ dau_upgrade_compute_cost_effect = {
 	}
 }
 
-# Root = 省份。CK3 1.21 原生多维度评分引擎：
-# 综合评估：控制力基线、大众好感度、省份规模/繁荣、税收回报、贸易市场供需、城镇/乡村路线、常备军驻扎。
+# 领地建设按规模、民心与控制、经济与军事排序。供粮服务于规模。
 # 依赖付款角色上的 var:dau_up_eval_kind: 0 = 升级已有, 1 = 新建普通建筑, 2 = 新建区划
 dau_upgrade_rate_candidate_effect = {
 	# 读取精简建筑画像（税、基准值、规模、繁荣度、条件繁荣、扩槽、Lv1 满级上限、工期）
@@ -519,334 +516,138 @@ dau_upgrade_rate_candidate_effect = {
 	}
 
 	# Food first. Local shortage is an additional signal, never inferred from size decline.
+	# Above the size cap, keep other benefits but stop rewarding extra baseline.
+	if = {
+		limit = { var:dau_econ_growth > 0 province_size_baseline >= define:NProvince|MAX_PROVINCE_SIZE_VALUE }
+		set_variable = { name = dau_econ_growth value = 0 }
+	}
 	remove_variable = dau_local_supply
 	if = {
-		limit = { has_variable = dau_food_short }
+		limit = {
+			OR = {
+				has_variable = dau_food_short
+				# Prepare for the next level without consuming a new slot.
+				AND = {
+					scope:dau_up_payer = { var:dau_up_eval_kind = 0 }
+					scope:dau_native_building = { NOT = { is_district_type = yes } }
+					NOT = { has_variable = dau_market_blocked }
+					province_size < define:NProvince|MAX_PROVINCE_SIZE_VALUE
+					province_size_baseline >= {
+						value = province_size_level
+						add = 1
+						multiply = define:NProvince|PROVINCE_SIZE_LEVEL_STEP
+					}
+				}
+			}
+		}
 		dau_local_food_effect = yes
 	}
 
-	# Only score useful improvements. Do not reward output beyond the baseline caps.
+	# 治理增益只计未满部分。基准值越低，每点增益权重越高（1 至 2 倍）。
 	if = {
 		limit = { exists = county }
 		if = {
 			limit = { var:dau_econ_control > 0 }
-			set_variable = { name = dau_econ_control value = { value = 100 subtract = county.county_control_baseline min = 0 max = var:dau_econ_control } }
+			set_variable = {
+				name = dau_econ_control
+				value = {
+					value = 100 subtract = county.county_control_baseline min = 0 max = var:dau_econ_control
+					multiply = { value = 100 subtract = county.county_control_baseline min = 0 max = 100 multiply = 0.01 add = 1 }
+				}
+			}
 		}
 		if = {
 			limit = { var:dau_econ_opinion > 0 }
-			set_variable = { name = dau_econ_opinion value = { value = 100 subtract = county.base_popular_opinion min = 0 max = var:dau_econ_opinion } }
+			set_variable = {
+				name = dau_econ_opinion
+				value = {
+					value = 100 subtract = county.base_popular_opinion min = 0 max = var:dau_econ_opinion
+					multiply = { value = 100 subtract = county.base_popular_opinion min = 0 max = 100 multiply = 0.01 add = 1 }
+				}
+			}
 		}
 	}
 
-	# One branch per project. A zero tier is deferred, even when it is the only option.
-	set_variable = { name = dau_up_cand_tier value = 10 }
+	# 各档共用治理净收益，避免扩建时忽略控制力与民心的得失。
+	set_variable = { name = dau_up_cand_score value = { value = var:dau_econ_control add = var:dau_econ_opinion } }
+	if = {
+		limit = { province_size_baseline >= define:NProvince|MAX_PROVINCE_SIZE_VALUE NOT = { has_variable = dau_food_short } has_variable = dau_market_helps_food var:dau_market_helps_food = 1 }
+		remove_variable = dau_market_helps_food
+	}
+
+	# 规模保护。只有预计进一步拉低规模的项目退出排序。
 	if = {
 		limit = {
-			has_variable = dau_market_helps_food
-			var:dau_market_helps_food = 2
-			NOT = { has_variable = dau_market_blocked }
+			var:dau_econ_growth < 0
+			scope:dau_size_lead < { value = 0 subtract = var:dau_econ_growth }
 		}
-		set_variable = { name = dau_up_cand_tier value = 440 }
+		set_variable = { name = dau_up_cand_tier value = 0 }
 	}
-	else_if = {
-		limit = { has_variable = dau_local_supply has_variable = dau_food_local_short }
-		set_variable = { name = dau_up_cand_tier value = 430 }
-	}
-	else_if = {
-		limit = {
-			has_variable = dau_market_helps_food
-			NOT = { has_variable = dau_market_blocked }
-		}
-		set_variable = { name = dau_up_cand_tier value = 420 }
-	}
-	else_if = {
-		limit = { has_variable = dau_local_supply }
-		set_variable = { name = dau_up_cand_tier value = 410 }
-	}
-	# Full holding: allow an unlock before ordinary development, including during shortage.
-	else_if = {
-		limit = { var:dau_econ_slots > 0 free_building_slots <= 0 }
-		set_variable = { name = dau_up_cand_tier value = 350 }
-	}
+	# 规模。实际缺粮时先补缺，其余时间比较规模增量和备粮收益。
 	else_if = {
 		limit = {
 			OR = {
-				AND = { dau_upgrade_needs_opinion_trigger = yes var:dau_econ_opinion > 0 }
-				AND = { dau_upgrade_needs_control_trigger = yes var:dau_econ_control > 0 }
+				var:dau_econ_growth > 0
+				has_variable = dau_local_supply
+				AND = { has_variable = dau_market_helps_food NOT = { has_variable = dau_market_blocked } }
 			}
 		}
-		set_variable = { name = dau_up_cand_tier value = 300 }
+		set_variable = { name = dau_up_cand_tier value = 3 }
 		if = {
 			limit = {
 				OR = {
-					AND = { dau_upgrade_opinion_crisis_trigger = yes var:dau_econ_opinion > 0 }
-					AND = { dau_upgrade_control_crisis_trigger = yes var:dau_econ_control > 0 }
+					AND = { has_variable = dau_food_short has_variable = dau_local_supply }
+					AND = { has_variable = dau_market_helps_food var:dau_market_helps_food = 2 NOT = { has_variable = dau_market_blocked } }
 				}
 			}
-			change_variable = { name = dau_up_cand_tier add = 20 }
-		}
-		if = {
-			limit = { var:dau_econ_opinion > 0 var:dau_econ_control > 0 }
-			change_variable = { name = dau_up_cand_tier add = 10 }
-		}
-		else_if = {
-			limit = { OR = { var:dau_econ_opinion < 0 var:dau_econ_control < 0 } }
-			change_variable = { name = dau_up_cand_tier add = -30 }
+			set_variable = { name = dau_up_cand_tier value = 4 }
 		}
 	}
 	else_if = {
-		limit = { has_variable = dau_food_short var:dau_econ_growth > 0 }
-		set_variable = { name = dau_up_cand_tier value = 0 }
-		set_variable = dau_growth_deferred
+		limit = { var:dau_up_cand_score > 0 }
+		set_variable = { name = dau_up_cand_tier value = 2 }
 	}
-	else_if = {
-		limit = {
-			NOT = { has_variable = dau_food_short }
-			NOT = { has_variable = dau_market_blocked }
-			OR = {
-				var:dau_econ_growth > 0
-				var:dau_econ_prosp > 0
-				var:dau_econ_prosp_hi > 0
-				var:dau_econ_prosp_lo > 0
-				var:dau_econ_slots > 0
-			}
-		}
-		set_variable = { name = dau_up_cand_tier value = 200 }
-		if = {
-			limit = { var:dau_econ_growth > 0 scope:dau_size_lead < 120 }
-			change_variable = { name = dau_up_cand_tier add = 5 }
-		}
-	}
-	else = {
-		if = {
-			limit = { has_variable = dau_market_helps_need NOT = { has_variable = dau_market_blocked } }
-			change_variable = { name = dau_up_cand_tier add = 4 }
-		}
-		# --- T4. 资源区划 / 破槽主建筑 / 入口路线 / 发展方向 ---
-		if = {
-			limit = {
-				scope:dau_up_payer = {
-					var:dau_up_eval_kind = 2
-					var:dau_land_q_district_kind >= 2
-					var:dau_land_q_district_kind <= 6
-				}
-			}
-			change_variable = { name = dau_up_cand_tier add = 6 }
-		}
-		else_if = {
-			limit = {
-				scope:dau_up_payer = { var:dau_up_eval_kind = 0 }
-				scope:dau_native_building = { is_district_type = yes }
-				var:dau_econ_slots > 0
-				free_building_slots <= 1
-			}
-			change_variable = { name = dau_up_cand_tier add = 6 }
-		}
+	else = { set_variable = { name = dau_up_cand_tier value = 1 } }
 
-		# 城镇 vs 乡村入口区划路线倾向
-		if = {
-			limit = { scope:dau_up_payer = { var:dau_up_eval_kind = 2 } }
+	# 同档项目按实际收益排序。原料不足只降低预期收益，不取消候选。
+	set_variable = {
+		name = dau_up_cand_score
+		value = {
+			value = var:dau_up_cand_score
 			if = {
-				limit = { scope:dau_native_building = building_type:pb_urban_housing_01 }
+				limit = { var:dau_up_cand_tier >= 3 }
+				add = var:dau_econ_growth
+				if = { limit = { has_variable = dau_local_supply } add = var:dau_local_supply }
 				if = {
-					limit = { province_has_district = villages_district }
-					change_variable = { name = dau_up_cand_tier add = -8 }
+					limit = { has_variable = dau_market_helps_food NOT = { has_variable = dau_market_blocked } }
+					add = var:dau_market_helps_food
 				}
-				else_if = {
-					limit = { ai_urban_push_trigger = yes }
-					change_variable = { name = dau_up_cand_tier add = 3 }
-				}
-				else = { change_variable = { name = dau_up_cand_tier add = -2 } }
 			}
 			else_if = {
-				limit = { scope:dau_native_building = building_type:pb_villages_01 }
-				if = {
-					limit = { province_has_district = urban_housing_district }
-					change_variable = { name = dau_up_cand_tier add = -8 }
-				}
-				else_if = {
-					limit = { ai_urban_push_trigger = yes }
-					change_variable = { name = dau_up_cand_tier add = -3 }
-				}
-				else = { change_variable = { name = dau_up_cand_tier add = 2 } }
-			}
-		}
-
-		if = { limit = { has_stationed_regiment = yes scope:dau_land_payer = { var:dau_land_q_category = 2 } } change_variable = { name = dau_up_cand_tier add = 2 } }
-		if = { limit = { scope:dau_up_payer = { is_at_war = yes } scope:dau_land_payer = { var:dau_land_q_category = 3 } } change_variable = { name = dau_up_cand_tier add = 2 } }
-		if = {
-			limit = { has_variable = dau_market_blocked }
-			set_variable = { name = dau_up_cand_tier value = 1 }
-		}
-	}
-	# Keep projects that erode stability below ordinary growth and economic choices.
-	if = {
-		limit = {
-			var:dau_up_cand_tier > 0
-			var:dau_up_cand_tier < 270
-			OR = { var:dau_econ_opinion < 0 var:dau_econ_control < 0 }
-		}
-		set_variable = { name = dau_up_cand_tier value = 1 }
-	}
-
-	# 同档项目按实际收益排序。
-	set_variable = {
-		name = dau_up_cand_benefit
-		value = {
-			value = 0.25
-			# 1. 税收增量（all_tax_mult 全权，单一税类倍率已在生成期折算为 0.35）
-			add = {
-				value = var:dau_econ_tax
-				if = {
-					limit = { has_holding = yes exists = barony.trade_market }
-					if = {
-						limit = { has_variable = dau_market_blocked NOT = { has_variable = dau_market_manual_only } }
-						add = { value = var:dau_econ_supply_tax multiply = 0.2 min = -1 max = 2 }
-					}
-					else = {
-						add = { value = var:dau_econ_supply_tax multiply = 0.65 min = -2 max = 4 }
-					}
-				}
+				limit = { var:dau_up_cand_tier = 1 }
+				add = var:dau_econ_slots
+				add = var:dau_econ_tax
 				if = {
 					limit = { has_holding = yes }
-					add = { value = total_monthly_tax_income multiply = var:dau_econ_tax_mult min = -2 max = 4 }
-				}
-			}
-			# 2. 聚落规模基线（基线已大幅领先当前规模 >= 120 时自动衰减，避免盲目堆上限）
-			if = {
-				limit = { var:dau_econ_growth != 0 }
-				add = {
-					value = var:dau_econ_growth
-					multiply = 0.035
-					if = { limit = { var:dau_econ_growth > 0 scope:dau_size_lead >= 120 } multiply = 0.4 }
+					add = { value = total_monthly_tax_income multiply = var:dau_econ_tax_mult }
 					if = {
-						limit = {
-							var:dau_econ_growth > 0
-							OR = {
-								dau_upgrade_control_crisis_trigger = yes
-								dau_upgrade_opinion_crisis_trigger = yes
-							}
-						}
-						multiply = -0.5
-					}
-					min = -2
-					max = 5
-				}
-			}
-			# 3. 繁荣度成长（直接 + 低规模/疫后恢复 prosp_lo + 高规模后期 prosp_hi；首府额外 1.3x）
-			if = {
-				limit = {
-					OR = {
-						var:dau_econ_prosp != 0
-						var:dau_econ_prosp_lo != 0
-						var:dau_econ_prosp_hi != 0
+						limit = { exists = barony.trade_market NOT = { has_variable = dau_market_blocked } }
+						add = var:dau_econ_supply_tax
 					}
 				}
-				add = {
-					value = var:dau_econ_prosp
-					multiply = 10
-					if = {
-						limit = { var:dau_econ_prosp_lo != 0 }
-						add = {
-							value = 10
-							subtract = province_size_level
-							min = 1
-							multiply = var:dau_econ_prosp_lo
-							multiply = 1.5
-						}
-					}
-					if = {
-						limit = { var:dau_econ_prosp_hi != 0 }
-						add = {
-							value = province_size_level
-							min = 1
-							multiply = var:dau_econ_prosp_hi
-							multiply = 1.5
-						}
-					}
-					if = { limit = { is_county_capital = yes } multiply = 1.3 }
-					min = -2
-					max = 6
-				}
+				add = var:dau_econ_prosp
+				add = { value = province_size_level multiply = var:dau_econ_prosp_hi }
+				add = { value = 10 subtract = province_size_level multiply = var:dau_econ_prosp_lo }
+				if = { limit = { has_variable = dau_market_helps_need } add = 1 }
+				if = { limit = { has_stationed_regiment = yes scope:dau_land_payer = { var:dau_land_q_category = 2 } } add = 1 }
+				if = { limit = { scope:dau_up_payer = { is_at_war = yes } scope:dau_land_payer = { var:dau_land_q_category = 3 } } add = 1 }
 			}
-			# 4. 控制力与好感基准值（临近 +25/+50/+75/+100 整档时额外 1.5x 冲档）
-			if = {
-				limit = { var:dau_econ_control != 0 }
-				add = {
-					value = var:dau_econ_control
-					multiply = 0.08
-					if = { limit = { dau_upgrade_control_crisis_trigger = yes } multiply = 3.0 }
-					else_if = {
-						limit = { dau_upgrade_needs_control_trigger = yes }
-						multiply = { value = 100 subtract = county.county_control_baseline multiply = 0.01 add = 1 }
-					}
-					min = -4
-					max = 6
-				}
-			}
-			if = {
-				limit = { var:dau_econ_opinion != 0 }
-				add = {
-					value = var:dau_econ_opinion
-					multiply = 0.06
-					if = { limit = { dau_upgrade_opinion_crisis_trigger = yes } multiply = 3.0 }
-					else_if = {
-						limit = { dau_upgrade_needs_opinion_trigger = yes }
-						multiply = { value = 100 subtract = county.base_popular_opinion multiply = 0.01 add = 1 }
-					}
-					if = { limit = { var:dau_econ_opinion > 0 dau_upgrade_near_opinion_tier_trigger = yes } multiply = 1.5 }
-					min = -4
-					max = 6
-				}
-			}
-			# 5. 扩槽与主建筑解锁 + 稀缺空槽防“低上限建筑占坑”
-			if = {
-				limit = { var:dau_econ_slots > 0 }
-				add = {
-					value = var:dau_econ_slots
-					multiply = 0.45
-					if = { limit = { free_building_slots <= 1 } multiply = 2.0 }
-					max = 3
-				}
-			}
-			if = {
-				limit = {
-					scope:dau_up_payer = { var:dau_up_eval_kind = 1 }
-					var:dau_econ_max_core > 0
-					free_building_slots <= 2
-				}
-				add = { value = var:dau_econ_max_core multiply = 0.12 max = 2.5 }
-			}
-			if = {
-				limit = { has_variable = dau_local_supply }
-				add = { value = var:dau_local_supply multiply = 0.2 }
-			}
-			# 6. 市场供粮/补缺与军事驻军加分
-			if = {
-				limit = { has_variable = dau_market_helps_food NOT = { has_variable = dau_market_blocked } }
-				add = { value = var:dau_market_helps_food multiply = 1.5 }
-			}
-			else_if = {
-				limit = { has_variable = dau_market_helps_need NOT = { has_variable = dau_market_blocked } }
-				add = 0.8
-			}
-			if = {
-				limit = { scope:dau_land_payer = { var:dau_land_q_category = 2 } }
-				if = { limit = { has_stationed_regiment = yes } add = 0.8 }
-			}
-			if = {
-				limit = { scope:dau_land_payer = { var:dau_land_q_category = 3 } }
-				if = { limit = { scope:dau_up_payer = { is_at_war = yes } } add = 0.6 }
-			}
-			min = 0.05
+			if = { limit = { has_variable = dau_market_blocked } subtract = 1 }
 		}
 	}
-
-	set_variable = { name = dau_up_cand_score value = var:dau_up_cand_benefit }
 
 	# 清理全部临时画像与市场变量，保持省份零残留
 	remove_variable = dau_local_supply
-	remove_variable = dau_up_cand_benefit
 	remove_variable = dau_econ_tax
 	remove_variable = dau_econ_supply_tax
 	remove_variable = dau_econ_tax_mult
@@ -1922,18 +1723,16 @@ dau_upgrade_province_effect = {
 		scope:dau_up_payer = { change_variable = { name = dau_slice_used add = 1 } }
 		# Re-evaluate on each visit. No permanent per-market state.
 		remove_variable = dau_food_short
-		remove_variable = dau_food_local_short
-		remove_variable = dau_growth_deferred
-		if = {
-			limit = { has_province_modifier = below_food_requirement_modifier }
-			set_variable = dau_food_local_short
-			set_variable = dau_food_short
-		}
 		if = {
 			limit = {
-				scope:dau_up_payer = { var:dau_up_respect_market = 1 has_variable = dau_market_batch }
-				exists = barony.trade_market.trade_market_owner
-				barony.trade_market.trade_market_owner = { has_variable = dau_market_food_shortage }
+				OR = {
+					has_province_modifier = below_food_requirement_modifier
+					AND = {
+						scope:dau_up_payer = { var:dau_up_respect_market = 1 has_variable = dau_market_batch }
+						exists = barony.trade_market.trade_market_owner
+						barony.trade_market.trade_market_owner = { has_variable = dau_market_food_shortage }
+					}
+				}
 			}
 			set_variable = dau_food_short
 		}
@@ -1946,11 +1745,7 @@ dau_upgrade_province_effect = {
 		}
 		else = {
 			# 无合法项目才冷却。买不起的最优项目已走执行复核分支。
-			if = {
-				limit = { has_variable = dau_growth_deferred }
-				set_variable = { name = dau_up_idle_cd value = 1 days = 7 }
-			}
-			else = { set_variable = { name = dau_up_idle_cd value = 1 days = 45 } }
+			set_variable = { name = dau_up_idle_cd value = 1 days = 45 }
 			if = {
 				limit = { scope:dau_up_payer = { var:dau_up_skip_reason = 0 } }
 				scope:dau_up_payer = { set_variable = { name = dau_up_skip_reason value = 4 } }

@@ -459,39 +459,6 @@ dau_upgrade_route_allowed_trigger = {
 	}
 }
 
-dau_upgrade_needs_control_trigger = {
-	exists = county
-	county.county_control_baseline < 100
-}
-
-# Root = 省份。当前伯爵领是否处于控制力危机(<50)。
-dau_upgrade_control_crisis_trigger = {
-	exists = county
-	county.county_control_baseline < 50
-}
-
-dau_upgrade_needs_opinion_trigger = {
-	exists = county
-	county.base_popular_opinion < 100
-}
-
-# Root = 省份。当前伯爵领是否处于大众好感危机(<0)。
-dau_upgrade_opinion_crisis_trigger = {
-	exists = county
-	county.base_popular_opinion < 0
-}
-
-# Root = 省份。好感基线是否临近下一个 +25 整档（距整档 10 点以内，冲档同时加城镇/市政税并反哺控制力基线）。
-dau_upgrade_near_opinion_tier_trigger = {
-	exists = county
-	OR = {
-		AND = { county.base_popular_opinion >= 15 county.base_popular_opinion < 25 }
-		AND = { county.base_popular_opinion >= 40 county.base_popular_opinion < 50 }
-		AND = { county.base_popular_opinion >= 65 county.base_popular_opinion < 75 }
-		AND = { county.base_popular_opinion >= 90 county.base_popular_opinion < 100 }
-	}
-}
-
 # Root = 付款角色。所有 6 种基础货币均须非负（支持金币、国库、威望、虔诚、影响力）。
 dau_upgrade_supported_quote_trigger = {
 	var:dau_land_q_gold >= 0

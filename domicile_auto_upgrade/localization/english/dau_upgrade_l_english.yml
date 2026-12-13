@@ -1,6 +1,6 @@
 ﻿l_english:
  dau_upgrade_settings_decision:0 "Realm Full Auto-Construction"
- dau_upgrade_settings_decision_desc:0 "CK3 1.21-native realm auto-construction: balances county control baseline, popular opinion, province size & prosperity, trade market supply/demand, urban/rural district identity, and stationed regiments."
+ dau_upgrade_settings_decision_desc:0 "Support settlement size and address food shortages first. Then improve popular opinion and control, followed by the economy and military."
  dau_upgrade_settings_decision_tooltip:0 "Open realm auto-construction strategy panel"
  dau_upgrade_settings_decision_confirm:0 "Open settings"
  dau_upgrade_status_display:0 "Last: [GetPlayer.Custom('dau_upgrade_status_text')]  |  Total: [GetPlayer.MakeScope.Var('dau_up_total_built').GetValue|0]"
@@ -46,7 +46,7 @@
  dau_upgrade_ui_focus_2:0 "Prosperity"
  dau_upgrade_ui_focus_3:0 "Tax & Trade"
  dau_upgrade_ui_focus_4:0 "Military"
- dau_upgrade_focus_desc_1:0 "Balanced: secures food first (incl. dietary comforts & livestock->meat), protects control/opinion baselines, then balances size, prosperity, tax, and garrisons."
+ dau_upgrade_focus_desc_1:0 "Support settlement size and address food shortages first. Then improve popular opinion and control, followed by the economy and military."
  dau_upgrade_focus_desc_2:0 "Prosperity: after food & stability, prioritizes settlement size, prosperity growth (early/post-plague & metropolis scaling), and urban districts."
  dau_upgrade_focus_desc_3:0 "Tax & Trade: after food & stability, prioritizes direct/supply taxes, resource districts, and shortage-relieving producers for top ROI."
  dau_upgrade_focus_desc_4:0 "Military: after food & crisis stability, prioritizes military districts, fortification, and holdings with stationed men-at-arms."
