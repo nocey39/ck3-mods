@@ -2,27 +2,45 @@
 on_game_start_after_lobby = { on_actions = { ama_restore_existing_player } }
 ama_restore_existing_player = {
     effect = {
-        every_player = { limit = { ama_player_trigger = yes has_variable = ama_configured }
+        every_player = {
+            limit = { ama_player_trigger = yes has_variable = ama_configured }
             ama_size_cancel_effect = yes
             ama_initialize_effect = yes
             ama_restart_effect = yes
         }
     }
 }
+
 on_player_character_change = { on_actions = { ama_player_change } }
 ama_player_change = {
     trigger = { ama_player_trigger = yes }
     effect = {
-        if = { limit = {
-                exists = scope:previous_player_character scope:previous_player_character = { is_alive = no has_variable = ama_configured }
-            } ama_inherit_effect = yes }
-        else_if = { limit = { has_variable = ama_configured } ama_initialize_effect = yes ama_restart_effect = yes }
+        if = {
+            limit = {
+                exists = scope:previous_player_character
+                scope:previous_player_character = { is_alive = no has_variable = ama_configured }
+            }
+            ama_inherit_effect = yes
+        }
+        else_if = {
+            limit = { has_variable = ama_configured }
+            ama_initialize_effect = yes
+            ama_restart_effect = yes
+        }
     }
 }
+
 ama_monthly_check = {
-    effect = { if = { limit = { has_variable = ama_clock_pending exists = scope:ama_clock_ticket scope:ama_clock_ticket = var:ama_generation }
+    effect = {
+        if = {
+            limit = {
+                has_variable = ama_clock_pending
+                exists = scope:ama_clock_ticket
+                scope:ama_clock_ticket = var:ama_generation
+            }
             remove_variable = ama_clock_pending
             if = { limit = { has_variable = ama_continue_pending } remove_variable = ama_continue_pending }
+            if = { limit = { has_variable = ama_rt_ready } remove_variable = ama_rt_ready }
             ama_size_cancel_effect = yes
             clear_variable_list = ama_size_blocked
             set_variable = { name = ama_size_attempts value = 0 }
@@ -30,16 +48,23 @@ ama_monthly_check = {
             set_variable = { name = ama_size_timeouts value = 0 }
             set_variable = { name = ama_month_done value = 0 }
             set_variable = { name = ama_upkeep_ops_done value = 0 }
-            # 先推进 generation 并排程下月/复查，确保 ama_begin_effect 内排队的次日续跑票据与新 generation 一致。
+            # Advance generation & schedule next month/review BEFORE running begin_effect.
             ama_schedule_effect = yes
             if = { limit = { ama_active_trigger = yes } ama_begin_effect = yes }
             ama_acc_check_effect = yes
             ama_knight_manage_effect = yes
             set_variable = { name = ama_knight_cd value = yes days = 7 }
-        } }
+        }
+    }
 }
-ama_confirm_transaction = { effect = { ama_confirm_effect = yes ama_recalculate_plan_effect = yes } }
-# 触发维护停止线分档限速或单帧批处理上限后，次日引擎刷新维护费再自动续跑。
+
+ama_confirm_transaction = {
+    effect = {
+        ama_confirm_effect = yes
+        ama_recalculate_plan_effect = yes
+    }
+}
+
 ama_upkeep_continue = {
     effect = {
         if = {
@@ -56,16 +81,13 @@ ama_upkeep_continue = {
         }
     }
 }
+
 quarterly_playable_pulse = { on_actions = { ama_recover } }
 ama_recover = {
     trigger = { ama_clock_needed_trigger = yes NOT = { has_variable = ama_clock_pending } }
     effect = { ama_initialize_effect = yes ama_schedule_effect = yes }
 }
-ama_repl_fallback = { effect = { if = { limit = {
-                has_variable = ama_repl_pending scope:ama_repl_fallback_ticket = var:ama_repl_ticket
-            } ama_repl_abort_effect = yes } } }
 
-# 按玩家设定的检查频率（默认每 3 天）在月度间隙复查；骑士巡检保持至少 7 天间隔。
 ama_weekly_review = {
     effect = {
         if = {

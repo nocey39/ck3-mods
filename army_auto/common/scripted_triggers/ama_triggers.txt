@@ -1,22 +1,30 @@
-﻿ama_player_trigger = { is_ai = no is_alive = yes is_ruler = yes }
+﻿# ==============================================================================
+# Army Development Assistant v0.14.0 - Core & Smart Rule Triggers
+# ==============================================================================
+
+ama_player_trigger = { is_ai = no is_alive = yes is_ruler = yes }
+
 ama_active_trigger = {
-    ama_player_trigger = yes has_variable = ama_enabled
+    ama_player_trigger = yes
+    has_variable = ama_enabled
     OR = {
-        var:ama_create_enabled = 1 var:ama_expand_enabled = 1
+        var:ama_create_enabled = 1
+        var:ama_expand_enabled = 1
         AND = { var:ama_title_expand_enabled = 1 ama_title_expand_available_trigger = yes }
         AND = { var:ama_title_create_enabled = 1 ama_title_create_available_trigger = yes }
     }
 }
+
 ama_regular_trigger = {
-    is_regular_maa_regiment = yes is_personal_maa_regiment = yes
-    is_event_maa_regiment = no is_hired_maa_regiment = no is_title_maa_regiment = no
+    is_regular_maa_regiment = yes
+    is_personal_maa_regiment = yes
+    is_event_maa_regiment = no
+    is_hired_maa_regiment = no
+    is_title_maa_regiment = no
 }
-# The native `character_men_at_arms_expense_<currency>_relative` triggers log
-# "Unsupported cost category type" in 1.20.1.2 once a title MAA with treasury
-# upkeep exists, and the failing leg reads as false, stopping every expansion.
-# Gold and treasury therefore compare the documented monthly absolute expense
-# with the documented monthly income; prestige keeps the native ratio because
-# the game exposes no monthly prestige income trigger.
+
+# Gold and treasury compare monthly absolute expense with monthly income
+# to avoid CK3 1.20+ unsupported cost category log on title treasury upkeep.
 ama_upkeep_ok_trigger = {
     OR = {
         NOT = { government_allows = use_maa_maintenance }
@@ -37,6 +45,7 @@ ama_upkeep_ok_trigger = {
         }
     }
 }
+
 ama_affordable_trigger = {
     OR = { var:ama_pay_gold <= 0 gold >= ama_needed_gold_value }
     OR = { var:ama_pay_treasury <= 0 treasury >= ama_needed_treasury_value }
@@ -44,31 +53,170 @@ ama_affordable_trigger = {
     OR = { var:ama_pay_piety <= 0 piety >= ama_needed_piety_value }
     OR = { var:ama_pay_barter_goods <= 0 barter_goods >= ama_needed_barter_goods_value }
 }
+
 ama_can_check_trigger = {
     NOT = { has_variable = ama_rt_pending }
     ama_active_trigger = yes
     NOT = { has_variable = ama_tx_pending }
     NOT = { has_variable = ama_size_pending }
-    NOT = { has_variable = ama_repl_pending }
 }
+
+# Adaptive Economy Mode:
+# Returns YES (Budget/Value Mode) only when fees > 25% AND either upkeep is tight (>=70% of stop-line)
+# or income & spare funds are still in early-game tight territory.
+# Otherwise returns NO (Rich/Elite Mode: prioritize highest per-slot absolute combat power).
+ama_smart_economy_tight_trigger = {
+    var:ama_fee_percent > 25
+    OR = {
+        AND = {
+            government_allows = use_maa_maintenance
+            var:ama_upkeep_percent > 0
+            OR = {
+                AND = {
+                    monthly_character_men_at_arms_expense_gold > 0
+                    monthly_character_men_at_arms_expense_gold >= ama_upkeep_budget_gold_tight_value
+                }
+                AND = {
+                    monthly_character_men_at_arms_expense_treasury > 0
+                    monthly_character_men_at_arms_expense_treasury >= ama_upkeep_budget_treasury_tight_value
+                }
+                AND = {
+                    monthly_character_men_at_arms_expense_prestige > 0
+                    character_men_at_arms_expense_prestige_relative >= ama_upkeep_limit_tight_value
+                }
+            }
+        }
+        AND = {
+            var:ama_quote_source = 0
+            NOT = { government_allows = regiments_prestige_as_gold }
+            NOT = { government_allows = regiments_use_barter_goods_as_gold }
+            monthly_character_income < 8
+            gold < ama_gold_tight_cash_value
+        }
+        AND = {
+            var:ama_quote_source = 1
+            government_allows = replace_gold_cost_by_treasury
+            monthly_character_treasury_income < 8
+            treasury < ama_treasury_tight_cash_value
+        }
+    }
+}
+
+# In Rich/Elite mode, allow saving briefly (<= 12 months income, floor 300) for top elites
+# so we don't waste permanent regiment slots on cheap skirmishers.
+ama_smart_reachable_trigger = {
+    OR = { var:ama_pay_gold <= 0 var:ama_pay_gold <= ama_gold_save_cap_value }
+    OR = { var:ama_pay_treasury <= 0 var:ama_pay_treasury <= ama_treasury_save_cap_value }
+    OR = { var:ama_pay_prestige <= 0 var:ama_pay_prestige <= 600 }
+    OR = { var:ama_pay_piety <= 0 var:ama_pay_piety <= 600 }
+    OR = { var:ama_pay_barter_goods <= 0 var:ama_pay_barter_goods <= 600 }
+}
+
+# Candidate comparator for smart picker
+ama_smart_pick_better_trigger = {
+    OR = {
+        var:ama_pick_best_score < 0
+        AND = {
+            var:ama_pick_mode = 1
+            OR = {
+                var:ama_pick_siege > var:ama_pick_best_siege
+                AND = {
+                    var:ama_pick_siege = var:ama_pick_best_siege
+                    var:ama_pick_cost < var:ama_pick_best_cost
+                }
+                AND = {
+                    var:ama_pick_siege = var:ama_pick_best_siege
+                    var:ama_pick_cost = var:ama_pick_best_cost
+                    var:ama_pick_raw_power > var:ama_pick_best_raw_power
+                }
+            }
+        }
+        AND = {
+            NOT = { var:ama_pick_mode = 1 }
+            OR = {
+                var:ama_pick_score > var:ama_pick_best_score
+                AND = {
+                    var:ama_pick_score = var:ama_pick_best_score
+                    var:ama_pick_raw_power > var:ama_pick_best_raw_power
+                }
+                AND = {
+                    var:ama_pick_score = var:ama_pick_best_score
+                    var:ama_pick_raw_power = var:ama_pick_best_raw_power
+                    var:ama_pick_cost < var:ama_pick_best_cost
+                }
+            }
+        }
+    }
+}
+
+# Swap upkeep headroom: require upkeep < 85% of stop-line so swapping doesn't instantly trip ceiling
+ama_swap_upkeep_headroom_trigger = {
+    OR = {
+        NOT = { government_allows = use_maa_maintenance }
+        var:ama_upkeep_percent = 0
+        AND = {
+            OR = {
+                monthly_character_men_at_arms_expense_gold <= 0
+                monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_high_value
+            }
+            OR = {
+                monthly_character_men_at_arms_expense_treasury <= 0
+                monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_high_value
+            }
+            OR = {
+                monthly_character_men_at_arms_expense_prestige <= 0
+                character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_high_value
+            }
+        }
+    }
+}
+
+ama_swap_allowed_trigger = {
+    ama_player_trigger = yes
+    var:ama_replace_enabled >= 1
+    is_at_war = no
+    ama_swap_upkeep_headroom_trigger = yes
+    NOT = { has_variable = ama_tx_pending }
+    NOT = { has_variable = ama_size_pending }
+}
+
+ama_swap_old_retired_trigger = {
+    OR = {
+        AND = {
+            var:ama_swap_source = 0
+            NOT = { any_maa_regiment = { this = scope:ama_owner.var:ama_swap_old_reg } }
+        }
+        AND = {
+            var:ama_swap_source = 1
+            exists = var:ama_swap_title
+            var:ama_swap_title = {
+                NOT = { any_owned_title_maa_regiment = { this = scope:ama_owner.var:ama_swap_old_reg } }
+            }
+        }
+    }
+}
+
 ama_title_capacity_safe_trigger = {
     ama_title_owned_trigger = yes
     tier >= tier_county
     ama_tc_cap_value >= 0
     ama_rule_owned_count_value < ama_tc_cap_value
 }
+
 ama_title_create_available_trigger = { always = yes }
-# A fresh request-scoped GUI size grant is required by the commit effect.
 ama_title_expand_available_trigger = { always = yes }
+
 ama_title_owned_trigger = {
     exists = holder
     holder = scope:ama_owner
 }
+
 ama_title_regular_trigger = {
     is_title_maa_regiment = yes
     is_event_maa_regiment = no
     is_hired_maa_regiment = no
 }
+
 ama_title_expandable_trigger = {
     ama_title_expand_available_trigger = yes
     ama_title_regular_trigger = yes
@@ -81,8 +229,9 @@ ama_title_expandable_trigger = {
     is_raised = no
     is_maa_in_combat = no
 }
-ama_rule_actor_trigger = { ama_player_trigger = yes has_variable = ama_panel_open }
-ama_rule_title_candidate_trigger = { OR = {
+
+ama_rule_title_candidate_trigger = {
+    OR = {
         any_owned_title_maa_regiment = { }
         can_create_title_maa = abudrar
         can_create_title_maa = accolade_maa_skirmishers
@@ -151,7 +300,7 @@ ama_rule_title_candidate_trigger = { OR = {
         can_create_title_maa = tawashi
         can_create_title_maa = teulu
         can_create_title_maa = accolade_maa_lancers
-can_create_title_maa = condottieri
+        can_create_title_maa = condottieri
         can_create_title_maa = armored_horsemen
         can_create_title_maa = black_armor_cavalry
         can_create_title_maa = cataphract
@@ -187,19 +336,24 @@ can_create_title_maa = condottieri
         can_create_title_maa = accolade_maa_handgunners
         can_create_title_maa = fire_lancers
         can_create_title_maa = handgunners
-    } }
+    }
+}
 
 # Regiment scope. PREV in the owner block is the candidate regiment.
 ama_size_not_blocked_trigger = {
     scope:ama_owner = { NOT = { is_target_in_variable_list = { name = ama_size_blocked target = prev } } }
 }
+
 ama_size_receive_trigger = {
     ama_active_trigger = yes
     has_variable = ama_size_pending
     NOT = { has_variable = ama_tx_pending }
-    exists = var:ama_size_unit exists = var:ama_candidate_regiment
-    exists = scope:ama_size_object exists = scope:ama_size_current
-    exists = scope:ama_size_max exists = scope:ama_size_response_ticket
+    exists = var:ama_size_unit
+    exists = var:ama_candidate_regiment
+    exists = scope:ama_size_object
+    exists = scope:ama_size_current
+    exists = scope:ama_size_max
+    exists = scope:ama_size_response_ticket
     scope:ama_size_response_ticket = var:ama_size_ticket
     scope:ama_size_object = var:ama_size_unit
     scope:ama_size_object = var:ama_candidate_regiment
@@ -209,97 +363,24 @@ ama_size_receive_trigger = {
     var:ama_candidate_category = var:ama_size_category
     OR = {
         var:ama_size_source = 0
-        AND = { exists = var:ama_size_title exists = var:ama_candidate_title
-            var:ama_size_title = var:ama_candidate_title }
+        AND = {
+            exists = var:ama_size_title
+            exists = var:ama_candidate_title
+            var:ama_size_title = var:ama_candidate_title
+        }
     }
 }
-# This grant exists only inside the receive effect. A previous cap snapshot
-# or direct call to the commit effect cannot authorize an upgrade.
+
 ama_size_grant_trigger = {
     has_variable = ama_size_authorized
-    exists = scope:ama_size_object exists = scope:ama_size_current
-    exists = scope:ama_size_max exists = scope:ama_size_response_ticket
+    exists = scope:ama_size_object
+    exists = scope:ama_size_current
+    exists = scope:ama_size_max
+    exists = scope:ama_size_response_ticket
     scope:ama_size_response_ticket = var:ama_size_ticket
     scope:ama_size_object = var:ama_candidate_regiment
     scope:ama_size_object = var:ama_size_unit
     scope:ama_size_current = scope:ama_size_object.maa_size
     scope:ama_size_max > 0
     scope:ama_size_object.ama_size_next_level_value <= scope:ama_size_max
-}
-ama_pick_aux_better_trigger = { OR = {
-        var:ama_pick_quality > var:ama_pick_best_quality
-        AND = { var:ama_pick_quality = var:ama_pick_best_quality OR = {
-                var:ama_pick_siege > var:ama_pick_best_siege
-                AND = { var:ama_pick_siege = var:ama_pick_best_siege OR = {
-                        var:ama_pick_pursuit > var:ama_pick_best_pursuit
-                        AND = { var:ama_pick_pursuit = var:ama_pick_best_pursuit var:ama_pick_screen > var:ama_pick_best_screen }
-                    } }
-            } }
-    } }
-ama_pick_better_trigger = { OR = {
-        var:ama_pick_best_score < 0
-        AND = { NOT = { var:ama_strategy = 2 } var:ama_pick_score > var:ama_pick_best_score }
-        AND = { NOT = { var:ama_strategy = 2 } var:ama_pick_score = var:ama_pick_best_score ama_pick_aux_better_trigger = yes }
-        AND = { var:ama_strategy = 2 OR = {
-                var:ama_pick_cost < var:ama_pick_best_cost
-                AND = { var:ama_pick_cost = var:ama_pick_best_cost var:ama_pick_upkeep < var:ama_pick_best_upkeep }
-                AND = { var:ama_pick_cost = var:ama_pick_best_cost var:ama_pick_upkeep = var:ama_pick_best_upkeep ama_pick_aux_better_trigger = yes }
-            } }
-    } }
-ama_repl_allowed_trigger = {
-    ama_player_trigger = yes var:ama_replace_enabled = 1 is_at_war = no
-    NOT = { has_variable = ama_tx_pending } NOT = { has_variable = ama_size_pending }
-}
-# Regiment scope; source and pool are frozen on the actor.
-ama_repl_member_trigger = { OR = {
-        AND = { ama_regular_trigger = yes regiment_owner = scope:ama_repl_actor
-            scope:ama_repl_actor = { var:ama_repl_source = 0 } }
-        AND = { ama_title_regular_trigger = yes exists = regiment_owning_title exists = regiment_controlling_title
-            regiment_owning_title = regiment_controlling_title
-            regiment_owning_title = scope:ama_repl_actor.var:ama_repl_title
-            regiment_owning_title = { holder = scope:ama_repl_actor }
-            scope:ama_repl_actor = { var:ama_repl_source = 1 }
-        }
-    } }
-ama_repl_old_valid_trigger = {
-    ama_repl_member_trigger = yes is_raised = no is_maa_in_combat = no maa_size > 0
-}
-# Scope validity may outlive removal; verify list membership instead.
-ama_repl_retired_trigger = { OR = {
-        AND = { var:ama_repl_source = 0 NOT = { any_maa_regiment = { this = scope:ama_repl_actor.var:ama_repl_old } } }
-        AND = { var:ama_repl_source = 1 exists = var:ama_repl_title var:ama_repl_title = {
-                NOT = { any_owned_title_maa_regiment = { this = scope:ama_repl_actor.var:ama_repl_old } }
-            } }
-    } }
-ama_repl_improvement_trigger = {
-    var:ama_pick_best_type > 0 var:ama_pick_best_type != var:ama_repl_meta_type
-    ama_repl_new_quality_value >= ama_repl_quality_threshold_value
-    ama_repl_new_siege_tier_value >= var:ama_repl_meta_siege_tier
-    OR = {
-        var:ama_strategy = 1
-        AND = { var:ama_strategy = 0 var:ama_pick_best_score >= ama_repl_value_threshold_value }
-        AND = { var:ama_strategy = 2 var:ama_pick_best_cost <= var:ama_repl_meta_cost }
-    }
-}
-ama_repl_live_trigger = {
-    ama_repl_allowed_trigger = yes has_variable = ama_repl_pending
-    exists = var:ama_repl_old exists = var:ama_repl_new
-    var:ama_repl_old = { ama_repl_old_valid_trigger = yes maa_size = scope:ama_repl_actor.var:ama_repl_old_size }
-    var:ama_repl_new = { ama_repl_member_trigger = yes is_raised = no is_maa_in_combat = no maa_size = 1 }
-    OR = {
-        AND = { var:ama_repl_source = 0 var:ama_create_enabled = 1 maa_regiments_count <= ama_repl_personal_ceiling_value }
-        AND = { var:ama_repl_source = 1 var:ama_title_create_enabled = 1 exists = var:ama_repl_title
-            var:ama_repl_title = { holder = scope:ama_repl_actor ama_tc_cap_value >= 0 ama_rule_owned_count_value <= ama_repl_title_ceiling_value }
-        }
-    }
-}
-ama_direct_retired_trigger = {
-    OR = {
-        AND = { var:ama_tx_source = 0
-            NOT = { any_maa_regiment = { this = scope:ama_owner.var:ama_tx_regiment } } }
-        AND = { var:ama_tx_source = 1 exists = var:ama_tx_title
-            var:ama_tx_title = {
-                NOT = { any_owned_title_maa_regiment = { this = scope:ama_owner.var:ama_tx_regiment } }
-            } }
-    }
 }

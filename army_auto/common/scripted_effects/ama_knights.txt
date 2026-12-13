@@ -1,10 +1,9 @@
 ﻿# ==============================================================================
-# Army Development Assistant v0.11.0
+# Army Development Assistant v0.14.0
 # Accolade Successor Auto-Maintenance & Knight Status Auto-Management
 # ==============================================================================
 
 ama_knight_initialize_effect = {
-    if = { limit = { NOT = { has_variable = ama_ui_tab } } set_variable = { name = ama_ui_tab value = 0 } }
     if = { limit = { NOT = { has_variable = ama_acc_auto_successor } } set_variable = { name = ama_acc_auto_successor value = 0 } }
     if = { limit = { NOT = { has_variable = ama_knight_enabled } } set_variable = { name = ama_knight_enabled value = 0 } }
     if = { limit = { NOT = { has_variable = ama_knight_protect_heir } } set_variable = { name = ama_knight_protect_heir value = 1 } }
@@ -112,19 +111,11 @@ ama_knight_manage_effect = {
         }
         save_scope_as = ama_k_owner
         every_courtier = {
-            limit = {
-                is_alive = yes
-                is_adult = yes
-                is_ai = yes
-            }
+            limit = { is_alive = yes is_adult = yes is_ai = yes }
             ama_knight_evaluate_one_effect = yes
         }
         every_vassal = {
-            limit = {
-                is_alive = yes
-                is_adult = yes
-                is_ai = yes
-            }
+            limit = { is_alive = yes is_adult = yes is_ai = yes }
             ama_knight_evaluate_one_effect = yes
         }
     }
@@ -135,21 +126,15 @@ ama_knight_reset_all_effect = {
         limit = { ama_player_trigger = yes }
         every_courtier = {
             limit = {
-                is_alive = yes
-                is_adult = yes
-                is_ai = yes
-                is_acclaimed = no
-                is_accolade_successor = no
+                is_alive = yes is_adult = yes is_ai = yes
+                is_acclaimed = no is_accolade_successor = no
             }
             set_knight_status = default
         }
         every_vassal = {
             limit = {
-                is_alive = yes
-                is_adult = yes
-                is_ai = yes
-                is_acclaimed = no
-                is_accolade_successor = no
+                is_alive = yes is_adult = yes is_ai = yes
+                is_acclaimed = no is_accolade_successor = no
             }
             set_knight_status = default
         }
@@ -157,9 +142,8 @@ ama_knight_reset_all_effect = {
 }
 
 # ==============================================================================
-# Accolade Successor Auto-Maintenance
+# Accolade Successor Auto-Maintenance (Prevent Glory/Rank Loss)
 # ==============================================================================
-# Accolade scope: map initial_type to flag:<attr> saved as scope:ama_acc_need_type
 ama_acc_detect_initial_flag_effect = {
     if = { limit = { initial_type = accolade_type:marauder_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:marauder_attribute } }
     else_if = { limit = { initial_type = accolade_type:idealist_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:idealist_attribute } }
@@ -194,52 +178,10 @@ ama_acc_detect_initial_flag_effect = {
     else_if = { limit = { initial_type = accolade_type:contender_attribute } save_temporary_scope_value_as = { name = ama_acc_need_type value = flag:contender_attribute } }
 }
 
-# Accolade scope: optionally detect planned secondary attribute from owner's 5 slots
-ama_acc_detect_secondary_flag_effect = {
-    if = {
-        limit = {
-            scope:owner = { has_variable = ama_acc_first_1 has_variable = ama_acc_second_1 }
-            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_1
-        }
-        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_1 }
-    }
-    else_if = {
-        limit = {
-            scope:owner = { has_variable = ama_acc_first_2 has_variable = ama_acc_second_2 }
-            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_2
-        }
-        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_2 }
-    }
-    else_if = {
-        limit = {
-            scope:owner = { has_variable = ama_acc_first_3 has_variable = ama_acc_second_3 }
-            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_3
-        }
-        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_3 }
-    }
-    else_if = {
-        limit = {
-            scope:owner = { has_variable = ama_acc_first_4 has_variable = ama_acc_second_4 }
-            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_4
-        }
-        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_4 }
-    }
-    else_if = {
-        limit = {
-            scope:owner = { has_variable = ama_acc_first_5 has_variable = ama_acc_second_5 }
-            scope:ama_acc_need_type = scope:owner.var:ama_acc_first_5
-        }
-        save_temporary_scope_value_as = { name = ama_acc_need_second value = scope:owner.var:ama_acc_second_5 }
-    }
-}
-
-# Accolade scope: fill a single accolade's missing successor
 ama_acc_fill_one_successor_effect = {
-    save_temporary_scope_as = ama_acc_need
     ama_acc_detect_initial_flag_effect = yes
     if = {
         limit = { exists = scope:ama_acc_need_type }
-        ama_acc_detect_secondary_flag_effect = yes
         # Priority 1: Pick highest-prowess existing eligible courtier or barony vassal
         scope:owner = {
             ordered_courtier = {
@@ -318,7 +260,7 @@ ama_acc_fill_one_successor_effect = {
             scope:ama_acc_existing_cand = { set_knight_status = force }
             set_accolade_successor = scope:ama_acc_existing_cand
         }
-        # Priority 2: Fallback — spawn & train a qualified knight if no existing eligible successor was appointed
+        # Priority 2: Fallback — recruit & qualify a knight if no existing eligible courtier/baron fits
         if = {
             limit = {
                 OR = {
@@ -328,15 +270,7 @@ ama_acc_fill_one_successor_effect = {
             }
             scope:owner = {
                 if = {
-                    limit = {
-                        OR = {
-                            scope:ama_acc_need_type = flag:contender_attribute
-                            AND = {
-                                exists = scope:ama_acc_need_second
-                                scope:ama_acc_need_second = flag:contender_attribute
-                            }
-                        }
-                    }
+                    limit = { scope:ama_acc_need_type = flag:contender_attribute }
                     ama_acc_spawn_effect = { PROWESS = 24 }
                 }
                 else = {
@@ -345,10 +279,6 @@ ama_acc_fill_one_successor_effect = {
             }
             scope:ama_acc_candidate = {
                 ama_acc_train_effect = { TYPE = scope:ama_acc_need_type }
-                if = {
-                    limit = { exists = scope:ama_acc_need_second }
-                    ama_acc_train_effect = { TYPE = scope:ama_acc_need_second }
-                }
                 if = {
                     limit = { is_lowborn = yes }
                     create_dynasty = { spread_to_descendants = yes }
@@ -380,7 +310,6 @@ ama_acc_fill_one_successor_effect = {
     }
 }
 
-# Character scope: inspect all active accolades and maintain missing successors
 ama_acc_maintain_successors_effect = {
     if = {
         limit = {

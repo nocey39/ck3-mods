@@ -2,137 +2,61 @@
     type = character
     text = { trigger = { var:ama_status = 16 } localization_key = ama_status_16 }
     text = { trigger = { var:ama_status = 17 } localization_key = ama_status_17 }
-    text = {
-        trigger = {
-            has_variable = ama_tx_pending
-            var:ama_tx_mode = 4
-        }
-        localization_key = ama_direct_pending_text
-    }
-    text = {
-        trigger = {
-            var:ama_status = 5
-            var:ama_tx_mode = 4
-        }
-        localization_key = ama_direct_failed_text
-    }
-    text = {
-        trigger = {
-            var:ama_status = 15
-        }
-        localization_key = ama_direct_changed_text
-    }
-    text = {
-        trigger = {
-            has_variable = ama_repl_pending
-        }
-        localization_key = ama_repl_pending_text
-    }
-    text = {
-        trigger = {
-            has_variable = ama_tx_pending
-        }
-        localization_key = ama_status_1
-    }
-    text = {
-        trigger = {
-            NOT = {
-                has_variable = ama_enabled
-            }
-        }
-        localization_key = ama_status_off
-    }
-    text = {
-        trigger = {
-            var:ama_status = 0
-        }
-        localization_key = ama_status_0
-    }
-    text = {
-        trigger = {
-            var:ama_status = 2
-        }
-        localization_key = ama_status_2
-    }
-    text = {
-        trigger = {
-            var:ama_status = 3
-        }
-        localization_key = ama_status_3
-    }
-    text = {
-        trigger = {
-            var:ama_status = 4
-        }
-        localization_key = ama_status_4
-    }
-    text = {
-        trigger = {
-            var:ama_status = 5
-        }
-        localization_key = ama_status_5
-    }
-    text = {
-        trigger = {
-            var:ama_status = 6
-        }
-        localization_key = ama_status_6
-    }
-    text = {
-        trigger = {
-            var:ama_status = 7
-        }
-        localization_key = ama_status_7
-    }
-    text = {
-        trigger = {
-            var:ama_status = 8
-        }
-        localization_key = ama_status_8
-    }
-    text = {
-        trigger = {
-            var:ama_status = 9
-        }
-        localization_key = ama_status_9
-    }
-    text = {
-        trigger = {
-            var:ama_status = 10
-        }
-        localization_key = ama_status_10
-    }
-    text = {
-        trigger = {
-            var:ama_status = 11
-        }
-        localization_key = ama_status_11
-    }
-    text = {
-        trigger = {
-            var:ama_status = 12
-        }
-        localization_key = ama_status_12
-    }
-    text = {
-        localization_key = ama_status_0
-    }
+    text = { trigger = { has_variable = ama_tx_pending } localization_key = ama_status_1 }
+    text = { trigger = { NOT = { has_variable = ama_enabled } } localization_key = ama_status_off }
+    text = { trigger = { var:ama_status = 0 } localization_key = ama_status_0 }
+    text = { trigger = { var:ama_status = 2 } localization_key = ama_status_2 }
+    text = { trigger = { var:ama_status = 3 } localization_key = ama_status_3 }
+    text = { trigger = { var:ama_status = 4 } localization_key = ama_status_4 }
+    text = { trigger = { var:ama_status = 5 } localization_key = ama_status_5 }
+    text = { trigger = { var:ama_status = 6 } localization_key = ama_status_6 }
+    text = { trigger = { var:ama_status = 8 } localization_key = ama_status_8 }
+    text = { trigger = { var:ama_status = 9 } localization_key = ama_status_9 }
+    text = { trigger = { var:ama_status = 10 } localization_key = ama_status_10 }
+    text = { trigger = { var:ama_status = 11 } localization_key = ama_status_11 }
+    text = { trigger = { var:ama_status = 12 } localization_key = ama_status_12 }
+    text = { localization_key = ama_status_0 }
 }
-ama_interval_name = { type = character
+
+ama_econ_mode_name = {
+    type = character
+    text = { trigger = { var:ama_plan_econ_mode ?= 1 } localization_key = ama_econ_mode_budget }
+    text = { localization_key = ama_econ_mode_elite }
+}
+
+ama_overview_text = {
+    type = character
+    text = {
+        trigger = { OR = { var:ama_title_enabled ?= 1 var:ama_titles_available ?= 1 } }
+        localization_key = ama_overview_with_title
+    }
+    text = { localization_key = ama_overview_personal }
+}
+
+ama_last_action_name = {
+    type = character
+    text = { trigger = { var:ama_last_mode ?= 1 } localization_key = ama_action_create }
+    text = { trigger = { var:ama_last_mode ?= 2 } localization_key = ama_action_expand }
+    text = { trigger = { var:ama_last_mode ?= 3 } localization_key = ama_action_swap }
+    text = { localization_key = ama_action_none }
+}
+
+ama_interval_name = {
+    type = character
     text = { trigger = { var:ama_check_interval ?= 1 } localization_key = ama_interval_1 }
     text = { trigger = { var:ama_check_interval ?= 7 } localization_key = ama_interval_7 }
     text = { trigger = { var:ama_check_interval ?= 30 } localization_key = ama_interval_30 }
     text = { localization_key = ama_interval_3 }
 }
-ama_wallet_name = { type = character
-    text = { trigger = { var:ama_wallet = 0 } localization_key = ama_wallet_0 }
-    text = { trigger = { var:ama_wallet = 1 } localization_key = ama_wallet_1 }
-    text = { trigger = { var:ama_wallet = 2 } localization_key = ama_wallet_2 }
-    text = { trigger = { var:ama_wallet = 3 } localization_key = ama_wallet_3 }
-    text = { trigger = { var:ama_wallet = 4 } localization_key = ama_wallet_4 }
-    text = { localization_key = ama_wallet_0 }
+
+ama_receipt = {
+    type = character
+    text = { trigger = { has_variable = ama_paid_gold } localization_key = ama_receipt_values }
+    text = { localization_key = ama_receipt_none }
 }
-ama_last_type_name = { type = character
+
+ama_last_type_name = {
+    type = character
     text = { trigger = { var:ama_last_type = 1 } localization_key = ama_type_1 }
     text = { trigger = { var:ama_last_type = 2 } localization_key = ama_type_2 }
     text = { trigger = { var:ama_last_type = 3 } localization_key = ama_type_3 }
@@ -200,7 +124,7 @@ ama_last_type_name = { type = character
     text = { trigger = { var:ama_last_type = 65 } localization_key = ama_type_65 }
     text = { trigger = { var:ama_last_type = 66 } localization_key = ama_type_66 }
     text = { trigger = { var:ama_last_type = 67 } localization_key = ama_type_67 }
-text = { trigger = { var:ama_last_type = 110 } localization_key = ama_type_110 }
+    text = { trigger = { var:ama_last_type = 110 } localization_key = ama_type_110 }
     text = { trigger = { var:ama_last_type = 68 } localization_key = ama_type_68 }
     text = { trigger = { var:ama_last_type = 69 } localization_key = ama_type_69 }
     text = { trigger = { var:ama_last_type = 70 } localization_key = ama_type_70 }
@@ -237,24 +161,4 @@ text = { trigger = { var:ama_last_type = 110 } localization_key = ama_type_110 }
     text = { trigger = { var:ama_last_type = 101 } localization_key = ama_type_101 }
     text = { trigger = { var:ama_last_type = 102 } localization_key = ama_type_102 }
     text = { localization_key = ama_none }
-}
-ama_receipt = { type = character
-    text = { trigger = { has_variable = ama_paid_gold } localization_key = ama_receipt_values }
-    text = { localization_key = ama_receipt_none }
-}
-ama_size_state = { type = character
-    text = { trigger = { var:ama_size_last_state = 1 } localization_key = ama_size_state_1 }
-    text = { trigger = { var:ama_size_last_state = 2 } localization_key = ama_size_state_2 }
-    text = { trigger = { var:ama_size_last_state = 3 } localization_key = ama_size_state_3 }
-    text = { trigger = { var:ama_size_last_state = 4 } localization_key = ama_size_state_4 }
-    text = { trigger = { var:ama_size_last_state = 5 } localization_key = ama_size_state_5 }
-    text = { trigger = { var:ama_size_last_state = 6 } localization_key = ama_size_state_6 }
-    text = { trigger = { var:ama_size_last_state = 7 } localization_key = ama_size_state_7 }
-    text = { localization_key = ama_size_state_0 }
-}
-ama_repl_state = { type = character
-    text = { trigger = { var:ama_repl_last_state = 1 } localization_key = ama_repl_state_1 }
-    text = { trigger = { var:ama_repl_last_state = 2 } localization_key = ama_repl_state_2 }
-    text = { trigger = { var:ama_repl_last_state = 3 } localization_key = ama_repl_state_3 }
-    text = { localization_key = ama_repl_state_0 }
 }
