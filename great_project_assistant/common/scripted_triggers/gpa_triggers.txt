@@ -221,6 +221,44 @@ gpa_strengthen_capital_realm_ok = {
     }
 }
 
+# ------------------------------------------------------------------------------
+# Generalized Location Validity Wrappers (v0.3.1)
+# Delegates to auto-generated gpa_gen_loc_valid_$TYPE$ (extracted from vanilla
+# + mod overrides by tools/gen_location_valid.cjs) so ZERO per-project location
+# patches are hand-maintained.
+# ------------------------------------------------------------------------------
+# Root = candidate province; expects scope:gpa_founder.
+gpa_province_valid_for_type = {
+    save_temporary_scope_as = province
+    NOT = { any_great_project_in_province = { great_project_type = $TYPE$ } }
+    scope:gpa_founder = {
+        gpa_gen_loc_valid_$TYPE$ = yes
+        can_plan_great_project_in_province = {
+            type_name = $TYPE$
+            province = scope:province
+        }
+    }
+}
+
+# Root = scope:gpa_founder; expects scope:gpa_top_liege.
+# Used ONLY inside single-founder random_list pickers (never in O(vassals) enqueue).
+gpa_realm_has_valid_target = {
+    gpa_can_plan_type = { TYPE = $TYPE$ }
+    scope:gpa_top_liege = {
+        any_realm_county = {
+            title_province ?= { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
+        }
+    }
+}
+
+gpa_capital_has_valid_target = {
+    gpa_can_plan_type = { TYPE = $TYPE$ }
+    OR = {
+        capital_province ?= { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
+        scope:gpa_top_liege.capital_province ?= { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
+    }
+}
+
 gpa_can_plan_any_wonder = {
     OR = {
         AND = {

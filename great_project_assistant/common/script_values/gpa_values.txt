@@ -160,32 +160,39 @@ gpa_realm_active_project_count = {
     }
 }
 
-# --- Built-In Smart County Location Scoring (County title scope) ---
-gpa_score_control_county = {
-    value = 100
-    subtract = county_control
+# --- Generalized Smart County Location Scoring (County title scope) ---
+# Universal anti-repeat rotation: any duchy recently auto-targeted by ANY project
+# gets deprioritized for 10 years so projects naturally spread across the entire realm.
+gpa_rotation_penalty = {
+    value = 0
     if = {
         limit = {
-            OR = {
-                holder ?= scope:gpa_founder
-                holder ?= scope:gpa_top_liege
-            }
+            exists = duchy
+            duchy = { has_variable = gpa_recent_duchy_cd }
         }
-        add = 25
+        add = -250
     }
 }
 
+gpa_score_control_county = {
+    value = 100
+    subtract = county_control
+    add = gpa_rotation_penalty
+}
+
+# Spreads development / civic projects across heartland duchies that need growth
+# rather than locking deterministically onto the already-richest imperial capital.
 gpa_score_dev_county = {
-    value = prosperity_level
+    value = 60
+    subtract = prosperity_level
     if = {
         limit = {
-            OR = {
-                holder ?= scope:gpa_founder
-                holder ?= scope:gpa_top_liege
-            }
+            exists = scope:gpa_top_liege.primary_title
+            target_is_de_jure_liege_or_above = scope:gpa_top_liege.primary_title
         }
-        add = 25
+        add = 100
     }
+    add = gpa_rotation_penalty
 }
 
 gpa_score_military_county = {
@@ -198,20 +205,12 @@ gpa_score_military_county = {
         }
         add = 60
     }
-    if = {
-        limit = {
-            OR = {
-                holder ?= scope:gpa_founder
-                holder ?= scope:gpa_top_liege
-            }
-        }
-        add = 30
-    }
+    add = gpa_rotation_penalty
 }
 
 gpa_score_culture_county = {
     value = prosperity_level
-    add = { value = development_level multiply = 2 }
+    multiply = 2
     if = {
         limit = {
             exists = scope:gpa_top_liege.culture
@@ -252,20 +251,12 @@ gpa_score_culture_county = {
         }
         add = 60
     }
-    if = {
-        limit = {
-            OR = {
-                holder ?= scope:gpa_founder
-                holder ?= scope:gpa_top_liege
-            }
-        }
-        add = 25
-    }
+    add = gpa_rotation_penalty
 }
 
 gpa_score_religion_county = {
     value = prosperity_level
-    add = { value = development_level multiply = 2 }
+    multiply = 2
     if = {
         limit = {
             exists = scope:gpa_top_liege.faith
@@ -303,13 +294,5 @@ gpa_score_religion_county = {
         }
         add = 60
     }
-    if = {
-        limit = {
-            OR = {
-                holder ?= scope:gpa_founder
-                holder ?= scope:gpa_top_liege
-            }
-        }
-        add = 25
-    }
+    add = gpa_rotation_penalty
 }

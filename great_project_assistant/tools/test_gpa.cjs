@@ -181,9 +181,10 @@ if (fs.existsSync(VANILLA_DIR)) {
             if (m[1].startsWith('$')) continue;
             gpChecks++;
             if (!gpTypes.has(m[1])) fail(`Unknown vanilla great_project_type '${m[1]}' in ${path.relative(MOD_DIR, f)}`);
+            if (!defs.trigger.has(`gpa_gen_loc_valid_${m[1]}`)) fail(`Missing generated location validator gpa_gen_loc_valid_${m[1]}`);
         }
     }
-    ok(`Vanilla cross-check: ${gpChecks} great_project_type refs verified against CK3 1.21 (${gpTypes.size} vanilla types)`);
+    ok(`Vanilla cross-check: ${gpChecks} great_project_type refs + generated validators verified against CK3 1.21 (${gpTypes.size} vanilla types)`);
 }
 
 if (errors > 0) {

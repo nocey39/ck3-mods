@@ -469,6 +469,7 @@ gpa_plan_in_target_province = {
     }
     set_local_variable = { name = gpa_did_start value = 1 }
     change_global_variable = { name = gpa_stat_total_started add = 1 }
+    duchy ?= { set_variable = { name = gpa_recent_duchy_cd value = 1 years = 10 } }
     if = {
         limit = {
             gpa_speed_mode_val != 100
@@ -484,8 +485,7 @@ gpa_try_plan_capital = {
         limit = {
             scope:gpa_founder = {
                 gpa_can_plan_type = { TYPE = $TYPE$ }
-                exists = capital_province
-                can_plan_great_project_in_province = { type_name = $TYPE$ province = capital_province }
+                capital_province ?= { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
             }
         }
         scope:gpa_founder.capital_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
@@ -493,10 +493,7 @@ gpa_try_plan_capital = {
     else_if = {
         limit = {
             scope:gpa_founder = { gpa_can_plan_type = { TYPE = $TYPE$ } }
-            scope:gpa_top_liege = { exists = capital_province }
-            scope:gpa_founder = {
-                can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_top_liege.capital_province }
-            }
+            scope:gpa_top_liege.capital_province ?= { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
         }
         scope:gpa_top_liege.capital_province = { gpa_plan_in_target_province = { TYPE = $TYPE$ } }
     }
@@ -508,9 +505,7 @@ gpa_try_plan_smart_realm = {
         scope:gpa_top_liege = {
             ordered_realm_county = {
                 limit = {
-                    exists = title_province
-                    save_temporary_scope_as = gpa_chk_c
-                    scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_c.title_province } }
+                    title_province ?= { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
                 }
                 order_by = $SCORE$
                 max = 1
@@ -528,100 +523,74 @@ gpa_try_plan_capital_or_realm = {
         limit = {
             NOT = { has_local_variable = gpa_did_start }
             scope:gpa_top_liege = {
-                any_realm_province = {
-                    save_temporary_scope_as = gpa_chk_p
-                    scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_chk_p } }
-                }
+                any_realm_province = { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
             }
         }
         scope:gpa_top_liege = {
             random_realm_province = {
-                limit = {
-                    save_temporary_scope_as = gpa_pick_p
-                    scope:gpa_founder = { can_plan_great_project_in_province = { type_name = $TYPE$ province = scope:gpa_pick_p } }
-                }
+                limit = { gpa_province_valid_for_type = { TYPE = $TYPE$ } }
                 gpa_plan_in_target_province = { TYPE = $TYPE$ }
             }
         }
     }
 }
 
-gpa_try_plan_grand_canal = {
-    if = {
-        limit = { scope:gpa_founder = { gpa_can_plan_type = { TYPE = grand_canals } } }
-        scope:gpa_top_liege = {
-            ordered_realm_county = {
-                limit = {
-                    exists = title_province
-                    title_province = { geographical_region = dlc_tgp_grand_canal_region }
-                    save_temporary_scope_as = gpa_chk_gc
-                    scope:gpa_founder = { can_plan_great_project_in_province = { type_name = grand_canals province = scope:gpa_chk_gc.title_province } }
-                }
-                order_by = gpa_score_dev_county
-                max = 1
-                check_range_bounds = no
-                title_province = { gpa_plan_in_target_province = { TYPE = grand_canals } }
-            }
-        }
-    }
-}
-
 # ------------------------------------------------------------------------------
-# 5. Category Pickers (Every project guarded by per-type active cap < 5!)
+# 5. Category Pickers (Generalized target-validity check + per-type cap < 5)
 # ------------------------------------------------------------------------------
 gpa_pick_ministry_project_effect = {
     random_list = {
-        10 = { trigger = { gpa_can_plan_type = { TYPE = minister_project_culture } } gpa_try_plan_smart_realm = { TYPE = minister_project_culture SCORE = gpa_score_culture_county } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = minister_project_prosperity } } gpa_try_plan_smart_realm = { TYPE = minister_project_prosperity SCORE = gpa_score_dev_county } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = minister_project_establish_control } } gpa_try_plan_smart_realm = { TYPE = minister_project_establish_control SCORE = gpa_score_control_county } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = minister_project_train_troops } } gpa_try_plan_smart_realm = { TYPE = minister_project_train_troops SCORE = gpa_score_military_county } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = minister_project_conduct_census } } gpa_try_plan_smart_realm = { TYPE = minister_project_conduct_census SCORE = gpa_score_dev_county } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = minister_compel_religious_uniformity } } gpa_try_plan_smart_realm = { TYPE = minister_compel_religious_uniformity SCORE = gpa_score_religion_county } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = minister_project_culture } } gpa_try_plan_smart_realm = { TYPE = minister_project_culture SCORE = gpa_score_culture_county } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = minister_project_prosperity } } gpa_try_plan_smart_realm = { TYPE = minister_project_prosperity SCORE = gpa_score_dev_county } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = minister_project_establish_control } } gpa_try_plan_smart_realm = { TYPE = minister_project_establish_control SCORE = gpa_score_control_county } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = minister_project_train_troops } } gpa_try_plan_smart_realm = { TYPE = minister_project_train_troops SCORE = gpa_score_military_county } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = minister_project_conduct_census } } gpa_try_plan_smart_realm = { TYPE = minister_project_conduct_census SCORE = gpa_score_dev_county } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = minister_compel_religious_uniformity } } gpa_try_plan_smart_realm = { TYPE = minister_compel_religious_uniformity SCORE = gpa_score_religion_county } }
     }
 }
 
 gpa_pick_wonder_project_effect = {
     random_list = {
-        10 = { trigger = { gpa_strengthen_capital_realm_ok = yes gpa_can_plan_type = { TYPE = strengthen_capital } } gpa_try_plan_capital = { TYPE = strengthen_capital } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = construct_great_barracks } } gpa_try_plan_smart_realm = { TYPE = construct_great_barracks SCORE = gpa_score_military_county } }
+        10 = { trigger = { gpa_strengthen_capital_realm_ok = yes gpa_capital_has_valid_target = { TYPE = strengthen_capital } } gpa_try_plan_capital = { TYPE = strengthen_capital } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = construct_great_barracks } } gpa_try_plan_smart_realm = { TYPE = construct_great_barracks SCORE = gpa_score_military_county } }
         10 = { trigger = { gpa_can_plan_type = { TYPE = great_wall } } gpa_try_plan_capital_or_realm = { TYPE = great_wall } }
         10 = { trigger = { gpa_can_plan_type = { TYPE = great_wall_extend_to_shanhai_pass } } gpa_try_plan_capital_or_realm = { TYPE = great_wall_extend_to_shanhai_pass } }
         10 = { trigger = { gpa_can_plan_type = { TYPE = great_wall_extend_to_liaodong } } gpa_try_plan_capital_or_realm = { TYPE = great_wall_extend_to_liaodong } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = grand_canals } } gpa_try_plan_grand_canal = yes }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = mandala_capital_01 } } gpa_try_plan_capital = { TYPE = mandala_capital_01 } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = mandala_capital_02 } } gpa_try_plan_capital = { TYPE = mandala_capital_02 } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = mandala_capital_03 } } gpa_try_plan_capital = { TYPE = mandala_capital_03 } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = mandala_capital_04 } } gpa_try_plan_capital = { TYPE = mandala_capital_04 } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = mandala_capital_05 } } gpa_try_plan_capital = { TYPE = mandala_capital_05 } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = grand_canals } } gpa_try_plan_smart_realm = { TYPE = grand_canals SCORE = gpa_score_dev_county } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = mandala_capital_01 } } gpa_try_plan_capital = { TYPE = mandala_capital_01 } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = mandala_capital_02 } } gpa_try_plan_capital = { TYPE = mandala_capital_02 } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = mandala_capital_03 } } gpa_try_plan_capital = { TYPE = mandala_capital_03 } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = mandala_capital_04 } } gpa_try_plan_capital = { TYPE = mandala_capital_04 } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = mandala_capital_05 } } gpa_try_plan_capital = { TYPE = mandala_capital_05 } }
     }
 }
 
 gpa_pick_republic_project_effect = {
     random_list = {
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_civic_works } } gpa_try_plan_capital = { TYPE = gdp_republic_civic_works } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_expand_great_plaza_project } } gpa_try_plan_capital = { TYPE = gdp_republic_expand_great_plaza_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_loggia_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_loggia_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_statute_hall_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_statute_hall_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_council_chamber_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_council_chamber_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_debt_office_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_debt_office_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_civic_hospital_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_civic_hospital_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_weigh_house_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_weigh_house_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_clock_tower_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_clock_tower_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_civic_ward_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_civic_ward_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_league_chapter_house_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_league_chapter_house_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_podesta_residence_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_podesta_residence_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_fountain_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_fountain_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_saint_sanctuary_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_saint_sanctuary_project } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = gdp_republic_great_plaza_basilica_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_basilica_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_civic_works } } gpa_try_plan_capital = { TYPE = gdp_republic_civic_works } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_expand_great_plaza_project } } gpa_try_plan_capital = { TYPE = gdp_republic_expand_great_plaza_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_loggia_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_loggia_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_statute_hall_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_statute_hall_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_council_chamber_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_council_chamber_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_debt_office_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_debt_office_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_civic_hospital_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_civic_hospital_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_weigh_house_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_weigh_house_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_clock_tower_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_clock_tower_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_civic_ward_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_civic_ward_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_league_chapter_house_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_league_chapter_house_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_podesta_residence_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_podesta_residence_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_fountain_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_fountain_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_saint_sanctuary_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_saint_sanctuary_project } }
+        10 = { trigger = { gpa_capital_has_valid_target = { TYPE = gdp_republic_great_plaza_basilica_project } } gpa_try_plan_capital = { TYPE = gdp_republic_great_plaza_basilica_project } }
     }
 }
 
 gpa_pick_church_project_effect = {
     random_list = {
-        10 = { trigger = { gpa_can_plan_type = { TYPE = pam_cathedral_01 } } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_01 } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = pam_cathedral_02 } } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_02 } }
-        10 = { trigger = { gpa_can_plan_type = { TYPE = pam_cathedral_03 } } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_03 } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = pam_cathedral_01 } } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_01 } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = pam_cathedral_02 } } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_02 } }
+        10 = { trigger = { gpa_realm_has_valid_target = { TYPE = pam_cathedral_03 } } gpa_try_plan_capital_or_realm = { TYPE = pam_cathedral_03 } }
     }
 }
 
@@ -632,6 +601,10 @@ gpa_pick_balanced_category_effect = {
         10 = { trigger = { gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
         10 = { trigger = { gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
     }
+    if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
+    if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
+    if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
+    if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
 }
 
 # ------------------------------------------------------------------------------
@@ -916,9 +889,9 @@ gpa_ai_fund_step_effect = {
 # ------------------------------------------------------------------------------
 gpa_player_pick_effect = {
     if = { limit = { gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
-    else_if = { limit = { gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
-    else_if = { limit = { gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
-    else_if = { limit = { gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
+    if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
+    if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
+    if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
 }
 
 gpa_player_autostart_effect = {
