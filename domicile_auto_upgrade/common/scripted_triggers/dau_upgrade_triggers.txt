@@ -362,6 +362,7 @@ dau_upgrade_can_found_regular_district_trigger = {
 			dau_upgrade_settled_holding_trigger = yes
 			NOT = { province_has_district = bureaucratic_district }
 			bureaucratic_district_trigger = yes
+			province_size_level >= 3
 			trigger_if = {
 				limit = {
 					province_owner = { NOT = { government_has_flag = government_is_administrative } }

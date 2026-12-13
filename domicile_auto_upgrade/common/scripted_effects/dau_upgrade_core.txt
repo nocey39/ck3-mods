@@ -457,6 +457,9 @@ dau_upgrade_clear_province_effect = {
 	remove_variable = dau_food_local_short
 	remove_variable = dau_food_market_short
 	remove_variable = dau_growth_deferred
+	remove_variable = dau_control_low
+	remove_variable = dau_control_severe
+	remove_variable = dau_size_slot_drop
 	remove_variable = dau_gov_net
 	remove_variable = dau_gov_crisis
 	remove_variable = dau_up_target_built
@@ -616,8 +619,35 @@ dau_upgrade_rate_candidate_effect = {
 
 	# 治理增益只计未满 100 部分；基准值越低权重越高（1 至 2 倍），负向扣减如实保留。
 	remove_variable = dau_gov_crisis
+	remove_variable = dau_control_low
+	remove_variable = dau_control_severe
+	remove_variable = dau_size_slot_drop
 	if = {
 		limit = { exists = county }
+		if = {
+			limit = { county.county_control_baseline < 50 }
+			set_variable = dau_control_low
+			if = {
+				limit = { county.county_control_baseline < 25 }
+				set_variable = dau_control_severe
+			}
+			# 控制力危机期新建常规区划时，若直属/附属地产无法再建城墙或官僚区，
+			# 赋予可解锁控制力建筑的区划轻量救急引导（仍严格低于城墙 +15 / 官僚 +10）。
+			if = {
+				limit = {
+					scope:dau_up_payer = { var:dau_up_eval_kind = 2 }
+					var:dau_econ_control <= 0
+					OR = {
+						scope:dau_native_building = building_type:pb_guild_01
+						scope:dau_native_building = building_type:pb_patrician_01
+						scope:dau_native_building = building_type:pb_temple_01
+						scope:dau_native_building = building_type:pb_port_01
+						scope:dau_native_building = building_type:pb_manor_houses_01
+					}
+				}
+				set_variable = { name = dau_econ_control value = 2 }
+			}
+		}
 		if = {
 			limit = { var:dau_econ_control > 0 }
 			set_variable = {
@@ -643,19 +673,33 @@ dau_upgrade_rate_candidate_effect = {
 	if = {
 		limit = {
 			exists = county
-			var:dau_gov_net > 0
 			OR = {
-				AND = { county.county_control_baseline < 50 var:dau_econ_control > 0 }
-				AND = { county.base_popular_opinion < 0 var:dau_econ_opinion > 0 }
+				AND = {
+					county.county_control_baseline < 70
+					var:dau_econ_control > 0
+					var:dau_gov_net >= 0
+				}
+				AND = {
+					county.base_popular_opinion < 0
+					var:dau_econ_opinion > 0
+					var:dau_gov_net > 0
+					trigger_if = {
+						limit = { has_variable = dau_control_low }
+						var:dau_econ_control >= 0
+					}
+				}
 			}
 		}
 		set_variable = dau_gov_crisis
 	}
 
-	# 满规模且市场既不缺粮也不吃紧时，忽略可选舒适度类 1 级提醒，避免抢占治理与经济。
+	# 满规模或控制力危机期，且市场既不缺主粮也不吃紧时，忽略可选舒适度类 1 级提醒，避免抢占治理救急。
 	if = {
 		limit = {
-			province_size_baseline >= define:NProvince|MAX_PROVINCE_SIZE_VALUE
+			OR = {
+				province_size_baseline >= define:NProvince|MAX_PROVINCE_SIZE_VALUE
+				has_variable = dau_control_low
+			}
 			NOT = { has_variable = dau_food_short }
 			has_variable = dau_market_helps_food
 			var:dau_market_helps_food = 1
@@ -669,17 +713,30 @@ dau_upgrade_rate_candidate_effect = {
 		remove_variable = dau_market_helps_food
 	}
 
-	# === 8 档决策判定 ===
-	# 0. 红线保护：预计进一步拉低规模跌破当前值，退出排序。
+	# 仅当负规模建筑会真正拉穿“已占满常规区划槽的奇数门槛（3/5/7/9 级）”时触发红线保护；
+	# 普通乡村稳态建筑（如 2 级地产的草场与牧场）不再被一刀切永久封杀。
 	if = {
 		limit = {
 			var:dau_econ_growth < 0
-			scope:dau_size_lead < { value = 0 subtract = var:dau_econ_growth }
+			free_district_slots <= 0
+			OR = {
+				province_size_level = 3
+				province_size_level = 5
+				province_size_level = 7
+				province_size_level = 9
+			}
+			province_size_baseline < {
+				value = province_size_level
+				multiply = define:NProvince|PROVINCE_SIZE_LEVEL_STEP
+				subtract = var:dau_econ_growth
+			}
 		}
-		set_variable = { name = dau_up_cand_tier value = 0 }
+		set_variable = dau_size_slot_drop
 	}
-	# 8. 救断粮：市场主粮红字直供，或本省真饿时的本地补粮。
-	else_if = {
+
+	# === 8 档决策判定 ===
+	# 8. 救断粮：市场主粮红字直供，或本省真饿时的本地补粮（不受负规模拦截）。
+	if = {
 		limit = {
 			NOT = { has_variable = dau_market_blocked }
 			OR = {
@@ -700,7 +757,7 @@ dau_upgrade_rate_candidate_effect = {
 		}
 		set_variable = { name = dau_up_cand_tier value = 7 }
 	}
-	# 6. 治理危机救急（控制力 < 50 或民心 < 0），或满槽卡死时优先扩槽破局。
+	# 6. 治理救急（控制力 < 70 提前补控，或民心 < 0），或满槽卡死时优先扩槽破局。
 	else_if = {
 		limit = {
 			OR = {
@@ -709,36 +766,63 @@ dau_upgrade_rate_candidate_effect = {
 					var:dau_econ_slots > 0
 					free_building_slots <= 0
 					var:dau_gov_net >= 0
+					trigger_if = {
+						limit = { has_variable = dau_control_low }
+						var:dau_econ_control >= 0
+					}
 				}
 			}
 		}
 		set_variable = { name = dau_up_cand_tier value = 6 }
 	}
-	# 5. 阶梯推规模：食物安全、未封顶且基准值领先当前规模 < 150。
+	# 0. 红线保护：防止负规模拉穿已占满区划槽的奇数规模门槛，或深度低控期（< 25）继续修建扣控制力建筑。
+	else_if = {
+		limit = {
+			OR = {
+				has_variable = dau_size_slot_drop
+				AND = {
+					has_variable = dau_control_severe
+					var:dau_econ_control < 0
+				}
+			}
+		}
+		set_variable = { name = dau_up_cand_tier value = 0 }
+	}
+	# 5. 阶梯推规模：食物与控制力安全、未封顶且基准值领先当前规模 < 150。
 	else_if = {
 		limit = {
 			NOT = { has_variable = dau_food_short }
+			NOT = { has_variable = dau_control_low }
 			var:dau_econ_growth > 0
 			scope:dau_size_lead < 150
 			var:dau_gov_net >= 0
+			var:dau_econ_control >= 0
 		}
 		set_variable = { name = dau_up_cand_tier value = 5 }
 	}
-	# 4. 稳态治理：拉满民众好感度与控制力基准值至 100。
+	# 4. 稳态治理：拉满民众好感度与控制力基准值至 100（低控期不把扣控制力建筑错判为正面治理）。
 	else_if = {
-		limit = { var:dau_gov_net > 0 }
+		limit = {
+			var:dau_gov_net > 0
+			trigger_if = {
+				limit = { has_variable = dau_control_low }
+				var:dau_econ_control >= 0
+			}
+		}
 		set_variable = { name = dau_up_cand_tier value = 4 }
 	}
-	# 3. 超前推规模：民心控制拉满后，余力把基准值继续推向 1000。
+	# 3. 超前推规模：民心控制安全后，余力把基准值继续推向 1000。
 	else_if = {
 		limit = {
 			NOT = { has_variable = dau_food_short }
+			NOT = { has_variable = dau_control_low }
 			var:dau_econ_growth > 0
 			var:dau_gov_net >= 0
+			var:dau_econ_control >= 0
 		}
 		set_variable = { name = dau_up_cand_tier value = 3 }
 	}
-	# 0. 本省真饿时暂停纯扩规模（7 天短冷却）；仅市场缺粮而本省余粮充足时降到最末兜底档（1 档），避免永久空槽罢工。
+	# 0. 本省真饿时暂停纯扩规模（7 天短冷却）。
 	else_if = {
 		limit = {
 			has_variable = dau_food_local_short
@@ -747,10 +831,18 @@ dau_upgrade_rate_candidate_effect = {
 		set_variable = { name = dau_up_cand_tier value = 0 }
 		set_variable = dau_growth_deferred
 	}
+	# 1. 兜底档：市场缺粮/低控期（< 50）纯扩规模、低控期轻扣控制力建筑，以及稳态下不破槽的负规模乡村升级（避免永久罢工）。
 	else_if = {
 		limit = {
-			has_variable = dau_food_market_short
-			var:dau_econ_growth > 0
+			OR = {
+				AND = { has_variable = dau_food_market_short var:dau_econ_growth > 0 }
+				AND = { has_variable = dau_control_low var:dau_econ_growth > 0 }
+				AND = { has_variable = dau_control_low var:dau_econ_control < 0 }
+				AND = {
+					var:dau_econ_growth < 0
+					scope:dau_size_lead < { value = 0 subtract = var:dau_econ_growth }
+				}
+			}
 		}
 		set_variable = { name = dau_up_cand_tier value = 1 }
 	}
@@ -892,6 +984,9 @@ dau_upgrade_rate_candidate_effect = {
 
 	# 清理全部临时画像与市场变量，保持省份零残留
 	remove_variable = dau_local_supply
+	remove_variable = dau_control_low
+	remove_variable = dau_control_severe
+	remove_variable = dau_size_slot_drop
 	remove_variable = dau_gov_net
 	remove_variable = dau_gov_crisis
 	remove_variable = dau_econ_tax

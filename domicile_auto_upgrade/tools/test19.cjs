@@ -62,6 +62,8 @@ function run(code,s,vars={}){
  if(k==='has_province_modifier')return !!s.local
  if(k==='barony.trade_market.trade_market_owner')return ok(v)
  if(k==='free_building_slots')return s.slots<=+v
+ if(k==='free_district_slots')return (s.districtSlots??0)<=+v
+ if(k==='trigger_if')return !ok(v[0][2])||ok(v.slice(1))
  if(k==='province_has_district')return s.district===v||!!s[v]
  if(['has_holding','is_district_type','has_stationed_regiment','is_at_war','ai_urban_push_trigger'].includes(k))return v==='no'?!s[k]:!!s[k]
  if(k.startsWith('dau_upgrade_'))return ok(parse(block(triggers,k)))
@@ -299,12 +301,28 @@ assert(mktOnlyEcon.dau_up_cand_tier > mktOnlyGrowth.dau_up_cand_tier)
 // Crisis governance overrides size push
 assert.equal(rank({...well,dau_econ_control:2,'county.county_control_baseline':31}),6)
 assert.equal(rank({...well,province_size_baseline:1000}),2)
-// Size protection red line
-const inn={dau_econ_growth:-10,'scope:dau_size_lead':670-997}
+// Size protection: only hard-veto when dropping an occupied odd-level district-slot threshold (3/5/7/9);
+// steady-state rural buildings (e.g. Liaoshan Size 2 meadowlands_pastures_2) drop to Tier 1 fallback instead of stalling forever!
+const inn={dau_econ_growth:-10,'scope:dau_size_lead':670-997,districtSlots:0}
 assert.equal(rank(inn),0)
 assert.equal(rank({...inn,dau_econ_opinion:2}),0)
 assert.equal(rank({...inn,'scope:dau_size_lead':9}),0)
-assert.equal(rank({...inn,'scope:dau_size_lead':10}),2)
+assert.equal(rank({...inn,province_size_baseline:310,'scope:dau_size_lead':10}),2)
+assert.equal(rank({dau_econ_growth:-10,province_size:200,province_size_level:2,province_size_baseline:200,'scope:dau_size_lead':0,districtSlots:0}),1)
+assert.equal(rank({dau_econ_growth:-10,province_size:300,province_size_level:3,province_size_baseline:300,'scope:dau_size_lead':0,districtSlots:1}),1)
+assert.equal(rank({dau_econ_growth:-10,province_size:300,province_size_level:3,province_size_baseline:300,'scope:dau_size_lead':0,districtSlots:0,dau_market_helps_food:2}),8)
+assert.equal(rank({dau_econ_growth:-10,province_size:300,province_size_level:3,province_size_baseline:300,'scope:dau_size_lead':0,districtSlots:0,dau_econ_control:5,'county.county_control_baseline':-33}),6)
+// Control crisis (-33 Taiyuan): control rescue beats size push & comforts; negative-control buildings vetoed; pure size push demoted to Tier 1; control-enabling districts enter Tier 6
+const taiyuan={'county.county_control_baseline':-33,'county.base_popular_opinion':36}
+assert.equal(rank({...taiyuan,dau_econ_control:5}),6)
+assert.equal(rank({...taiyuan,dau_econ_control:5,dau_market_helps_food:1}),6)
+assert.equal(rank({...taiyuan,dau_econ_growth:20}),1)
+assert.equal(rank({...taiyuan,dau_econ_control:-1,dau_econ_opinion:1.2,dau_econ_growth:26}),0)
+assert.equal(rank({...taiyuan,dau_econ_control:-1,dau_econ_opinion:1}),0)
+assert.equal(rank({...taiyuan,dau_up_eval_kind:2,building:'building_type:pb_guild_01',dau_econ_growth:10}),6)
+assert(evaluate({...taiyuan,dau_up_eval_kind:2,building:'building_type:pb_walls_01',dau_econ_control:15}).dau_up_cand_score > evaluate({...taiyuan,dau_up_eval_kind:2,building:'building_type:pb_guild_01',dau_econ_growth:10}).dau_up_cand_score)
+assert.equal(rank({'county.county_control_baseline':60,dau_econ_control:5}),6)
+assert.equal(rank({'county.county_control_baseline':70,dau_econ_control:5}),4)
 // Proactive next-level local food upgrade (tier 7 beats tier 5 size push; local starvation -> tier 8)
 const prep={province_size:997,province_size_level:9,province_size_baseline:1000,dau_up_eval_kind:0,id:'guild_charities_2'}
 assert.equal(rank(prep),7)
@@ -325,13 +343,13 @@ assert(control.dau_up_cand_tier > opinion.dau_up_cand_tier)
 const walls=evaluate({...wei,dau_econ_control:15,dau_econ_growth:10})
 const marketDistrict=evaluate({...wei,dau_econ_growth:20})
 assert.equal(walls.dau_up_cand_tier,6)
-assert.equal(marketDistrict.dau_up_cand_tier,5)
+assert.equal(marketDistrict.dau_up_cand_tier,1)
 // At max size with no shortage and no tight market, optional comforts warning yields to governance crisis
 assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:1,dau_econ_control:5}),6)
 // At max size when market food IS tight, keep tier 7 proactive market food support
 assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:1,dau_market_food_tight:true,dau_econ_control:5}),7)
 assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:2}),8)
-assert.equal(rank({...wei,dau_econ_control:-5,dau_econ_opinion:1}),2)
+assert.equal(rank({...wei,dau_econ_control:-5,dau_econ_opinion:1}),0)
 
 // Local starving: direct market food (+20) beats small local cookshops (+5), while large terrace (+20) ties on food
 const starvingMarketFood=evaluate({local:true,dau_market_food_shortage:true,dau_market_helps_food:2})

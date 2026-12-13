@@ -127,7 +127,11 @@ dau_economy_apply_building_profile_effect = {
             building_type:prerogative_chancery_01 = { dau_econ_p_1_effect = yes }
             building_type:ramparts_1 = { dau_econ_p_1_effect = yes }
             building_type:reception_rooms_1 = { dau_econ_p_1_effect = yes }
-            building_type:reckoning_school_01 = { dau_econ_p_1_effect = yes }
+            building_type:reckoning_school_01 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 2 add = { value = 1 multiply = 0.6 } } }
+                set_variable = { name = dau_econ_max_core value = { value = 0 add = { value = 10 multiply = 0.25 } add = { value = 1 multiply = 0.15 } } }
+                set_variable = { name = dau_econ_days value = construction_time_6_months }
+            }
             building_type:ribat_1 = { dau_econ_p_1_effect = yes }
             building_type:rice_thatching_1 = { dau_econ_p_1_effect = yes }
             building_type:royal_armory_01 = { dau_econ_p_1_effect = yes }
@@ -142,7 +146,11 @@ dau_economy_apply_building_profile_effect = {
             building_type:temple_citadel_shrine_1 = { dau_econ_p_1_effect = yes }
             building_type:tinkerers_shops_1 = { dau_econ_p_1_effect = yes }
             building_type:tower_of_silence_01 = { dau_econ_p_1_effect = yes }
-            building_type:town_liberties_court_01 = { dau_econ_p_1_effect = yes }
+            building_type:town_liberties_court_01 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = -1 } }
+                set_variable = { name = dau_econ_opinion value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_6_months }
+            }
             building_type:tribe_sacred_grove_1 = { dau_econ_p_1_effect = yes }
             building_type:tribe_warriors_compound_1 = { dau_econ_p_1_effect = yes }
             building_type:trophy_hall_1 = { dau_econ_p_1_effect = yes }
@@ -271,7 +279,10 @@ dau_economy_apply_building_profile_effect = {
             building_type:prerogative_chancery_02 = { dau_econ_p_2_effect = yes }
             building_type:ramparts_2 = { dau_econ_p_2_effect = yes }
             building_type:reception_rooms_2 = { dau_econ_p_2_effect = yes }
-            building_type:reckoning_school_02 = { dau_econ_p_2_effect = yes }
+            building_type:reckoning_school_02 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_9_months }
+            }
             building_type:ribat_2 = { dau_econ_p_2_effect = yes }
             building_type:rice_thatching_2 = { dau_econ_p_2_effect = yes }
             building_type:royal_armory_02 = { dau_econ_p_2_effect = yes }
@@ -287,7 +298,11 @@ dau_economy_apply_building_profile_effect = {
             building_type:tallow_rendering_2 = { dau_econ_p_2_effect = yes }
             building_type:temple_citadel_shrine_2 = { dau_econ_p_2_effect = yes }
             building_type:tinkerers_shops_2 = { dau_econ_p_2_effect = yes }
-            building_type:town_liberties_court_02 = { dau_econ_p_2_effect = yes }
+            building_type:town_liberties_court_02 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = -1 } }
+                set_variable = { name = dau_econ_opinion value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_9_months }
+            }
             building_type:tribe_sacred_grove_2 = { dau_econ_p_2_effect = yes }
             building_type:tribe_warriors_compound_2 = { dau_econ_p_2_effect = yes }
             building_type:trophy_hall_2 = { dau_econ_p_2_effect = yes }
@@ -414,7 +429,10 @@ dau_economy_apply_building_profile_effect = {
             building_type:prerogative_chancery_03 = { dau_econ_p_3_effect = yes }
             building_type:ramparts_3 = { dau_econ_p_3_effect = yes }
             building_type:reception_rooms_3 = { dau_econ_p_3_effect = yes }
-            building_type:reckoning_school_03 = { dau_econ_p_3_effect = yes }
+            building_type:reckoning_school_03 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_1_year }
+            }
             building_type:ribat_3 = { dau_econ_p_3_effect = yes }
             building_type:rice_thatching_3 = { dau_econ_p_3_effect = yes }
             building_type:royal_armory_03 = { dau_econ_p_3_effect = yes }
@@ -428,7 +446,11 @@ dau_economy_apply_building_profile_effect = {
             building_type:tallow_rendering_3 = { dau_econ_p_3_effect = yes }
             building_type:temple_citadel_shrine_3 = { dau_econ_p_3_effect = yes }
             building_type:tinkerers_shops_3 = { dau_econ_p_3_effect = yes }
-            building_type:town_liberties_court_03 = { dau_econ_p_3_effect = yes }
+            building_type:town_liberties_court_03 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = -1 } }
+                set_variable = { name = dau_econ_opinion value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_1_year }
+            }
             building_type:trophy_hall_3 = { dau_econ_p_3_effect = yes }
             building_type:verderers_hall_03 = { dau_econ_p_3_effect = yes }
             building_type:victualing_depots_3 = { dau_econ_p_3_effect = yes }
@@ -553,7 +575,10 @@ dau_economy_apply_building_profile_effect = {
             building_type:prerogative_chancery_04 = { dau_econ_p_4_effect = yes }
             building_type:ramparts_4 = { dau_econ_p_4_effect = yes }
             building_type:reception_rooms_4 = { dau_econ_p_4_effect = yes }
-            building_type:reckoning_school_04 = { dau_econ_p_4_effect = yes }
+            building_type:reckoning_school_04 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_3_years }
+            }
             building_type:ribat_4 = { dau_econ_p_4_effect = yes }
             building_type:rice_thatching_5 = { dau_econ_p_4_effect = yes }
             building_type:royal_armory_04 = { dau_econ_p_4_effect = yes }
@@ -569,7 +594,11 @@ dau_economy_apply_building_profile_effect = {
             building_type:tallow_rendering_5 = { dau_econ_p_4_effect = yes }
             building_type:temple_citadel_shrine_4 = { dau_econ_p_4_effect = yes }
             building_type:tinkerers_shops_4 = { dau_econ_p_4_effect = yes }
-            building_type:town_liberties_court_04 = { dau_econ_p_4_effect = yes }
+            building_type:town_liberties_court_04 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = -1 } }
+                set_variable = { name = dau_econ_opinion value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_3_years }
+            }
             building_type:trophy_hall_4 = { dau_econ_p_4_effect = yes }
             building_type:verderers_hall_04 = { dau_econ_p_4_effect = yes }
             building_type:victualing_depots_4 = { dau_econ_p_4_effect = yes }
@@ -678,7 +707,10 @@ dau_economy_apply_building_profile_effect = {
             building_type:prerogative_chancery_05 = { dau_econ_p_5_effect = yes }
             building_type:ramparts_5 = { dau_econ_p_5_effect = yes }
             building_type:reception_rooms_5 = { dau_econ_p_5_effect = yes }
-            building_type:reckoning_school_05 = { dau_econ_p_5_effect = yes }
+            building_type:reckoning_school_05 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_5_years }
+            }
             building_type:ribat_5 = { dau_econ_p_5_effect = yes }
             building_type:royal_armory_05 = { dau_econ_p_5_effect = yes }
             building_type:scout_camps_5 = { dau_econ_p_5_effect = yes }
@@ -688,7 +720,11 @@ dau_economy_apply_building_profile_effect = {
             building_type:state_granary_05 = { dau_econ_p_5_effect = yes }
             building_type:survey_office_05 = { dau_econ_p_5_effect = yes }
             building_type:tinkerers_shops_5 = { dau_econ_p_5_effect = yes }
-            building_type:town_liberties_court_05 = { dau_econ_p_5_effect = yes }
+            building_type:town_liberties_court_05 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = -1 } }
+                set_variable = { name = dau_econ_opinion value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_days value = construction_time_5_years }
+            }
             building_type:trophy_hall_5 = { dau_econ_p_5_effect = yes }
             building_type:verderers_hall_05 = { dau_econ_p_5_effect = yes }
             building_type:victualing_depots_5 = { dau_econ_p_5_effect = yes }
@@ -1298,17 +1334,29 @@ dau_economy_apply_building_profile_effect = {
             building_type:pb_tribal_military_01 = { dau_econ_p_36_effect = yes }
             building_type:pb_tribal_wanua_01 = { dau_econ_p_36_effect = yes }
             building_type:bailiwick_02 = { dau_econ_p_37_effect = yes }
-            building_type:governance_district_02 = { dau_econ_p_37_effect = yes }
+            building_type:governance_district_02 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_slots value = { value = 0 add = 1 } }
+                set_variable = { name = dau_econ_days value = district_tier_2_construction_time }
+            }
             building_type:military_duchy_building_02 = { dau_econ_p_37_effect = yes }
             building_type:pb_tribal_military_02 = { dau_econ_p_37_effect = yes }
             building_type:pb_tribal_wanua_02 = { dau_econ_p_37_effect = yes }
             building_type:bailiwick_03 = { dau_econ_p_38_effect = yes }
-            building_type:governance_district_03 = { dau_econ_p_38_effect = yes }
+            building_type:governance_district_03 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 3 } }
+                set_variable = { name = dau_econ_slots value = { value = 0 add = 1 } }
+                set_variable = { name = dau_econ_days value = district_tier_3_construction_time }
+            }
             building_type:military_duchy_building_03 = { dau_econ_p_38_effect = yes }
             building_type:pb_tribal_military_03 = { dau_econ_p_38_effect = yes }
             building_type:pb_tribal_wanua_03 = { dau_econ_p_38_effect = yes }
             building_type:bailiwick_04 = { dau_econ_p_39_effect = yes }
-            building_type:governance_district_04 = { dau_econ_p_39_effect = yes }
+            building_type:governance_district_04 = {
+                set_variable = { name = dau_econ_control value = { value = 0 add = 2 } }
+                set_variable = { name = dau_econ_slots value = { value = 0 add = 1 } }
+                set_variable = { name = dau_econ_days value = district_tier_4_construction_time }
+            }
             building_type:military_duchy_building_04 = { dau_econ_p_39_effect = yes }
             building_type:pb_tribal_military_04 = { dau_econ_p_39_effect = yes }
             building_type:pb_tribal_wanua_04 = { dau_econ_p_39_effect = yes }
@@ -4300,9 +4348,9 @@ dau_economy_apply_building_profile_effect = {
                 set_variable = { name = dau_econ_days value = slow_construction_time }
             }
             building_type:governance_district_01 = {
-                set_variable = { name = dau_econ_control value = { value = 0 add = 5 } }
+                set_variable = { name = dau_econ_control value = { value = 0 add = 10 } }
                 set_variable = { name = dau_econ_slots value = { value = 0 add = 1 } }
-                set_variable = { name = dau_econ_max_core value = { value = 0 add = { value = 5 multiply = 0.25 } } }
+                set_variable = { name = dau_econ_max_core value = { value = 0 add = { value = 17 multiply = 0.25 } } }
                 set_variable = { name = dau_econ_days value = district_tier_1_construction_time }
             }
             building_type:grain_resource_building_1 = {
