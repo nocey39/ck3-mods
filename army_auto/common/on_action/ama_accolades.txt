@@ -29,6 +29,27 @@ ama_acc_load = {
     }
 }
 
+ama_acc_startup_check = {
+    effect = {
+        if = {
+            limit = {
+                ama_acc_available_trigger = yes
+                OR = {
+                    var:ama_acc_auto_create ?= 1
+                    var:ama_acc_auto_successor ?= 1
+                }
+            }
+            ama_acc_check_effect = yes
+        }
+    }
+}
+
+ama_acc_create_followup = {
+    effect = {
+        ama_acc_finalize_pending_effect = yes
+    }
+}
+
 ama_acc_secondary_followup = {
     effect = {
         if = {

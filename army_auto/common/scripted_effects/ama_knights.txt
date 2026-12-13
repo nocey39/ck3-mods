@@ -59,12 +59,13 @@ ama_knight_inherit_effect = {
 # Knight Auto-Management (Character scope)
 # ==============================================================================
 ama_knight_evaluate_one_effect = {
-    # Hard safety rule: never forbid Acclaimed Knights or Accolade Successors.
+    # Hard safety rule: never forbid Acclaimed Knights, Accolade Successors, or pending accolade knights.
     if = {
         limit = {
             OR = {
                 is_acclaimed = yes
                 is_accolade_successor = yes
+                scope:ama_k_owner = { var:ama_acc_pending_knight ?= prev }
             }
         }
         set_knight_status = force
@@ -201,6 +202,7 @@ ama_acc_fill_one_successor_effect = {
                     is_accolade_successor = no
                     highest_held_title_tier <= tier_barony
                     prowess >= 8
+                    is_potential_knight = yes
                     can_be_knight_trigger = { ARMY_OWNER = scope:owner }
                     ama_acc_fit_trigger = { TYPE = scope:ama_acc_need_type }
                     trigger_if = {
@@ -227,6 +229,7 @@ ama_acc_fill_one_successor_effect = {
                     is_accolade_successor = no
                     highest_held_title_tier <= tier_barony
                     prowess >= 8
+                    is_potential_knight = yes
                     can_be_knight_trigger = { ARMY_OWNER = scope:owner }
                     ama_acc_fit_trigger = { TYPE = scope:ama_acc_need_type }
                     trigger_if = {

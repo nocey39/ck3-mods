@@ -25,7 +25,7 @@ widget = {
         datamodel = "[GetPlayer.MakeScope.GetList('ama_size_requests_1')]"
         item = { ama_size_request = {} }
     }
-    # Hidden host widgets for zero-override accolade secondary attribute assignment
+    # Hidden host widgets for accolade secondary attribute assignment & silent star leveling
     vbox = {
         size = { 1 1 }
         alwaystransparent = yes
@@ -38,22 +38,28 @@ widget = {
         datamodel = "[GetPlayer.MakeScope.GetList('ama_acc_requests_1')]"
         item = { ama_acc_request_widget = {} }
     }
-    # Zero-override auto-close for the accolade_view popup triggered by create_accolade
+    # Watchdog (verbatim 6f01709): guarantees silent/auto accolade_view flags can never get stuck
     widget = {
         size = { 1 1 }
         alwaystransparent = yes
         state = {
-            name = "ama_acc_close_popup_fast"
-            trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, IsGameViewOpen('accolade_view'))]"
-            on_start = "[CloseGameView('accolade_view')]"
-            duration = 0.25
+            name = "ama_acc_failed_to_open"
+            trigger_when = "[GetVariableSystem.Exists('ama_acc_auto_view')]"
+            duration = 1.5
+            on_finish = "[GetScriptedGui('ama_acc_abort_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
             on_finish = "[CloseGameView('accolade_view')]"
-            on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+            on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
+            on_finish = "[GetVariableSystem.Clear('ama_acc_silent_view')]"
         }
+    }
+    # Safety cleanup if create_accolade did not trigger an accolade_view popup
+    widget = {
+        size = { 1 1 }
+        alwaystransparent = yes
         state = {
             name = "ama_acc_expire_popup_guard"
             trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(IsGameViewOpen('accolade_view')))]"
-            duration = 0.4
+            duration = 1.0
             on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         }
     }
@@ -72,6 +78,18 @@ types ama_types {
                 duration = 0.1
                 on_finish = "[PostCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))))]"
                 on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)]"
+            }
+        }
+        widget = {
+            size = { 1 1 }
+            alwaystransparent = yes
+            state = {
+                name = "ama_acc_open_view"
+                trigger_when = "[And3(And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'), And(Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetVariableSystem.Exists('ama_acc_silent_view'))))]"
+                duration = 0.1
+                on_finish = "[GetVariableSystem.Set('ama_acc_silent_view', 'true')]"
+                on_finish = "[GetVariableSystem.Set('ama_acc_auto_view', 'true')]"
+                on_finish = "[OpenGameViewData('accolade_view', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.GetID)]"
             }
         }
     }

@@ -421,6 +421,12 @@ ama_acc_complete_gui = {
     }
 }
 
+ama_acc_abort_gui = {
+    scope = character
+    is_valid = { has_variable = ama_acc_request }
+    effect = { ama_acc_clear_request_effect = yes }
+}
+
 ama_acc_clear_popup_gui = {
     scope = character
     is_valid = { has_variable = ama_acc_suppress_popup }

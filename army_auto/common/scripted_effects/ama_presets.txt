@@ -122,7 +122,8 @@ ama_apply_rules_effect = {
                     var:ama_acc_auto_successor ?= 1
                 }
             }
-            ama_acc_check_effect = yes
+            # Defer 1 day so create_accolade never pops up during initial game load before MAA recruit
+            trigger_event = { on_action = ama_acc_startup_check days = 1 }
         }
     }
 }
