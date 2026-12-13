@@ -6,6 +6,7 @@
     effect = {
         hidden_effect = {
             fa_initialize_settings_effect = yes
+            fa_update_perk_full_status_effect = yes
             set_variable = fa_panel_open
         }
     }

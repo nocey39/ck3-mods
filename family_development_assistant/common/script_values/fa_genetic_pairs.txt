@@ -1,4 +1,8 @@
-﻿# Pair estimates, derived from vanilla's inheritance chances. These are ranking values.
+﻿# ==============================================================================
+# Character Development Assistant v0.4.0 - Genetic Pair Scoring & Kin Breeding
+# ==============================================================================
+# Pair estimates derived from vanilla CK3 inheritance chances.
+
 fa_genetic_intellect_positive = {
     value = 0.008
     if = { limit = { has_trait = intellect_good scope:fa_marriage_subject = { has_trait = intellect_good } } value = 0.8 }
@@ -103,45 +107,79 @@ fa_genetic_pair_score = {
     if = {
         limit = { scope:fa_marriage_subject.dynasty ?= { has_dynasty_modifier = strong_blood } }
         add = {
-        value = fa_genetic_intellect_top
-        multiply = fa_genetic_physique_top
-        multiply = fa_genetic_beauty_top
-        multiply = fa_genetic_pure_blooded
-        multiply = fa_genetic_fecund
+            value = fa_genetic_intellect_top
+            multiply = fa_genetic_physique_top
+            multiply = fa_genetic_beauty_top
+            multiply = fa_genetic_pure_blooded
+            multiply = fa_genetic_fecund
             multiply = 250
         }
         add = {
-        value = fa_genetic_intellect_top
-        multiply = fa_genetic_physique_top
-        multiply = fa_genetic_beauty_top
+            value = fa_genetic_intellect_top
+            multiply = fa_genetic_physique_top
+            multiply = fa_genetic_beauty_top
             multiply = 60
         }
     }
     else = {
         add = {
-        value = fa_genetic_intellect_positive
-        multiply = fa_genetic_physique_positive
-        multiply = fa_genetic_beauty_positive
+            value = fa_genetic_intellect_positive
+            multiply = fa_genetic_physique_positive
+            multiply = fa_genetic_beauty_positive
             subtract = {
-        value = fa_genetic_intellect_below_top
-        multiply = fa_genetic_physique_below_top
-        multiply = fa_genetic_beauty_below_top
+                value = fa_genetic_intellect_below_top
+                multiply = fa_genetic_physique_below_top
+                multiply = fa_genetic_beauty_below_top
             }
             multiply = 600
         }
     }
-    # Scores still distinguish pairs when reaching all of the current targets is unlikely.
+    # Individual trait weighting ensures clean differentiation even before full combo.
     add = { value = fa_genetic_intellect_positive multiply = 2 }
     add = { value = fa_genetic_physique_positive multiply = 2 }
     add = { value = fa_genetic_beauty_positive multiply = 2 }
-    add = { value = fa_genetic_intellect_top multiply = 2 }
+    add = { value = fa_genetic_intellect_top multiply = 2.5 }
     add = { value = fa_genetic_physique_top multiply = 2 }
     add = { value = fa_genetic_beauty_top multiply = 2 }
-    add = { value = fa_genetic_pure_blooded multiply = 3 }
+    add = { value = fa_genetic_pure_blooded multiply = 5 }
     add = { value = fa_genetic_fecund multiply = 2 }
+
+    # Fertility multiplier (safe for 0-15 children too).
     multiply = {
         value = fa_genetic_fertility_estimate
         add = scope:fa_marriage_subject.fa_genetic_fertility_estimate
         divide = 2
+        min = 0.1
+    }
+
+    # Mode 3 (House Breeding): favor high-trait kin/same-dynasty pairs to concentrate
+    # common ancestors for pure_blooded mutation while still letting Gen-1 import outsiders
+    # if no strong kin exist yet.
+    if = {
+        limit = { scope:fa_marriage_owner.var:fa_marriage_mode = 3 }
+        if = {
+            limit = {
+                OR = {
+                    is_close_or_extended_family_of = scope:fa_marriage_subject
+                    is_in_list = fa_marriage_ancestors
+                    any_ancestor = { is_in_list = fa_marriage_ancestors }
+                }
+            }
+            multiply = 1.65
+        }
+        else_if = {
+            limit = {
+                exists = dynasty
+                exists = scope:fa_marriage_subject.dynasty
+                dynasty = scope:fa_marriage_subject.dynasty
+            }
+            multiply = 1.35
+        }
+    }
+
+    # Slight youth preference for female adults so 16-24 beats 29-30 on ties.
+    if = {
+        limit = { is_female = yes is_adult = yes age > 24 }
+        multiply = 0.92
     }
 }

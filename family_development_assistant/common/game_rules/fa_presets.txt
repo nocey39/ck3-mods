@@ -1,0 +1,65 @@
+﻿# Character Development Assistant v0.4.0 - 8 Streamlined Game Rules (1:1 with Panel)
+
+fa_rule_edu_mode = {
+    categories = { fa_presets }
+    default = fa_rule_edu_mode_0
+    fa_rule_edu_mode_0 = {}
+    fa_rule_edu_mode_1 = {}
+    fa_rule_edu_mode_2 = {}
+}
+
+fa_rule_edu_fixed = {
+    categories = { fa_presets }
+    default = fa_rule_edu_fixed_3
+    fa_rule_edu_fixed_1 = {}
+    fa_rule_edu_fixed_2 = {}
+    fa_rule_edu_fixed_3 = {}
+    fa_rule_edu_fixed_4 = {}
+    fa_rule_edu_fixed_5 = {}
+}
+
+fa_rule_guardians = {
+    categories = { fa_presets }
+    default = fa_rule_guardians_0
+    fa_rule_guardians_0 = {}
+    fa_rule_guardians_1 = {}
+}
+
+fa_rule_edu_scope = {
+    categories = { fa_presets }
+    default = fa_rule_edu_scope_0
+    fa_rule_edu_scope_0 = {}
+    fa_rule_edu_scope_1 = {}
+}
+
+fa_rule_perk_mode = {
+    categories = { fa_presets }
+    default = fa_rule_perk_mode_0
+    fa_rule_perk_mode_0 = {}
+    fa_rule_perk_mode_1 = {}
+    fa_rule_perk_mode_2 = {}
+}
+
+fa_rule_perk_convert = {
+    categories = { fa_presets tweaks }
+    default = fa_rule_perk_convert_0
+    fa_rule_perk_convert_0 = {}
+    fa_rule_perk_convert_1 = {}
+}
+
+fa_rule_marriage = {
+    categories = { fa_presets }
+    default = fa_rule_marriage_0
+    fa_rule_marriage_0 = {}
+    fa_rule_marriage_1 = {}
+    fa_rule_marriage_2 = {}
+    fa_rule_marriage_3 = {}
+}
+
+fa_rule_marriage_culture = {
+    categories = { fa_presets }
+    default = fa_rule_marriage_culture_1
+    fa_rule_marriage_culture_0 = {}
+    fa_rule_marriage_culture_1 = {}
+    fa_rule_marriage_culture_2 = {}
+}

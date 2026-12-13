@@ -179,3 +179,39 @@ fa_perk_tree_duty_complete_trigger = {
     has_perk = administrator_perk
 }
 
+fa_perk_tree_surveyor_complete_trigger = {
+    has_perk = mustering_the_troops_perk
+    has_perk = local_inspection_perk
+    has_perk = know_your_land_know_your_people_perk
+    has_perk = no_stone_unturned_perk
+    has_perk = travel_logs_perk
+    has_perk = local_arbitration_perk
+    has_perk = realm_charts_perk
+    has_perk = personal_touch_perk
+    has_perk = surveyor_perk
+}
+
+fa_perk_tree_wayfarer_complete_trigger = {
+    has_perk = well_prepared_perk
+    has_perk = roaming_perk
+    has_perk = far_and_wide_perk
+    has_perk = just_one_more_hill_perk
+    has_perk = of_the_people_perk
+    has_perk = local_hero_perk
+    has_perk = travel_companion_perk
+    has_perk = the_home_away_from_home_perk
+    has_perk = wayfarer_perk
+}
+
+fa_perk_tree_voyager_complete_trigger = {
+    has_perk = power_at_home_perk
+    has_perk = mercenary_contacts_perk
+    has_perk = journey_perk
+    has_perk = been_there_done_that_perk
+    has_perk = finally_there_perk
+    has_perk = souvenirs_aplenty_perk
+    has_perk = gracious_host_impeccable_guest_perk
+    has_perk = journey_planner_perk
+    has_perk = voyager_perk
+}
+

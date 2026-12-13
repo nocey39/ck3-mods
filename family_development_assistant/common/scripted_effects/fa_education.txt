@@ -1,74 +1,187 @@
-﻿fa_choose_initial_focus_effect = {
-    host ?= { save_scope_as = fa_owner }
-    if = {
-        limit = {
-            age = 6
-            scope:fa_owner ?= {
-                fa_can_configure_trigger = yes
-                fa_master_active_trigger = yes
-                has_variable = fa_mode
-                var:fa_mode > 0
-            }
-            fa_managed_child_trigger = yes
-        }
+﻿# ==============================================================================
+# Character Development Assistant v0.4.0 - Smart Education & Guardianship
+# ==============================================================================
+
+# Compute best available guardian score in scope:fa_owner's court for a given skill,
+# used by Natural Affinity mode to pick between a childhood trait's two strong skills.
+fa_find_best_court_tutor_skill_score_effect = {
+    save_scope_value_as = { name = $OUT$ value = 0 }
+    scope:fa_owner = {
         if = {
-            limit = { scope:fa_owner.var:fa_mode = 2 }
-            fa_set_focus_from_setting_effect = { SETTING = fa_fixed }
+            limit = { fa_can_be_guardian_trigger = yes }
+            save_scope_value_as = { name = $OUT$ value = fa_tutor_raw_$SKILL$ }
         }
-        else_if = {
-            limit = { has_trait = bossy }
-            fa_set_focus_from_setting_effect = { SETTING = fa_bossy }
-        }
-        else_if = {
-            limit = { has_trait = pensive }
-            fa_set_focus_from_setting_effect = { SETTING = fa_pensive }
-        }
-        else_if = {
-            limit = { has_trait = curious }
-            fa_set_focus_from_setting_effect = { SETTING = fa_curious }
-        }
-        else_if = {
-            limit = { has_trait = charming }
-            fa_set_focus_from_setting_effect = { SETTING = fa_charming }
-        }
-        else_if = {
-            limit = { has_trait = rowdy }
-            fa_set_focus_from_setting_effect = { SETTING = fa_rowdy }
+        ordered_courtier = {
+            limit = {
+                is_courtier_of = scope:fa_owner
+                host = scope:fa_owner
+                fa_can_be_guardian_trigger = yes
+            }
+            order_by = fa_tutor_raw_$SKILL$
+            max = 1
+            check_range_bounds = no
+            if = {
+                limit = { fa_tutor_raw_$SKILL$ > scope:$OUT$ }
+                save_scope_value_as = { name = $OUT$ value = fa_tutor_raw_$SKILL$ }
+            }
         }
     }
 }
 
-fa_set_focus_from_setting_effect = {
+fa_apply_fixed_focus_effect = {
     if = {
-        limit = { scope:fa_owner.var:$SETTING$ = 1 }
+        limit = { scope:fa_owner.var:fa_edu_fixed = 1 }
         set_focus = education_diplomacy
     }
     else_if = {
-        limit = { scope:fa_owner.var:$SETTING$ = 2 }
+        limit = { scope:fa_owner.var:fa_edu_fixed = 2 }
         set_focus = education_martial
     }
     else_if = {
-        limit = { scope:fa_owner.var:$SETTING$ = 3 }
+        limit = { scope:fa_owner.var:fa_edu_fixed = 3 }
         set_focus = education_stewardship
     }
     else_if = {
-        limit = { scope:fa_owner.var:$SETTING$ = 4 }
+        limit = { scope:fa_owner.var:fa_edu_fixed = 4 }
         set_focus = education_intrigue
     }
     else_if = {
-        limit = { scope:fa_owner.var:$SETTING$ = 5 }
+        limit = { scope:fa_owner.var:fa_edu_fixed = 5 }
         set_focus = education_learning
+    }
+}
+
+fa_apply_natural_focus_effect = {
+    if = {
+        limit = { has_trait = bossy }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = martial OUT = fa_opt_a }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = stewardship OUT = fa_opt_b }
+        if = {
+            limit = { scope:fa_opt_a > scope:fa_opt_b }
+            set_focus = education_martial
+        }
+        else = {
+            set_focus = education_stewardship
+        }
+    }
+    else_if = {
+        limit = { has_trait = pensive }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = learning OUT = fa_opt_a }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = stewardship OUT = fa_opt_b }
+        if = {
+            limit = { scope:fa_opt_a > scope:fa_opt_b }
+            set_focus = education_learning
+        }
+        else = {
+            set_focus = education_stewardship
+        }
+    }
+    else_if = {
+        limit = { has_trait = curious }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = diplomacy OUT = fa_opt_a }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = learning OUT = fa_opt_b }
+        if = {
+            limit = { scope:fa_opt_a > scope:fa_opt_b }
+            set_focus = education_diplomacy
+        }
+        else = {
+            set_focus = education_learning
+        }
+    }
+    else_if = {
+        limit = { has_trait = charming }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = intrigue OUT = fa_opt_a }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = diplomacy OUT = fa_opt_b }
+        if = {
+            limit = { scope:fa_opt_a > scope:fa_opt_b }
+            set_focus = education_intrigue
+        }
+        else = {
+            set_focus = education_diplomacy
+        }
+    }
+    else_if = {
+        limit = { has_trait = rowdy }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = intrigue OUT = fa_opt_a }
+        fa_find_best_court_tutor_skill_score_effect = { SKILL = martial OUT = fa_opt_b }
+        if = {
+            limit = { scope:fa_opt_a > scope:fa_opt_b }
+            set_focus = education_intrigue
+        }
+        else = {
+            set_focus = education_martial
+        }
+    }
+}
+
+# Called from childhood_education.9001 on 6th birthday.
+fa_choose_initial_focus_effect = {
+    host ?= { save_scope_as = fa_owner }
+    if = {
+        limit = {
+            age = 6
+            scope:fa_owner ?= { fa_edu_focus_active_trigger = yes }
+            fa_managed_child_trigger = yes
+        }
+        if = {
+            limit = { scope:fa_owner.var:fa_edu_mode = 2 }
+            fa_apply_fixed_focus_effect = yes
+        }
+        else_if = {
+            limit = { scope:fa_owner.var:fa_edu_mode = 1 }
+            fa_apply_natural_focus_effect = yes
+        }
+    }
+}
+
+# Mid-game catch-up for existing 6-9 year old children.
+fa_check_education_focus_effect = {
+    save_scope_as = fa_owner
+    every_courtier = {
+        limit = {
+            fa_managed_child_trigger = yes
+            age <= 9
+        }
+        if = {
+            limit = {
+                scope:fa_owner.var:fa_edu_mode = 2
+                fa_has_selected_fixed_focus_trigger = no
+            }
+            fa_apply_fixed_focus_effect = yes
+            scope:fa_owner = { change_variable = { name = fa_stat_edu_count add = 1 } }
+        }
+        else_if = {
+            limit = {
+                scope:fa_owner.var:fa_edu_mode = 1
+                fa_focus_affinity_trigger = no
+                OR = {
+                    has_trait = bossy
+                    has_trait = pensive
+                    has_trait = curious
+                    has_trait = charming
+                    has_trait = rowdy
+                }
+            }
+            fa_apply_natural_focus_effect = yes
+            scope:fa_owner = { change_variable = { name = fa_stat_edu_count add = 1 } }
+        }
     }
 }
 
 fa_check_guardians_effect = {
     save_scope_as = fa_owner
+    # 1. Player heir always gets top priority.
     player_heir ?= {
         if = {
             limit = { fa_can_receive_guardian_trigger = yes }
             fa_fill_guardian_effect = yes
         }
+        else_if = {
+            limit = { fa_can_upgrade_guardian_trigger = yes }
+            fa_upgrade_guardian_effect = yes
+        }
     }
+    # 2. Fill empty guardian slots first (oldest first).
     ordered_courtier = {
         limit = {
             fa_can_receive_guardian_trigger = yes
@@ -77,6 +190,32 @@ fa_check_guardians_effect = {
         order_by = age
         check_range_bounds = no
         fa_fill_guardian_effect = yes
+    }
+    # 3. Anti-churn upgrade for existing wards if a much better tutor joined court.
+    ordered_courtier = {
+        limit = {
+            fa_can_upgrade_guardian_trigger = yes
+            NOT = { is_player_heir_of = scope:fa_owner }
+        }
+        order_by = age
+        check_range_bounds = no
+        fa_upgrade_guardian_effect = yes
+    }
+}
+
+fa_assign_guardian_now_effect = {
+    scope:fa_owner = {
+        save_scope_as = puppet_or_actor
+        save_scope_as = recipient
+        save_scope_as = guardian_liege
+        save_scope_as = ward_liege
+        scope:guardian = { save_scope_as = secondary_actor }
+        save_scope_value_as = { name = convert_culture value = no }
+        save_scope_value_as = { name = convert_faith value = no }
+        save_scope_value_as = { name = send_to_university value = no }
+        scope:ward = { add_character_flag = player_educated }
+        educate_child_interaction_effect = yes
+        change_variable = { name = fa_stat_edu_count add = 1 }
     }
 }
 
@@ -108,16 +247,73 @@ fa_fill_guardian_effect = {
         }
         if = {
             limit = { exists = scope:guardian }
-            save_scope_as = puppet_or_actor
-            save_scope_as = recipient
-            save_scope_as = guardian_liege
-            save_scope_as = ward_liege
-            scope:guardian = { save_scope_as = secondary_actor }
-            save_scope_value_as = { name = convert_culture value = no }
-            save_scope_value_as = { name = convert_faith value = no }
-            save_scope_value_as = { name = send_to_university value = no }
-            scope:ward = { add_character_flag = player_educated }
-            educate_child_interaction_effect = yes
+            fa_assign_guardian_now_effect = yes
+        }
+    }
+}
+
+fa_upgrade_guardian_effect = {
+    clear_saved_scope = current_guardian
+    clear_saved_scope = guardian
+    save_scope_as = ward
+    random_relation = {
+        type = guardian
+        limit = {
+            is_alive = yes
+            host = scope:fa_owner
+            NOT = { this = scope:fa_owner }
+        }
+        save_scope_as = current_guardian
+        save_scope_value_as = { name = fa_current_score value = fa_guardian_score }
+    }
+    if = {
+        limit = { exists = scope:current_guardian }
+        save_scope_value_as = {
+            name = fa_upgrade_threshold
+            value = {
+                value = scope:fa_current_score
+                add = 0.20
+            }
+        }
+        scope:fa_owner = {
+            ordered_courtier = {
+                limit = {
+                    is_courtier_of = scope:fa_owner
+                    host = scope:fa_owner
+                    fa_can_be_guardian_trigger = yes
+                    NOT = { this = scope:current_guardian }
+                    fa_guardian_score >= scope:fa_upgrade_threshold
+                }
+                order_by = fa_guardian_score
+                max = 1
+                check_range_bounds = no
+                save_scope_as = guardian
+                save_scope_value_as = { name = fa_best_score value = fa_guardian_score }
+            }
+            if = {
+                limit = {
+                    fa_can_be_guardian_trigger = yes
+                    fa_guardian_score >= scope:fa_upgrade_threshold
+                    OR = {
+                        NOT = { exists = scope:guardian }
+                        fa_guardian_score > scope:fa_best_score
+                    }
+                }
+                save_scope_as = guardian
+            }
+            if = {
+                limit = { exists = scope:guardian }
+                remove_guardian_effect = {
+                    GUARDIAN = scope:current_guardian
+                    WARD = scope:ward
+                    RETURN_WARD = no
+                    HIDE_OPINION = yes
+                }
+                if = {
+                    limit = { scope:ward = { num_of_relation_guardian = 0 } }
+                    fa_assign_guardian_now_effect = yes
+                }
+            }
         }
     }
 }

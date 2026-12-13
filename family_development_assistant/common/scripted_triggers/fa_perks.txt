@@ -1,8 +1,44 @@
-﻿fa_perk_active_trigger = {
-    fa_can_configure_trigger = yes
-    fa_master_active_trigger = yes
+﻿# ==============================================================================
+# Character Development Assistant v0.4.0 - Current Lifestyle Completion Trigger
+# ==============================================================================
+
+fa_current_lifestyle_complete_trigger = {
     OR = {
-        has_variable = fa_perk_follow
-        has_variable = fa_perk_convert
+        AND = {
+            has_lifestyle = diplomacy_lifestyle
+            fa_perk_tree_foreign_affairs_complete_trigger = yes
+            fa_perk_tree_majesty_complete_trigger = yes
+            fa_perk_tree_family_complete_trigger = yes
+        }
+        AND = {
+            has_lifestyle = martial_lifestyle
+            fa_perk_tree_strategy_complete_trigger = yes
+            fa_perk_tree_authority_complete_trigger = yes
+            fa_perk_tree_chivalry_complete_trigger = yes
+        }
+        AND = {
+            has_lifestyle = stewardship_lifestyle
+            fa_perk_tree_wealth_complete_trigger = yes
+            fa_perk_tree_domain_complete_trigger = yes
+            fa_perk_tree_duty_complete_trigger = yes
+        }
+        AND = {
+            has_lifestyle = intrigue_lifestyle
+            fa_perk_tree_skulduggery_complete_trigger = yes
+            fa_perk_tree_temptation_complete_trigger = yes
+            fa_perk_tree_intimidation_complete_trigger = yes
+        }
+        AND = {
+            has_lifestyle = learning_lifestyle
+            fa_perk_tree_medicine_complete_trigger = yes
+            fa_perk_tree_scholarship_complete_trigger = yes
+            fa_perk_tree_theology_complete_trigger = yes
+        }
+        AND = {
+            has_lifestyle = wanderer_lifestyle
+            fa_perk_tree_surveyor_complete_trigger = yes
+            fa_perk_tree_wayfarer_complete_trigger = yes
+            fa_perk_tree_voyager_complete_trigger = yes
+        }
     }
 }

@@ -1,20 +1,66 @@
-﻿fa_genetic_fertility_estimate = {
-    value = fertility
+﻿# ==============================================================================
+# Character Development Assistant v0.4.0 - Marriage Values & Priority
+# ==============================================================================
+
+# Safe fertility estimate for both adults and children (children <16 use genetic base).
+fa_genetic_fertility_estimate = {
+    if = {
+        limit = { is_adult = yes }
+        value = fertility
+        min = 0.1
+    }
+    else = {
+        value = 0.5
+        if = { limit = { has_trait = fecund } add = 0.5 }
+        if = { limit = { has_trait = pure_blooded } add = 0.1 }
+        if = { limit = { has_trait = beauty_good_3 } add = 0.3 }
+        else_if = { limit = { has_trait = beauty_good_2 } add = 0.2 }
+        else_if = { limit = { has_trait = beauty_good_1 } add = 0.1 }
+    }
+}
+
+fa_child_max_match_age = {
+    value = age
+    add = 6
+}
+
+fa_child_min_match_age = {
+    value = age
+    subtract = 6
     min = 0
 }
 
+# Strict priority: Player Heir > Player Self > Direct Children > Grandchildren > Court Dynasty.
+# Unmarried primary slots always precede polygamy secondary spouses or concubines.
 fa_marriage_turn_priority = {
     value = 0
     if = {
-        limit = { has_variable = fa_marriage_last_scan }
-        subtract = var:fa_marriage_last_scan
-    }
-    else_if = {
         limit = { is_player_heir_of = scope:fa_marriage_owner }
-        add = 2
+        add = 10000
     }
     else_if = {
         limit = { this = scope:fa_marriage_owner }
-        add = 1
+        add = 9000
+    }
+    else_if = {
+        limit = { is_child_of = scope:fa_marriage_owner }
+        add = 5000
+    }
+    else_if = {
+        limit = { any_parent = { is_child_of = scope:fa_marriage_owner } }
+        add = 3000
+    }
+    else = {
+        add = 1000
+    }
+
+    if = {
+        limit = { is_married = no is_betrothed = no }
+        add = 500
+    }
+
+    if = {
+        limit = { has_variable = fa_marriage_last_scan }
+        subtract = var:fa_marriage_last_scan
     }
 }

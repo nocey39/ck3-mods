@@ -1,101 +1,8 @@
-﻿fa_marriage_active_trigger = {
-    fa_can_configure_trigger = yes
-    fa_master_active_trigger = yes
-    has_variable = fa_marriage_enabled
-    fa_marriage_has_scope_trigger = yes
-}
+﻿# ==============================================================================
+# Character Development Assistant v0.4.0 - Marriage & Concubine Triggers
+# ==============================================================================
 
-fa_marriage_has_scope_trigger = {
-    OR = {
-        has_variable = fa_marriage_scope_self
-        has_variable = fa_marriage_scope_children
-        has_variable = fa_marriage_scope_relatives
-    }
-}
-
-fa_marriage_subject_trigger = {
-    is_alive = yes
-    is_adult = yes
-    is_visibly_fertile = yes
-    fertility > 0
-    is_married = no
-    is_betrothed = no
-    is_concubine = no
-    is_available = yes
-    can_marry_trigger = yes
-    exists = dynasty
-    NOT = { has_been_promised_grand_wedding = yes }
-}
-
-fa_marriage_reviewable_trigger = {
-    fa_marriage_subject_trigger = yes
-    fa_marriage_selected_subject_trigger = yes
-    exists = var:fa_marriage_recommendation
-    NOT = { has_variable = fa_marriage_proposal_pending }
-    save_temporary_scope_as = fa_marriage_review_subject
-    var:fa_marriage_recommendation = {
-        is_alive = yes
-        is_adult = yes
-        is_available = yes
-        is_married = no
-        is_betrothed = no
-        is_concubine = no
-        NOR = {
-            has_variable = fa_marriage_proposal_pending
-            has_been_promised_grand_wedding = yes
-        }
-        exists = matchmaker
-        matchmaker = { OR = { is_ai = yes this = scope:fa_marriage_owner } }
-        can_marry_character_trigger = { CHARACTER = scope:fa_marriage_review_subject }
-    }
-}
-
-fa_marriage_selected_subject_trigger = {
-    exists = dynasty
-    exists = scope:fa_marriage_owner.dynasty
-    dynasty = scope:fa_marriage_owner.dynasty
-    trigger_if = {
-        limit = { this = scope:fa_marriage_owner }
-        scope:fa_marriage_owner = { has_variable = fa_marriage_scope_self }
-    }
-    trigger_else_if = {
-        limit = { is_child_of = scope:fa_marriage_owner }
-        matchmaker ?= scope:fa_marriage_owner
-        scope:fa_marriage_owner = { has_variable = fa_marriage_scope_children }
-    }
-    trigger_else = {
-        matchmaker ?= scope:fa_marriage_owner
-        is_courtier_of = scope:fa_marriage_owner
-        is_close_family_of = scope:fa_marriage_owner
-        scope:fa_marriage_owner = { has_variable = fa_marriage_scope_relatives }
-    }
-}
-
-# Only used for proposals sent to a different, AI-controlled matchmaker.
-fa_marriage_can_auto_send_trigger = {
-    matchmaker = { is_ai = yes }
-    OR = {
-        dynasty ?= scope:fa_marriage_subject.dynasty
-        AND = {
-            scope:fa_marriage_subject = { is_male = yes }
-            scope:fa_marriage_owner.rite = {
-                NOT = { rite_has_doctrine = doctrine_gender_female_dominated }
-            }
-        }
-    }
-}
-
-fa_marriage_candidate_trigger = {
-    is_alive = yes
-    is_available = yes
-    is_adult = yes
-    is_visibly_fertile = yes
-    fertility > 0
-    is_married = no
-    is_betrothed = no
-    is_concubine = no
-    sex_opposite_of = scope:fa_marriage_subject
-    num_of_bad_genetic_traits = 0
+fa_has_positive_genetic_trait_trigger = {
     OR = {
         has_trait = intellect_good
         has_trait = physique_good
@@ -107,15 +14,197 @@ fa_marriage_candidate_trigger = {
         has_inactive_trait = beauty_good
         has_inactive_trait = fecund
     }
+}
+
+fa_fertile_enough_for_subject_trigger = {
     NOR = {
-        has_variable = fa_marriage_proposal_pending
-        has_been_promised_grand_wedding = yes
-        is_close_or_extended_family_of = scope:fa_marriage_subject
-        is_in_list = fa_marriage_ancestors
-        any_ancestor = { is_in_list = fa_marriage_ancestors }
-        this = scope:fa_marriage_subject
-        scope:fa_marriage_subject.var:fa_marriage_last_candidate ?= this
+        has_trait = eunuch
+        has_trait = infertile
+        has_trait = celibate
     }
+    trigger_if = {
+        limit = { is_adult = yes }
+        is_visibly_fertile = yes
+        fertility > 0
+        OR = {
+            AND = { is_male = yes age <= 65 }
+            AND = { is_female = yes age <= 38 }
+        }
+    }
+}
+
+fa_is_direct_line_of_owner_trigger = {
+    OR = {
+        this = scope:fa_marriage_owner
+        is_player_heir_of = scope:fa_marriage_owner
+        is_child_of = scope:fa_marriage_owner
+        any_parent = { is_child_of = scope:fa_marriage_owner }
+    }
+}
+
+fa_marriage_subject_can_marry_trigger = {
+    is_alive = yes
+    is_available = yes
+    is_concubine = no
+    is_betrothed = no
+    exists = dynasty
+    can_marry_trigger = yes
+    fa_fertile_enough_for_subject_trigger = yes
+    NOT = { has_been_promised_grand_wedding = yes }
+    # Only adults can take additional polygamous spouses when already married.
+    trigger_if = {
+        limit = { is_married = yes }
+        is_adult = yes
+    }
+    # Do not breed inbred courtier side-branches (still allow player/heir).
+    trigger_if = {
+        limit = {
+            NOR = {
+                this = scope:fa_marriage_owner
+                is_player_heir_of = scope:fa_marriage_owner
+            }
+        }
+        NOT = { has_trait = inbred }
+    }
+}
+
+fa_marriage_subject_can_concubine_trigger = {
+    is_alive = yes
+    is_adult = yes
+    is_available = yes
+    allowed_more_concubines = yes
+    fa_fertile_enough_for_subject_trigger = yes
+}
+
+fa_marriage_subject_needs_action_trigger = {
+    OR = {
+        fa_marriage_subject_can_marry_trigger = yes
+        fa_marriage_subject_can_concubine_trigger = yes
+    }
+    # Never hijack an independent foreign AI ruler's marriage.
+    trigger_if = {
+        limit = {
+            is_ruler = yes
+            NOT = { this = scope:fa_marriage_owner }
+        }
+        is_ai = yes
+        top_liege = scope:fa_marriage_owner.top_liege
+    }
+    trigger_if = {
+        limit = {
+            is_ruler = no
+            NOT = { this = scope:fa_marriage_owner }
+        }
+        OR = {
+            is_courtier_of = scope:fa_marriage_owner
+            matchmaker ?= scope:fa_marriage_owner
+            AND = {
+                fa_is_direct_line_of_owner_trigger = yes
+                top_liege = scope:fa_marriage_owner.top_liege
+            }
+        }
+    }
+}
+
+fa_inbreeding_allowed_trigger = {
+    trigger_if = {
+        limit = { scope:fa_marriage_owner.var:fa_marriage_mode = 1 }
+        NOR = {
+            is_close_or_extended_family_of = scope:fa_marriage_subject
+            is_in_list = fa_marriage_ancestors
+            any_ancestor = { is_in_list = fa_marriage_ancestors }
+        }
+    }
+}
+
+fa_marriage_culture_allowed_trigger = {
+    trigger_if = {
+        limit = {
+            scope:fa_marriage_owner = {
+                OR = {
+                    NOT = { has_variable = fa_marriage_culture }
+                    var:fa_marriage_culture = 1
+                }
+            }
+        }
+        OR = {
+            AND = {
+                exists = dynasty
+                exists = scope:fa_marriage_owner.dynasty
+                dynasty = scope:fa_marriage_owner.dynasty
+            }
+            culture = { has_same_culture_heritage = scope:fa_marriage_owner.culture }
+        }
+    }
+    trigger_else_if = {
+        limit = {
+            scope:fa_marriage_owner = {
+                has_variable = fa_marriage_culture
+                var:fa_marriage_culture = 2
+            }
+        }
+        OR = {
+            AND = {
+                exists = dynasty
+                exists = scope:fa_marriage_owner.dynasty
+                dynasty = scope:fa_marriage_owner.dynasty
+            }
+            culture = scope:fa_marriage_owner.culture
+        }
+    }
+}
+
+fa_marriage_candidate_trigger = {
+    is_alive = yes
+    is_available = yes
+    is_married = no
+    is_betrothed = no
+    is_concubine = no
+    number_of_concubines = 0
+    sex_opposite_of = scope:fa_marriage_subject
+    num_of_bad_genetic_traits = 0
+    NOR = {
+        this = scope:fa_marriage_subject
+        has_trait = inbred
+        has_trait = infertile
+        has_trait = eunuch
+        has_trait = celibate
+        has_trait = giant
+        has_trait = albino
+        has_trait = scaly
+        has_been_promised_grand_wedding = yes
+    }
+    fa_has_positive_genetic_trait_trigger = yes
+    fa_inbreeding_allowed_trigger = yes
+    fa_marriage_culture_allowed_trigger = yes
+
+    # Age & fertility guardrails:
+    # Adults only marry prime fertile adults (women <=30, men <=40) -> no 16-year baby lock!
+    # Children (0-15) betroth age-compatible peers (within +-6 years, female <=22).
+    trigger_if = {
+        limit = { scope:fa_marriage_subject = { is_adult = yes } }
+        is_adult = yes
+        is_visibly_fertile = yes
+        fertility > 0
+        OR = {
+            AND = { is_female = yes age <= 30 }
+            AND = { is_male = yes age <= 40 }
+        }
+    }
+    trigger_else = {
+        age <= scope:fa_marriage_subject.fa_child_max_match_age
+        age >= scope:fa_marriage_subject.fa_child_min_match_age
+        trigger_if = {
+            limit = { is_female = yes }
+            age <= 22
+        }
+        trigger_if = {
+            limit = { is_adult = yes }
+            is_visibly_fertile = yes
+            fertility > 0
+        }
+    }
+
     can_marry_character_trigger = { CHARACTER = scope:fa_marriage_subject }
     exists = matchmaker
     save_temporary_scope_as = fa_marriage_candidate_test
@@ -123,13 +212,79 @@ fa_marriage_candidate_trigger = {
         save_temporary_scope_as = fa_marriage_matchmaker_test
         OR = { is_ai = yes this = scope:fa_marriage_owner }
     }
-    scope:fa_marriage_owner = {
-        is_character_interaction_potentially_accepted = {
-            interaction = arrange_marriage_interaction
-            recipient = scope:fa_marriage_matchmaker_test
-            secondary_actor = scope:fa_marriage_subject
-            secondary_recipient = scope:fa_marriage_candidate_test
-            required_response = yes
+
+    # Foreign candidates must pass vanilla acceptance; matrilineal also avoids stealing rulers/primary heirs.
+    trigger_if = {
+        limit = {
+            NOT = { scope:fa_marriage_matchmaker_test = scope:fa_marriage_owner }
+        }
+        scope:fa_marriage_owner = {
+            is_character_interaction_potentially_accepted = {
+                interaction = arrange_marriage_interaction
+                recipient = scope:fa_marriage_matchmaker_test
+                secondary_actor = scope:fa_marriage_subject
+                secondary_recipient = scope:fa_marriage_candidate_test
+                required_response = yes
+            }
+        }
+        trigger_if = {
+            limit = { scope:fa_marriage_subject = { is_female = yes } }
+            OR = {
+                dynasty ?= scope:fa_marriage_subject.dynasty
+                AND = {
+                    is_ruler = no
+                    NOT = { is_primary_heir_of = scope:fa_marriage_matchmaker_test }
+                    NOT = { is_player_heir_of = scope:fa_marriage_matchmaker_test }
+                }
+            }
+        }
+    }
+}
+
+fa_concubine_candidate_base_trigger = {
+    is_alive = yes
+    is_adult = yes
+    is_ruler = no
+    is_visibly_fertile = yes
+    fertility > 0
+    sex_opposite_of = scope:fa_marriage_subject
+    num_of_bad_genetic_traits = 0
+    NOR = {
+        this = scope:fa_marriage_subject
+        has_trait = inbred
+        has_trait = infertile
+        has_trait = eunuch
+        has_trait = celibate
+        has_trait = giant
+        has_trait = albino
+        has_trait = scaly
+    }
+    OR = {
+        AND = { is_female = yes age <= 30 }
+        AND = { is_male = yes age <= 40 }
+    }
+    fa_has_positive_genetic_trait_trigger = yes
+    fa_inbreeding_allowed_trigger = yes
+    fa_marriage_culture_allowed_trigger = yes
+    can_become_concubine_of_character_trigger = { CHARACTER = scope:fa_marriage_subject }
+}
+
+fa_concubine_foreign_recruitable_trigger = {
+    fa_concubine_candidate_base_trigger = yes
+    is_available = yes
+    is_married = no
+    is_betrothed = no
+    is_concubine = no
+    is_councillor = no
+    is_imprisoned = no
+    in_diplomatic_range = scope:fa_marriage_subject
+    trigger_if = {
+        limit = { exists = matchmaker }
+        matchmaker = { OR = { is_ai = yes this = scope:fa_marriage_owner } }
+        trigger_if = {
+            limit = { NOT = { matchmaker = scope:fa_marriage_owner } }
+            NOT = { is_primary_heir_of = matchmaker }
+            NOT = { is_close_family_of = matchmaker }
         }
     }
 }

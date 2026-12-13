@@ -1,21 +1,15 @@
 ﻿# Generated from the vanilla CK3 1.21.0.3 lifestyle perk graph.
+# v0.4.0: fa_perk_mode = 1 (current focus tree only), fa_perk_mode = 2 (full current lifestyle, all 6 lifestyles + adventurer/merchant focuses).
 fa_perk_spend_focus_effect = {
+    # --- Diplomacy ---
     if = {
         limit = { has_focus = diplomacy_foreign_affairs_focus diplomacy_lifestyle_perk_points > 0 }
         fa_perk_tree_foreign_affairs_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_diplomacy_trigger = yes
-                fa_perk_tree_foreign_affairs_complete_trigger = yes
-                diplomacy_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_foreign_affairs_complete_trigger = yes diplomacy_lifestyle_perk_points > 0 }
             fa_perk_tree_majesty_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_majesty_complete_trigger = yes
-                    diplomacy_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_majesty_complete_trigger = yes diplomacy_lifestyle_perk_points > 0 }
                 fa_perk_tree_family_effect = yes
             }
         }
@@ -24,18 +18,10 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = diplomacy_majesty_focus diplomacy_lifestyle_perk_points > 0 }
         fa_perk_tree_majesty_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_diplomacy_trigger = yes
-                fa_perk_tree_majesty_complete_trigger = yes
-                diplomacy_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_majesty_complete_trigger = yes diplomacy_lifestyle_perk_points > 0 }
             fa_perk_tree_foreign_affairs_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_foreign_affairs_complete_trigger = yes
-                    diplomacy_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_foreign_affairs_complete_trigger = yes diplomacy_lifestyle_perk_points > 0 }
                 fa_perk_tree_family_effect = yes
             }
         }
@@ -44,38 +30,29 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = diplomacy_family_focus diplomacy_lifestyle_perk_points > 0 }
         fa_perk_tree_family_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_diplomacy_trigger = yes
-                fa_perk_tree_family_complete_trigger = yes
-                diplomacy_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_family_complete_trigger = yes diplomacy_lifestyle_perk_points > 0 }
             fa_perk_tree_foreign_affairs_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_foreign_affairs_complete_trigger = yes
-                    diplomacy_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_foreign_affairs_complete_trigger = yes diplomacy_lifestyle_perk_points > 0 }
                 fa_perk_tree_majesty_effect = yes
             }
         }
     }
     else_if = {
+        limit = { var:fa_perk_mode = 2 has_lifestyle = diplomacy_lifestyle diplomacy_lifestyle_perk_points > 0 }
+        fa_perk_tree_foreign_affairs_effect = yes
+        if = { limit = { diplomacy_lifestyle_perk_points > 0 } fa_perk_tree_majesty_effect = yes }
+        if = { limit = { diplomacy_lifestyle_perk_points > 0 } fa_perk_tree_family_effect = yes }
+    }
+    # --- Intrigue ---
+    else_if = {
         limit = { has_focus = intrigue_skulduggery_focus intrigue_lifestyle_perk_points > 0 }
         fa_perk_tree_skulduggery_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_intrigue_trigger = yes
-                fa_perk_tree_skulduggery_complete_trigger = yes
-                intrigue_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_skulduggery_complete_trigger = yes intrigue_lifestyle_perk_points > 0 }
             fa_perk_tree_temptation_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_temptation_complete_trigger = yes
-                    intrigue_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_temptation_complete_trigger = yes intrigue_lifestyle_perk_points > 0 }
                 fa_perk_tree_intimidation_effect = yes
             }
         }
@@ -84,18 +61,10 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = intrigue_temptation_focus intrigue_lifestyle_perk_points > 0 }
         fa_perk_tree_temptation_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_intrigue_trigger = yes
-                fa_perk_tree_temptation_complete_trigger = yes
-                intrigue_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_temptation_complete_trigger = yes intrigue_lifestyle_perk_points > 0 }
             fa_perk_tree_skulduggery_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_skulduggery_complete_trigger = yes
-                    intrigue_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_skulduggery_complete_trigger = yes intrigue_lifestyle_perk_points > 0 }
                 fa_perk_tree_intimidation_effect = yes
             }
         }
@@ -104,38 +73,29 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = intrigue_intimidation_focus intrigue_lifestyle_perk_points > 0 }
         fa_perk_tree_intimidation_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_intrigue_trigger = yes
-                fa_perk_tree_intimidation_complete_trigger = yes
-                intrigue_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_intimidation_complete_trigger = yes intrigue_lifestyle_perk_points > 0 }
             fa_perk_tree_skulduggery_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_skulduggery_complete_trigger = yes
-                    intrigue_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_skulduggery_complete_trigger = yes intrigue_lifestyle_perk_points > 0 }
                 fa_perk_tree_temptation_effect = yes
             }
         }
     }
     else_if = {
+        limit = { var:fa_perk_mode = 2 has_lifestyle = intrigue_lifestyle intrigue_lifestyle_perk_points > 0 }
+        fa_perk_tree_skulduggery_effect = yes
+        if = { limit = { intrigue_lifestyle_perk_points > 0 } fa_perk_tree_temptation_effect = yes }
+        if = { limit = { intrigue_lifestyle_perk_points > 0 } fa_perk_tree_intimidation_effect = yes }
+    }
+    # --- Learning ---
+    else_if = {
         limit = { has_focus = learning_medicine_focus learning_lifestyle_perk_points > 0 }
         fa_perk_tree_medicine_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_learning_trigger = yes
-                fa_perk_tree_medicine_complete_trigger = yes
-                learning_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_medicine_complete_trigger = yes learning_lifestyle_perk_points > 0 }
             fa_perk_tree_scholarship_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_scholarship_complete_trigger = yes
-                    learning_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_scholarship_complete_trigger = yes learning_lifestyle_perk_points > 0 }
                 fa_perk_tree_theology_effect = yes
             }
         }
@@ -144,18 +104,10 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = learning_scholarship_focus learning_lifestyle_perk_points > 0 }
         fa_perk_tree_scholarship_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_learning_trigger = yes
-                fa_perk_tree_scholarship_complete_trigger = yes
-                learning_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_scholarship_complete_trigger = yes learning_lifestyle_perk_points > 0 }
             fa_perk_tree_medicine_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_medicine_complete_trigger = yes
-                    learning_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_medicine_complete_trigger = yes learning_lifestyle_perk_points > 0 }
                 fa_perk_tree_theology_effect = yes
             }
         }
@@ -164,38 +116,29 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = learning_theology_focus learning_lifestyle_perk_points > 0 }
         fa_perk_tree_theology_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_learning_trigger = yes
-                fa_perk_tree_theology_complete_trigger = yes
-                learning_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_theology_complete_trigger = yes learning_lifestyle_perk_points > 0 }
             fa_perk_tree_medicine_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_medicine_complete_trigger = yes
-                    learning_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_medicine_complete_trigger = yes learning_lifestyle_perk_points > 0 }
                 fa_perk_tree_scholarship_effect = yes
             }
         }
     }
     else_if = {
+        limit = { var:fa_perk_mode = 2 has_lifestyle = learning_lifestyle learning_lifestyle_perk_points > 0 }
+        fa_perk_tree_medicine_effect = yes
+        if = { limit = { learning_lifestyle_perk_points > 0 } fa_perk_tree_scholarship_effect = yes }
+        if = { limit = { learning_lifestyle_perk_points > 0 } fa_perk_tree_theology_effect = yes }
+    }
+    # --- Martial ---
+    else_if = {
         limit = { has_focus = martial_strategy_focus martial_lifestyle_perk_points > 0 }
         fa_perk_tree_strategy_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_martial_trigger = yes
-                fa_perk_tree_strategy_complete_trigger = yes
-                martial_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_strategy_complete_trigger = yes martial_lifestyle_perk_points > 0 }
             fa_perk_tree_authority_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_authority_complete_trigger = yes
-                    martial_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_authority_complete_trigger = yes martial_lifestyle_perk_points > 0 }
                 fa_perk_tree_chivalry_effect = yes
             }
         }
@@ -204,18 +147,10 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = martial_authority_focus martial_lifestyle_perk_points > 0 }
         fa_perk_tree_authority_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_martial_trigger = yes
-                fa_perk_tree_authority_complete_trigger = yes
-                martial_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_authority_complete_trigger = yes martial_lifestyle_perk_points > 0 }
             fa_perk_tree_strategy_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_strategy_complete_trigger = yes
-                    martial_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_strategy_complete_trigger = yes martial_lifestyle_perk_points > 0 }
                 fa_perk_tree_chivalry_effect = yes
             }
         }
@@ -224,38 +159,29 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = martial_chivalry_focus martial_lifestyle_perk_points > 0 }
         fa_perk_tree_chivalry_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_martial_trigger = yes
-                fa_perk_tree_chivalry_complete_trigger = yes
-                martial_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_chivalry_complete_trigger = yes martial_lifestyle_perk_points > 0 }
             fa_perk_tree_strategy_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_strategy_complete_trigger = yes
-                    martial_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_strategy_complete_trigger = yes martial_lifestyle_perk_points > 0 }
                 fa_perk_tree_authority_effect = yes
             }
         }
     }
     else_if = {
+        limit = { var:fa_perk_mode = 2 has_lifestyle = martial_lifestyle martial_lifestyle_perk_points > 0 }
+        fa_perk_tree_strategy_effect = yes
+        if = { limit = { martial_lifestyle_perk_points > 0 } fa_perk_tree_authority_effect = yes }
+        if = { limit = { martial_lifestyle_perk_points > 0 } fa_perk_tree_chivalry_effect = yes }
+    }
+    # --- Stewardship ---
+    else_if = {
         limit = { has_focus = stewardship_wealth_focus stewardship_lifestyle_perk_points > 0 }
         fa_perk_tree_wealth_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_stewardship_trigger = yes
-                fa_perk_tree_wealth_complete_trigger = yes
-                stewardship_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_wealth_complete_trigger = yes stewardship_lifestyle_perk_points > 0 }
             fa_perk_tree_domain_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_domain_complete_trigger = yes
-                    stewardship_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_domain_complete_trigger = yes stewardship_lifestyle_perk_points > 0 }
                 fa_perk_tree_duty_effect = yes
             }
         }
@@ -264,18 +190,10 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = stewardship_domain_focus stewardship_lifestyle_perk_points > 0 }
         fa_perk_tree_domain_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_stewardship_trigger = yes
-                fa_perk_tree_domain_complete_trigger = yes
-                stewardship_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_domain_complete_trigger = yes stewardship_lifestyle_perk_points > 0 }
             fa_perk_tree_wealth_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_wealth_complete_trigger = yes
-                    stewardship_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_wealth_complete_trigger = yes stewardship_lifestyle_perk_points > 0 }
                 fa_perk_tree_duty_effect = yes
             }
         }
@@ -284,33 +202,56 @@ fa_perk_spend_focus_effect = {
         limit = { has_focus = stewardship_duty_focus stewardship_lifestyle_perk_points > 0 }
         fa_perk_tree_duty_effect = yes
         if = {
-            limit = {
-                has_variable = fa_perk_continue_education
-                has_education_stewardship_trigger = yes
-                fa_perk_tree_duty_complete_trigger = yes
-                stewardship_lifestyle_perk_points > 0
-            }
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_duty_complete_trigger = yes stewardship_lifestyle_perk_points > 0 }
             fa_perk_tree_wealth_effect = yes
             if = {
-                limit = {
-                    fa_perk_tree_wealth_complete_trigger = yes
-                    stewardship_lifestyle_perk_points > 0
-                }
+                limit = { fa_perk_tree_wealth_complete_trigger = yes stewardship_lifestyle_perk_points > 0 }
                 fa_perk_tree_domain_effect = yes
             }
         }
     }
     else_if = {
+        limit = { var:fa_perk_mode = 2 has_lifestyle = stewardship_lifestyle stewardship_lifestyle_perk_points > 0 }
+        fa_perk_tree_wealth_effect = yes
+        if = { limit = { stewardship_lifestyle_perk_points > 0 } fa_perk_tree_domain_effect = yes }
+        if = { limit = { stewardship_lifestyle_perk_points > 0 } fa_perk_tree_duty_effect = yes }
+    }
+    # --- Wanderer ---
+    else_if = {
         limit = { has_focus = wanderer_internal_affairs_focus wanderer_lifestyle_perk_points > 0 }
         fa_perk_tree_surveyor_effect = yes
+        if = {
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_surveyor_complete_trigger = yes wanderer_lifestyle_perk_points > 0 }
+            fa_perk_tree_wayfarer_effect = yes
+            if = {
+                limit = { fa_perk_tree_wayfarer_complete_trigger = yes wanderer_lifestyle_perk_points > 0 }
+                fa_perk_tree_voyager_effect = yes
+            }
+        }
     }
     else_if = {
         limit = { has_focus = wanderer_journey_focus wanderer_lifestyle_perk_points > 0 }
         fa_perk_tree_wayfarer_effect = yes
+        if = {
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_wayfarer_complete_trigger = yes wanderer_lifestyle_perk_points > 0 }
+            fa_perk_tree_surveyor_effect = yes
+            if = {
+                limit = { fa_perk_tree_surveyor_complete_trigger = yes wanderer_lifestyle_perk_points > 0 }
+                fa_perk_tree_voyager_effect = yes
+            }
+        }
     }
     else_if = {
         limit = { has_focus = wanderer_destination_focus wanderer_lifestyle_perk_points > 0 }
         fa_perk_tree_voyager_effect = yes
+        if = {
+            limit = { var:fa_perk_mode = 2 fa_perk_tree_voyager_complete_trigger = yes wanderer_lifestyle_perk_points > 0 }
+            fa_perk_tree_surveyor_effect = yes
+            if = {
+                limit = { fa_perk_tree_surveyor_complete_trigger = yes wanderer_lifestyle_perk_points > 0 }
+                fa_perk_tree_wayfarer_effect = yes
+            }
+        }
     }
 }
 

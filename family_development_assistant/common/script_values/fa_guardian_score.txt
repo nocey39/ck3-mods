@@ -61,3 +61,49 @@ fa_guardian_score = {
         }
     }
 }
+
+# Tutor aptitude score per skill (used by Natural Affinity focus selection).
+fa_tutor_intellect_bonus = {
+    value = 0
+    if = { limit = { has_trait = intellect_good_3 } add = 15 }
+    else_if = { limit = { has_trait = intellect_good_2 } add = 10 }
+    else_if = { limit = { OR = { has_trait = intellect_good_1 has_trait = shrewd } } add = 5 }
+    if = { limit = { has_trait = intellect_bad_3 } subtract = 15 }
+    else_if = { limit = { has_trait = intellect_bad_2 } subtract = 10 }
+    else_if = { limit = { OR = { has_trait = intellect_bad_1 has_trait = dull } } subtract = 5 }
+}
+
+fa_tutor_raw_diplomacy = {
+    value = diplomacy
+    multiply = educator_skill_modifier_factor
+    add = { value = learning multiply = educator_learning_skill_modifier_factor }
+    add = fa_tutor_intellect_bonus
+}
+
+fa_tutor_raw_martial = {
+    value = martial
+    multiply = educator_skill_modifier_factor
+    add = { value = learning multiply = educator_learning_skill_modifier_factor }
+    add = fa_tutor_intellect_bonus
+}
+
+fa_tutor_raw_stewardship = {
+    value = stewardship
+    multiply = educator_skill_modifier_factor
+    add = { value = learning multiply = educator_learning_skill_modifier_factor }
+    add = fa_tutor_intellect_bonus
+}
+
+fa_tutor_raw_intrigue = {
+    value = intrigue
+    multiply = educator_skill_modifier_factor
+    add = { value = learning multiply = educator_learning_skill_modifier_factor }
+    add = fa_tutor_intellect_bonus
+}
+
+fa_tutor_raw_learning = {
+    value = learning
+    multiply = educator_skill_modifier_factor
+    add = { value = learning multiply = educator_learning_skill_modifier_factor }
+    add = fa_tutor_intellect_bonus
+}

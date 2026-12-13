@@ -1,5 +1,23 @@
-﻿on_player_character_change = { on_actions = { fa_player_change } }
-quarterly_playable_pulse = { on_actions = { fa_recover_guardian_schedule } }
+﻿# ==============================================================================
+# Character Development Assistant v0.4.0 - Unified Lifecycle & Monthly Pulse
+# ==============================================================================
+
+on_game_start_after_lobby = { on_actions = { fa_game_start } }
+on_player_character_change = { on_actions = { fa_player_change } }
+quarterly_playable_pulse = { on_actions = { fa_recover_schedule } }
+
+fa_game_start = {
+    effect = {
+        every_player = {
+            limit = { fa_can_configure_trigger = yes }
+            fa_initialize_settings_effect = yes
+            if = {
+                limit = { fa_any_module_active_trigger = yes }
+                fa_schedule_effect = yes
+            }
+        }
+    }
+}
 
 fa_player_change = {
     trigger = { fa_can_configure_trigger = yes }
@@ -10,65 +28,65 @@ fa_player_change = {
                 exists = scope:previous_player_character
                 scope:previous_player_character = {
                     is_alive = no
-                    has_variable = fa_mode
+                    has_variable = fa_initialized
                 }
             }
+            # Normal succession: inherit previous ruler's in-game settings.
             fa_inherit_settings_effect = yes
         }
-        fa_invalidate_guardian_schedule_effect = yes
-        if = {
-            limit = { fa_guardian_active_trigger = yes }
-            save_scope_value_as = { name = fa_guardian_ticket value = var:fa_guardian_generation }
-            trigger_event = { on_action = fa_succession_guardian_check days = 1 }
+        else = {
+            # Switch Character: re-read save's Game Rules cleanly.
+            remove_variable = fa_initialized
+            fa_initialize_settings_effect = yes
         }
+        fa_invalidate_schedule_effect = yes
         if = {
-            limit = { OR = { fa_perk_active_trigger = yes has_variable = fa_perk_pending } }
-            fa_perk_invalidate_schedule_effect = yes
-            if = {
-                limit = { fa_perk_active_trigger = yes }
-                save_scope_value_as = { name = fa_perk_ticket value = var:fa_perk_generation }
-                trigger_event = { on_action = fa_perk_after_succession days = 1 }
-            }
+            limit = { fa_any_module_active_trigger = yes }
+            save_scope_value_as = { name = fa_schedule_ticket value = var:fa_schedule_generation }
+            trigger_event = { on_action = fa_after_change_check days = 1 }
         }
-        fa_marriage_schedule_effect = yes
     }
 }
 
-fa_succession_guardian_check = {
+fa_after_change_check = {
     trigger = {
-        fa_guardian_active_trigger = yes
-        scope:fa_guardian_ticket = var:fa_guardian_generation
+        fa_can_configure_trigger = yes
+        fa_any_module_active_trigger = yes
+        scope:fa_schedule_ticket = var:fa_schedule_generation
     }
     effect = {
-        fa_check_guardians_effect = yes
-        fa_schedule_guardian_check_effect = yes
+        fa_check_enabled_modules_effect = yes
     }
 }
 
-fa_scheduled_guardian_check = {
+fa_scheduled_check = {
     effect = {
         if = {
             limit = {
-                has_variable = fa_guardian_check_pending
-                scope:fa_guardian_ticket = var:fa_guardian_generation
+                has_variable = fa_schedule_pending
+                scope:fa_schedule_ticket = var:fa_schedule_generation
             }
-            remove_variable = fa_guardian_check_pending
+            remove_variable = fa_schedule_pending
             if = {
-                limit = { fa_guardian_active_trigger = yes }
-                fa_check_guardians_effect = yes
-                fa_schedule_guardian_check_effect = yes
+                limit = { fa_any_module_active_trigger = yes }
+                fa_check_enabled_modules_effect = yes
             }
         }
     }
 }
 
-fa_recover_guardian_schedule = {
+fa_recover_schedule = {
     trigger = {
-        fa_guardian_active_trigger = yes
-        NOT = { has_variable = fa_guardian_check_pending }
+        fa_can_configure_trigger = yes
     }
     effect = {
-        fa_check_guardians_effect = yes
-        fa_schedule_guardian_check_effect = yes
+        fa_initialize_settings_effect = yes
+        if = {
+            limit = {
+                fa_any_module_active_trigger = yes
+                NOT = { has_variable = fa_schedule_pending }
+            }
+            fa_check_enabled_modules_effect = yes
+        }
     }
 }

@@ -1,28 +1,57 @@
-﻿fa_can_configure_trigger = {
+﻿# ==============================================================================
+# Character Development Assistant v0.4.0 - Core & Education Triggers
+# ==============================================================================
+
+fa_can_configure_trigger = {
     is_ai = no
     is_alive = yes
 }
 
-# Saves made before the master switch keep the automation they had enabled.
-fa_master_active_trigger = {
-    trigger_if = {
-        limit = { has_variable = fa_master_enabled }
-        var:fa_master_enabled = 1
-    }
-    trigger_else = {
-        OR = {
-            has_variable = fa_guardians_enabled
-            has_variable = fa_perk_follow
-            has_variable = fa_perk_convert
-            AND = { has_variable = fa_mode var:fa_mode > 0 }
-        }
-    }
+fa_edu_focus_active_trigger = {
+    fa_can_configure_trigger = yes
+    has_variable = fa_edu_mode
+    var:fa_edu_mode > 0
 }
 
 fa_guardian_active_trigger = {
     fa_can_configure_trigger = yes
-    fa_master_active_trigger = yes
     has_variable = fa_guardians_enabled
+    var:fa_guardians_enabled = 1
+}
+
+fa_edu_any_active_trigger = {
+    OR = {
+        fa_edu_focus_active_trigger = yes
+        fa_guardian_active_trigger = yes
+    }
+}
+
+fa_perk_active_trigger = {
+    fa_can_configure_trigger = yes
+    OR = {
+        AND = {
+            has_variable = fa_perk_mode
+            var:fa_perk_mode > 0
+        }
+        AND = {
+            has_variable = fa_perk_convert
+            var:fa_perk_convert = 1
+        }
+    }
+}
+
+fa_marriage_active_trigger = {
+    fa_can_configure_trigger = yes
+    has_variable = fa_marriage_mode
+    var:fa_marriage_mode > 0
+}
+
+fa_any_module_active_trigger = {
+    OR = {
+        fa_edu_any_active_trigger = yes
+        fa_perk_active_trigger = yes
+        fa_marriage_active_trigger = yes
+    }
 }
 
 fa_managed_child_trigger = {
@@ -32,16 +61,21 @@ fa_managed_child_trigger = {
     is_courtier_of = scope:fa_owner
     host = scope:fa_owner
     OR = {
-        is_child_of = scope:fa_owner
         is_player_heir_of = scope:fa_owner
-    }
-    trigger_if = {
-        limit = { is_player_heir_of = scope:fa_owner }
-        scope:fa_owner = { has_variable = fa_include_heir }
+        is_child_of = scope:fa_owner
+        AND = {
+            scope:fa_owner = {
+                has_variable = fa_edu_scope
+                var:fa_edu_scope = 1
+            }
+            exists = dynasty
+            exists = scope:fa_owner.dynasty
+            dynasty = scope:fa_owner.dynasty
+        }
     }
 }
 
-fa_can_receive_guardian_trigger = {
+fa_ward_base_eligible_trigger = {
     fa_managed_child_trigger = yes
     has_education_focus_trigger = yes
     is_available = yes
@@ -49,13 +83,23 @@ fa_can_receive_guardian_trigger = {
     is_travelling = no
     is_physically_able = yes
     is_hostage = no
-    num_of_relation_guardian = 0
     NOR = {
         has_character_flag = under_offer_as_ward_flag
         exists = var:ward_travelling_to_guardian
         exists = var:ward_waiting_for_guardian
         exists = var:hostage_travelling_to_warden
     }
+}
+
+fa_can_receive_guardian_trigger = {
+    fa_ward_base_eligible_trigger = yes
+    num_of_relation_guardian = 0
+}
+
+fa_can_upgrade_guardian_trigger = {
+    fa_ward_base_eligible_trigger = yes
+    age <= 14
+    num_of_relation_guardian > 0
 }
 
 fa_can_be_guardian_trigger = {
@@ -91,5 +135,15 @@ fa_focus_disaffinity_trigger = {
         AND = { has_focus = education_stewardship has_stewardship_education_disaffinity_childhood_trait_trigger = yes }
         AND = { has_focus = education_intrigue has_intrigue_education_disaffinity_childhood_trait_trigger = yes }
         AND = { has_focus = education_learning has_learning_education_disaffinity_childhood_trait_trigger = yes }
+    }
+}
+
+fa_has_selected_fixed_focus_trigger = {
+    OR = {
+        AND = { scope:fa_owner.var:fa_edu_fixed = 1 has_focus = education_diplomacy }
+        AND = { scope:fa_owner.var:fa_edu_fixed = 2 has_focus = education_martial }
+        AND = { scope:fa_owner.var:fa_edu_fixed = 3 has_focus = education_stewardship }
+        AND = { scope:fa_owner.var:fa_edu_fixed = 4 has_focus = education_intrigue }
+        AND = { scope:fa_owner.var:fa_edu_fixed = 5 has_focus = education_learning }
     }
 }
