@@ -17,13 +17,19 @@ dejure_auto_player_change = {
                     has_variable = dejure_auto_configured
                 }
             }
+            # 自然继承：完整继承前任君主局内调好的设置
             dejure_auto_inherit_effect = yes
         }
         else_if = {
             limit = {
                 has_variable = dejure_auto_configured
             }
+            # 切回曾经玩过、已配置过的角色：保留其自身设置
             dejure_auto_restart_effect = yes
+        }
+        else = {
+            # 切换角色到未配置过的新角色：严格按当前存档的游戏规则初始化
+            dejure_auto_preset_apply_effect = yes
         }
     }
 }

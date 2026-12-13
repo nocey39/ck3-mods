@@ -15,7 +15,7 @@ types dejure_auto_report_types {
         visible = "[And(GetPlayer.MakeScope.Var('dejure_auto_panel_open').IsSet, GetPlayer.MakeScope.Var('dejure_auto_report_open').IsSet)]"
 
         using = Window_Background
-        using = Window_Decoration_Spike
+        using = Window_Decoration
 
         vbox = {
             using = Window_Margins

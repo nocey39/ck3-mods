@@ -1,84 +1,84 @@
-﻿dejure_auto_preset_enabled = {
-    categories = {
-        dejure_auto_presets
-    }
-    default = dejure_auto_preset_enabled_0
-    dejure_auto_preset_enabled_0 = {
+﻿# Realm Management Assistant v0.14.0 - 10 Streamlined Game Rules (1:1 with Panel)
 
-    }
-    dejure_auto_preset_enabled_1 = {
-
-    }
+dejure_auto_rule_dejure = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_dejure_0
+    dejure_auto_rule_dejure_0 = {}
+    dejure_auto_rule_dejure_1 = {}
 }
-dejure_auto_preset_mode = {
-    categories = {
-        dejure_auto_presets
-    }
-    default = dejure_auto_preset_mode_0
-    dejure_auto_preset_mode_0 = {
 
-    }
-    dejure_auto_preset_mode_1 = {
-
-    }
+dejure_auto_rule_create = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_create_0
+    dejure_auto_rule_create_0 = {}
+    dejure_auto_rule_create_1 = {}
+    dejure_auto_rule_create_2 = {}
+    dejure_auto_rule_create_3 = {}
 }
-dejure_auto_preset_tier_county = {
-    categories = {
-        dejure_auto_presets
-    }
-    default = dejure_auto_preset_tier_county_1
-    dejure_auto_preset_tier_county_1 = {
 
-    }
-    dejure_auto_preset_tier_county_0 = {
-
-    }
+dejure_auto_rule_grant = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_grant_0
+    dejure_auto_rule_grant_0 = {}
+    dejure_auto_rule_grant_1 = {}
+    dejure_auto_rule_grant_2 = {}
+    dejure_auto_rule_grant_3 = {}
 }
-dejure_auto_preset_tier_duchy = {
-    categories = {
-        dejure_auto_presets
-    }
-    default = dejure_auto_preset_tier_duchy_1
-    dejure_auto_preset_tier_duchy_1 = {
 
-    }
-    dejure_auto_preset_tier_duchy_0 = {
-
-    }
+dejure_auto_rule_keep = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_keep_1
+    dejure_auto_rule_keep_0 = {}
+    dejure_auto_rule_keep_1 = {}
+    dejure_auto_rule_keep_2 = {}
 }
-dejure_auto_preset_tier_kingdom = {
-    categories = {
-        dejure_auto_presets
-    }
-    default = dejure_auto_preset_tier_kingdom_1
-    dejure_auto_preset_tier_kingdom_1 = {
 
-    }
-    dejure_auto_preset_tier_kingdom_0 = {
-
-    }
+dejure_auto_rule_people = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_people_0
+    dejure_auto_rule_people_0 = {}
+    dejure_auto_rule_people_1 = {}
+    dejure_auto_rule_people_2 = {}
 }
-dejure_auto_preset_tier_empire = {
-    categories = {
-        dejure_auto_presets
-    }
-    default = dejure_auto_preset_tier_empire_1
-    dejure_auto_preset_tier_empire_1 = {
 
-    }
-    dejure_auto_preset_tier_empire_0 = {
-
-    }
+dejure_auto_rule_fee = {
+    categories = { dejure_auto_presets tweaks }
+    default = dejure_auto_rule_fee_100
+    dejure_auto_rule_fee_100 = {}
+    dejure_auto_rule_fee_75 = {}
+    dejure_auto_rule_fee_50 = {}
+    dejure_auto_rule_fee_25 = {}
+    dejure_auto_rule_fee_10 = {}
+    dejure_auto_rule_fee_0 = {}
 }
-dejure_auto_preset_distribute_domain = {
-    categories = {
-        dejure_auto_presets
-    }
-    default = dejure_auto_preset_distribute_domain_0
-    dejure_auto_preset_distribute_domain_0 = {
 
-    }
-    dejure_auto_preset_distribute_domain_1 = {
+dejure_auto_rule_reserve = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_reserve_500
+    dejure_auto_rule_reserve_0 = {}
+    dejure_auto_rule_reserve_200 = {}
+    dejure_auto_rule_reserve_500 = {}
+    dejure_auto_rule_reserve_1000 = {}
+    dejure_auto_rule_reserve_2000 = {}
+}
 
-    }
+dejure_auto_rule_unify_faith = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_unify_faith_0
+    dejure_auto_rule_unify_faith_0 = {}
+    dejure_auto_rule_unify_faith_1 = {}
+}
+
+dejure_auto_rule_unify_culture = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_unify_culture_0
+    dejure_auto_rule_unify_culture_0 = {}
+    dejure_auto_rule_unify_culture_1 = {}
+}
+
+dejure_auto_rule_unify_gov = {
+    categories = { dejure_auto_presets }
+    default = dejure_auto_rule_unify_gov_0
+    dejure_auto_rule_unify_gov_0 = {}
+    dejure_auto_rule_unify_gov_1 = {}
 }

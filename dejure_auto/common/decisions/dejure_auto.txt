@@ -3,6 +3,15 @@
     decision_group_type = dau_automation
     is_shown = { is_ai = no is_landed = yes }
     is_valid = { is_alive = yes }
-    effect = { hidden_effect = { dejure_auto_initialize_effect = yes set_variable = dejure_auto_panel_open } }
+    effect = {
+        hidden_effect = {
+            if = {
+                limit = { NOT = { has_variable = dejure_auto_configured } }
+                dejure_auto_preset_apply_effect = yes
+            }
+            dejure_auto_initialize_effect = yes
+            set_variable = dejure_auto_panel_open
+        }
+    }
     ai_check_interval = 0
 }

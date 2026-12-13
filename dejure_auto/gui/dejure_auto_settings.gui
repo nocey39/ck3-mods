@@ -1,13 +1,14 @@
 ﻿# ==============================================================================
-# Realm Management Assistant v0.13.2
-# Modern Movable 3-Tab Native CK3 Settings Panel (680x760)
+# Realm Management Assistant v0.14.0
+# Unified Suite Style (680px, flat single-page 2-column grid, conditional
+# folding with dynamic height, zero spike borders, zero tabs)
 # ==============================================================================
 
 widget = {
     name = "dejure_auto_overlay"
     size = { 100% 100% }
     layer = middle
-    visible = "[Not(IsObserver)]"
+    visible = "[And(Not(IsObserver), GetPlayer.IsValid)]"
 
     dejure_auto_settings_panel = {}
     dejure_auto_report_panel = {}
@@ -23,17 +24,29 @@ types dejure_auto_types {
     }
 
     type dejure_auto_option = button_standard {
+        layoutpolicy_horizontal = expanding
+        size = { 0 34 }
         onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-        blockoverride "button_standard_current" {
-            visible = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        down = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        buttonText = {
+            text_single = {
+                size = { 100% 100% }
+                autoresize = no
+                margin = { 4 0 }
+                align = center|nobaseline
+                fontsize = 15
+                default_format = "#clickable"
+                alwaystransparent = yes
+            }
         }
     }
 
     type dejure_auto_settings_panel = window {
         name = "dejure_auto_settings_panel"
         parentanchor = center
-        size = { 680 760 }
+        # 364 base + 44 keep + 44 people + 44 fee + 44 reserve = 540 max.
+        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,540', Select_CVector2f(GetScriptedGui('dejure_auto_show_keep_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44')), Select_CVector2f(GetScriptedGui('dejure_auto_show_people_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44')), Select_CVector2f(GetScriptedGui('dejure_auto_show_fee_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44')), Select_CVector2f(GetScriptedGui('dejure_auto_show_reserve_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
         layer = middle
         movable = yes
         filter_mouse = all
@@ -43,14 +56,15 @@ types dejure_auto_types {
         visible = "[And(ScriptedGui.IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetPlayer.MakeScope.Var('dejure_auto_report_open').IsSet))]"
 
         using = Window_Background
-        using = Window_Decoration_Spike
+        using = Window_Decoration
 
         vbox = {
             using = Window_Margins
-            spacing = 6
+            spacing = 0
 
-            # Title Bar
+            # === 标题栏 ===
             header_pattern = {
+                layoutpolicy_vertical = fixed
                 layoutpolicy_horizontal = expanding
                 blockoverride "header_text" {
                     text = "dejure_auto_panel_title"
@@ -62,814 +76,173 @@ types dejure_auto_types {
                 }
             }
 
-            # Top Master Control & Live Status Summary Card
             vbox = {
-                name = "dejure_auto_fixed_overview"
                 layoutpolicy_horizontal = expanding
-                margin = { 14 10 }
-                spacing = 6
+                margin = { 16 10 }
+                spacing = 10
 
-                background = {
-                    using = Background_Area_Dark
-                    alpha = 0.75
+                # === 上段：法理整理与封臣归化 ===
+                hbox = {
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 30 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_dejure" tooltip = "dejure_auto_dejure_help" }
+                    dejure_auto_checkbox = {
+                        datacontext = "[GetScriptedGui('dejure_auto_dejure_toggle_gui')]"
+                        tooltip = "dejure_auto_dejure_help"
+                        blockoverride "text" { text = "dejure_auto_dejure_label" fontsize = 15 }
+                    }
+                    expand = {}
                 }
 
                 hbox = {
                     layoutpolicy_horizontal = expanding
-                    spacing = 8
+                    spacing = 6
+                    text_single = { size = { 100 30 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_unify" tooltip = "dejure_auto_unify_help" }
+                    hbox = {
+                        minimumsize = { 154 30 }
+                        dejure_auto_checkbox = {
+                            datacontext = "[GetScriptedGui('dejure_auto_unify_faith_gui')]"
+                            tooltip = "dejure_auto_unify_help"
+                            blockoverride "text" { text = "dejure_auto_unify_faith" fontsize = 15 }
+                        }
+                        expand = {}
+                    }
+                    hbox = {
+                        minimumsize = { 154 30 }
+                        dejure_auto_checkbox = {
+                            datacontext = "[GetScriptedGui('dejure_auto_unify_culture_gui')]"
+                            tooltip = "dejure_auto_unify_help"
+                            blockoverride "text" { text = "dejure_auto_unify_culture" fontsize = 15 }
+                        }
+                        expand = {}
+                    }
+                    hbox = {
+                        minimumsize = { 154 30 }
+                        dejure_auto_checkbox = {
+                            datacontext = "[GetScriptedGui('dejure_auto_unify_government_gui')]"
+                            tooltip = "dejure_auto_unify_government_help"
+                            blockoverride "text" { text = "dejure_auto_unify_government" fontsize = 15 }
+                        }
+                        expand = {}
+                    }
+                    expand = {}
+                }
 
-                    dejure_auto_checkbox = {
-                        name = "dejure_auto_toggle"
-                        datacontext = "[GetScriptedGui('dejure_auto_toggle_gui')]"
-                        tooltip = "dejure_auto_enabled_help"
-                        blockoverride "text" {
-                            text = "dejure_auto_enabled_label"
-                            fontsize = 16
+                divider_light = { layoutpolicy_horizontal = expanding }
+
+                # === 中段：头衔创建、直辖与自动分封（按需条件折叠） ===
+                hbox = {
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_create" tooltip = "dejure_auto_create_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_create_0_gui')]" text = "dejure_auto_opt_off" tooltip = "dejure_auto_create_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_create_1_gui')]" text = "dejure_auto_create_1" tooltip = "dejure_auto_create_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_create_2_gui')]" text = "dejure_auto_create_2" tooltip = "dejure_auto_create_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_create_3_gui')]" text = "dejure_auto_create_3" tooltip = "dejure_auto_create_help" }
+                }
+
+                hbox = {
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_grant" tooltip = "dejure_auto_grant_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_grant_0_gui')]" text = "dejure_auto_opt_off" tooltip = "dejure_auto_grant_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_grant_1_gui')]" text = "dejure_auto_grant_1" tooltip = "dejure_auto_grant_1_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_grant_2_gui')]" text = "dejure_auto_grant_2" tooltip = "dejure_auto_grant_2_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_grant_3_gui')]" text = "dejure_auto_grant_3" tooltip = "dejure_auto_grant_3_help" }
+                }
+
+                hbox = {
+                    visible = "[GetScriptedGui('dejure_auto_show_keep_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_keep" tooltip = "dejure_auto_domain_keep_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_domain_keep_0_gui')]" text = "dejure_auto_domain_keep_0" tooltip = "dejure_auto_domain_keep_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_domain_keep_1_gui')]" text = "dejure_auto_domain_keep_1" tooltip = "dejure_auto_domain_keep_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_domain_keep_2_gui')]" text = "dejure_auto_domain_keep_2" tooltip = "dejure_auto_domain_keep_help" }
+                }
+
+                hbox = {
+                    visible = "[GetScriptedGui('dejure_auto_show_people_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_people" tooltip = "dejure_auto_people_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_people_0_gui')]" text = "dejure_auto_people_0" tooltip = "dejure_auto_people_0_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_people_1_gui')]" text = "dejure_auto_people_1" tooltip = "dejure_auto_people_1_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_people_2_gui')]" text = "dejure_auto_people_2" tooltip = "dejure_auto_people_2_help" }
+                }
+
+                hbox = {
+                    visible = "[GetScriptedGui('dejure_auto_show_fee_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_fee" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_fee_100_gui')]" text = "dejure_auto_tier_100" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_fee_75_gui')]" text = "dejure_auto_tier_75" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_fee_50_gui')]" text = "dejure_auto_tier_50" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_fee_25_gui')]" text = "dejure_auto_tier_25" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_fee_10_gui')]" text = "dejure_auto_tier_10" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_fee_0_gui')]" text = "dejure_auto_tier_free" tooltip = "dejure_auto_title_cost_help" }
+                }
+
+                hbox = {
+                    visible = "[GetScriptedGui('dejure_auto_show_reserve_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "dejure_auto_row_reserve" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_reserve_0_gui')]" text = "dejure_auto_res_0" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_reserve_200_gui')]" text = "dejure_auto_res_200" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_reserve_500_gui')]" text = "dejure_auto_res_500" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_reserve_1000_gui')]" text = "dejure_auto_res_1000" tooltip = "dejure_auto_title_cost_help" }
+                    dejure_auto_option = { datacontext = "[GetScriptedGui('dejure_auto_reserve_2000_gui')]" text = "dejure_auto_res_2000" tooltip = "dejure_auto_title_cost_help" }
+                }
+
+                divider_light = { layoutpolicy_horizontal = expanding }
+
+                # === 下段：两行状态简报 + 明细与立即整理 ===
+                hbox = {
+                    layoutpolicy_horizontal = expanding
+                    spacing = 10
+                    vbox = {
+                        layoutpolicy_horizontal = expanding
+                        spacing = 4
+                        text_multi = {
+                            layoutpolicy_horizontal = expanding
+                            minimumsize = { 0 22 }
+                            max_width = 368
+                            autoresize = yes
+                            fontsize = 15
+                            align = left|vcenter
+                            text = "dejure_auto_status_line"
+                            tooltip = "dejure_auto_result_help"
+                        }
+                        text_multi = {
+                            layoutpolicy_horizontal = expanding
+                            minimumsize = { 0 22 }
+                            max_width = 368
+                            autoresize = yes
+                            fontsize = 15
+                            align = left|vcenter
+                            text = "dejure_auto_summary_line"
+                            tooltip = "dejure_auto_title_result_help"
                         }
                     }
-
-                    expand = {}
-
                     button_standard = {
-                        name = "dejure_auto_report_button_top"
-                        size = { 112 34 }
-                        text = "dejure_auto_report_button"
+                        size = { 76 38 }
+                        text = "dejure_auto_report_short_btn"
                         tooltip = "dejure_auto_result_help"
                         onclick = "[GetScriptedGui('dejure_auto_report_open_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
                     }
-
-                    button_primary = {
-                        name = "dejure_auto_check"
-                        size = { 128 34 }
+                    button_standard = {
+                        size = { 136 38 }
+                        datacontext = "[GetScriptedGui('dejure_auto_check_gui')]"
                         text = "dejure_auto_check_now"
                         tooltip = "dejure_auto_check_help"
-                        datacontext = "[GetScriptedGui('dejure_auto_check_gui')]"
                         onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
                         enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
                     }
                 }
-
-                divider_light = {
-                    layoutpolicy_horizontal = expanding
-                }
-
-                text_multi = {
-                    name = "dejure_auto_status"
-                    layoutpolicy_horizontal = expanding
-                    autoresize = yes
-                    max_width = 580
-                    text = "dejure_auto_overview"
-                    fontsize = 15
-                    align = left
-                    tooltip = "dejure_auto_result_help"
-                }
             }
-
-            # Native 3-Tab Bar
-            hbox = {
-                layoutpolicy_horizontal = expanding
-                margin_left = 4
-                margin_right = 4
-
-                button_tab = {
-                    name = "dejure_auto_tab_realm_btn"
-                    layoutpolicy_horizontal = expanding
-                    text = "dejure_auto_tab_realm"
-                    down = "[Or(Not(GetVariableSystem.Exists('dejure_auto_tab')), EqualTo_string(GetVariableSystem.Get('dejure_auto_tab'), 'realm'))]"
-                    onclick = "[GetVariableSystem.Set('dejure_auto_tab', 'realm')]"
-                }
-
-                button_tab = {
-                    name = "dejure_auto_tab_titles_btn"
-                    layoutpolicy_horizontal = expanding
-                    text = "dejure_auto_tab_titles"
-                    down = "[EqualTo_string(GetVariableSystem.Get('dejure_auto_tab'), 'titles')]"
-                    onclick = "[GetVariableSystem.Set('dejure_auto_tab', 'titles')]"
-                }
-
-                button_tab = {
-                    name = "dejure_auto_tab_unify_btn"
-                    layoutpolicy_horizontal = expanding
-                    text = "dejure_auto_tab_unify"
-                    down = "[EqualTo_string(GetVariableSystem.Get('dejure_auto_tab'), 'unify')]"
-                    onclick = "[GetVariableSystem.Set('dejure_auto_tab', 'unify')]"
-                }
-            }
-
-            # Main Scrollbox Body
-            scrollbox = {
-                name = "dejure_auto_settings_scroll"
-                layoutpolicy_horizontal = expanding
-                layoutpolicy_vertical = expanding
-
-                blockoverride "scrollbox_content" {
-                    vbox = {
-                        name = "dejure_auto_settings_body"
-                        layoutpolicy_horizontal = expanding
-                        spacing = 10
-                        margin = { 4 4 }
-
-                        # ======================================================
-                        # TAB 1: DE JURE ORGANIZATION & RETENTION
-                        # ======================================================
-                        vbox = {
-                            name = "dejure_auto_tab_realm_content"
-                            layoutpolicy_horizontal = expanding
-                            spacing = 10
-                            visible = "[Or(Not(GetVariableSystem.Exists('dejure_auto_tab')), EqualTo_string(GetVariableSystem.Get('dejure_auto_tab'), 'realm'))]"
-
-                            # Card 1: Organization Mode
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    name = "dejure_auto_mode_heading"
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_mode_heading"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 10
-
-                                    dejure_auto_option = {
-                                        name = "dejure_auto_mode_0"
-                                        layoutpolicy_horizontal = expanding
-                                        size = { 0 36 }
-                                        text = "dejure_auto_mode_0"
-                                        tooltip = "dejure_auto_mode_0_help"
-                                        datacontext = "[GetScriptedGui('dejure_auto_mode_0_gui')]"
-                                    }
-
-                                    dejure_auto_option = {
-                                        name = "dejure_auto_mode_1"
-                                        layoutpolicy_horizontal = expanding
-                                        size = { 0 36 }
-                                        text = "dejure_auto_mode_1"
-                                        tooltip = "dejure_auto_mode_1_help"
-                                        datacontext = "[GetScriptedGui('dejure_auto_mode_1_gui')]"
-                                    }
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 14
-                                    default_format = "#weak"
-                                    text = "dejure_auto_rules"
-                                    visible = "[GetScriptedGui('dejure_auto_mode_0_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 14
-                                    default_format = "#weak"
-                                    text = "dejure_auto_force_rules"
-                                    visible = "[GetScriptedGui('dejure_auto_mode_1_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                }
-                            }
-
-                            # Card 2: Direct-Vassal Tiers
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    name = "dejure_auto_tier_heading"
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_tier_heading"
-                                    tooltip = "dejure_auto_tier_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 8
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_tier_county"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_tier_county_gui')]"
-                                        tooltip = "dejure_auto_tier_help"
-                                        blockoverride "text" { text = "dejure_auto_tier_county" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_tier_duchy"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_tier_duchy_gui')]"
-                                        tooltip = "dejure_auto_tier_help"
-                                        blockoverride "text" { text = "dejure_auto_tier_duchy" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_tier_kingdom"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_tier_kingdom_gui')]"
-                                        tooltip = "dejure_auto_tier_help"
-                                        blockoverride "text" { text = "dejure_auto_tier_kingdom" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_tier_empire"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_tier_empire_gui')]"
-                                        tooltip = "dejure_auto_tier_help"
-                                        blockoverride "text" { text = "dejure_auto_tier_empire" fontsize = 15 }
-                                    }
-                                }
-                            }
-
-                            # Card 3: Domain Distribution & Retention
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    name = "dejure_auto_domain_section_heading"
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_domain_section_heading"
-                                    tooltip = "dejure_auto_domain_keep_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                dejure_auto_checkbox = {
-                                    name = "dejure_auto_distribute_domain"
-                                    layoutpolicy_horizontal = expanding
-                                    datacontext = "[GetScriptedGui('dejure_auto_distribute_domain_gui')]"
-                                    tooltip = "dejure_auto_distribute_domain_help"
-                                    blockoverride "text" {
-                                        text = "dejure_auto_distribute_domain"
-                                        fontsize = 16
-                                    }
-                                }
-
-                                divider_light = {
-                                    layoutpolicy_horizontal = expanding
-                                }
-
-                                text_single = {
-                                    name = "dejure_auto_domain_keep_heading"
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_domain_keep_heading"
-                                    tooltip = "dejure_auto_domain_keep_help"
-                                    fontsize = 15
-                                    align = left
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 8
-
-                                    dejure_auto_option = {
-                                        name = "dejure_auto_domain_keep_0"
-                                        layoutpolicy_horizontal = expanding
-                                        size = { 0 34 }
-                                        text = "dejure_auto_domain_keep_0"
-                                        tooltip = "dejure_auto_domain_keep_help"
-                                        datacontext = "[GetScriptedGui('dejure_auto_domain_keep_0_gui')]"
-                                    }
-
-                                    dejure_auto_option = {
-                                        name = "dejure_auto_domain_keep_1"
-                                        layoutpolicy_horizontal = expanding
-                                        size = { 0 34 }
-                                        text = "dejure_auto_domain_keep_1"
-                                        tooltip = "dejure_auto_domain_keep_help"
-                                        datacontext = "[GetScriptedGui('dejure_auto_domain_keep_1_gui')]"
-                                    }
-
-                                    dejure_auto_option = {
-                                        name = "dejure_auto_domain_keep_2"
-                                        layoutpolicy_horizontal = expanding
-                                        size = { 0 34 }
-                                        text = "dejure_auto_domain_keep_2"
-                                        tooltip = "dejure_auto_domain_keep_help"
-                                        datacontext = "[GetScriptedGui('dejure_auto_domain_keep_2_gui')]"
-                                    }
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 14
-                                    default_format = "#weak"
-                                    text = "dejure_auto_domain_keep_help"
-                                }
-                            }
-                        }
-
-                        # ======================================================
-                        # TAB 2: TITLE CREATION, BALANCED GRANTS & FEES
-                        # ======================================================
-                        vbox = {
-                            name = "dejure_auto_tab_titles_content"
-                            layoutpolicy_horizontal = expanding
-                            spacing = 10
-                            visible = "[EqualTo_string(GetVariableSystem.Get('dejure_auto_tab'), 'titles')]"
-
-                            # Card 1: Auto-Create Titles
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_create_heading"
-                                    tooltip = "dejure_auto_create_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 10
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_create_duchy"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_create_duchy_gui')]"
-                                        tooltip = "dejure_auto_create_help"
-                                        blockoverride "text" { text = "dejure_auto_create_duchy" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_create_kingdom"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_create_kingdom_gui')]"
-                                        tooltip = "dejure_auto_create_help"
-                                        blockoverride "text" { text = "dejure_auto_create_kingdom" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_create_empire"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_create_empire_gui')]"
-                                        tooltip = "dejure_auto_create_help"
-                                        blockoverride "text" { text = "dejure_auto_create_empire" fontsize = 15 }
-                                    }
-                                }
-                            }
-
-                            # Card 2: Auto-Grant Titles
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_grant_heading"
-                                    tooltip = "dejure_auto_grant_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 8
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_grant_county"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_grant_county_gui')]"
-                                        tooltip = "dejure_auto_grant_help"
-                                        blockoverride "text" { text = "dejure_auto_grant_county" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_grant_duchy"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_grant_duchy_gui')]"
-                                        tooltip = "dejure_auto_grant_help"
-                                        blockoverride "text" { text = "dejure_auto_grant_duchy" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_grant_kingdom"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_grant_kingdom_gui')]"
-                                        tooltip = "dejure_auto_grant_help"
-                                        blockoverride "text" { text = "dejure_auto_grant_kingdom" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_grant_empire"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_grant_empire_gui')]"
-                                        tooltip = "dejure_auto_grant_help"
-                                        blockoverride "text" { text = "dejure_auto_grant_empire" fontsize = 15 }
-                                    }
-                                }
-                            }
-
-                            # Card 3: Unlanded Candidate Priority & Filters
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 6
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_people_heading"
-                                    tooltip = "dejure_auto_people_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                dejure_auto_checkbox = {
-                                    name = "dejure_auto_people_direct"
-                                    layoutpolicy_horizontal = expanding
-                                    datacontext = "[GetScriptedGui('dejure_auto_people_direct_gui')]"
-                                    tooltip = "dejure_auto_direct_help"
-                                    blockoverride "text" { text = "dejure_auto_people_direct" fontsize = 15 }
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 10
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_people_house"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_people_house_gui')]"
-                                        tooltip = "dejure_auto_people_help"
-                                        blockoverride "text" { text = "dejure_auto_people_house" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_people_dynasty"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_people_dynasty_gui')]"
-                                        tooltip = "dejure_auto_people_help"
-                                        blockoverride "text" { text = "dejure_auto_people_dynasty" fontsize = 15 }
-                                    }
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 10
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_people_noble"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_people_noble_gui')]"
-                                        tooltip = "dejure_auto_people_help"
-                                        blockoverride "text" { text = "dejure_auto_people_noble" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_people_lowborn"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_people_lowborn_gui')]"
-                                        tooltip = "dejure_auto_people_help"
-                                        blockoverride "text" { text = "dejure_auto_people_lowborn" fontsize = 15 }
-                                    }
-                                }
-
-                                divider_light = {
-                                    layoutpolicy_horizontal = expanding
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 10
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_people_culture"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_people_culture_gui')]"
-                                        tooltip = "dejure_auto_people_help"
-                                        blockoverride "text" { text = "dejure_auto_people_culture" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_people_faith"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_people_faith_gui')]"
-                                        tooltip = "dejure_auto_people_help"
-                                        blockoverride "text" { text = "dejure_auto_people_faith" fontsize = 15 }
-                                    }
-                                }
-                            }
-
-                            # Card 4: Title Creation Costs & Last Summary
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_title_cost_heading"
-                                    tooltip = "dejure_auto_title_cost_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 8
-
-                                    text_single = {
-                                        layoutpolicy_horizontal = expanding
-                                        text = "dejure_auto_title_fee"
-                                        tooltip = "dejure_auto_title_cost_help"
-                                        fontsize = 15
-                                        align = left
-                                    }
-
-                                    button_standard = {
-                                        size = { 38 32 }
-                                        raw_text = "−"
-                                        datacontext = "[GetScriptedGui('dejure_auto_title_fee_minus_gui')]"
-                                        enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                        onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                    }
-
-                                    text_single = {
-                                        size = { 104 32 }
-                                        autoresize = no
-                                        align = center|vcenter
-                                        fontsize = 16
-                                        raw_text = "[GetPlayer.MakeScope.Var('dejure_auto_title_fee').GetValue|0]%"
-                                    }
-
-                                    button_standard = {
-                                        size = { 38 32 }
-                                        raw_text = "+"
-                                        datacontext = "[GetScriptedGui('dejure_auto_title_fee_plus_gui')]"
-                                        enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                        onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                    }
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 8
-
-                                    text_single = {
-                                        layoutpolicy_horizontal = expanding
-                                        text = "dejure_auto_title_reserve"
-                                        tooltip = "dejure_auto_title_cost_help"
-                                        fontsize = 15
-                                        align = left
-                                    }
-
-                                    button_standard = {
-                                        size = { 38 32 }
-                                        raw_text = "−"
-                                        datacontext = "[GetScriptedGui('dejure_auto_title_reserve_minus_gui')]"
-                                        enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                        onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                    }
-
-                                    text_single = {
-                                        size = { 104 32 }
-                                        autoresize = no
-                                        align = center|vcenter
-                                        fontsize = 16
-                                        raw_text = "[GetPlayer.MakeScope.Var('dejure_auto_title_reserve').GetValue|0]"
-                                    }
-
-                                    button_standard = {
-                                        size = { 38 32 }
-                                        raw_text = "+"
-                                        datacontext = "[GetScriptedGui('dejure_auto_title_reserve_plus_gui')]"
-                                        enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                        onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                    }
-                                }
-
-                                divider_light = {
-                                    layoutpolicy_horizontal = expanding
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 15
-                                    text = "dejure_auto_titles_summary"
-                                    tooltip = "dejure_auto_title_result_help"
-                                }
-                            }
-                        }
-
-                        # ======================================================
-                        # TAB 3: VASSAL UNIFICATION, PRESETS & RULES
-                        # ======================================================
-                        vbox = {
-                            name = "dejure_auto_tab_unify_content"
-                            layoutpolicy_horizontal = expanding
-                            spacing = 10
-                            visible = "[EqualTo_string(GetVariableSystem.Get('dejure_auto_tab'), 'unify')]"
-
-                            # Card 1: Vassal Conversion / Unification
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_unify_heading"
-                                    tooltip = "dejure_auto_unify_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 10
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_unify_faith"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_unify_faith_gui')]"
-                                        tooltip = "dejure_auto_unify_help"
-                                        blockoverride "text" { text = "dejure_auto_unify_faith" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_unify_culture"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_unify_culture_gui')]"
-                                        tooltip = "dejure_auto_unify_help"
-                                        blockoverride "text" { text = "dejure_auto_unify_culture" fontsize = 15 }
-                                    }
-
-                                    dejure_auto_checkbox = {
-                                        name = "dejure_auto_unify_government"
-                                        layoutpolicy_horizontal = expanding
-                                        datacontext = "[GetScriptedGui('dejure_auto_unify_government_gui')]"
-                                        tooltip = "dejure_auto_unify_government_help"
-                                        blockoverride "text" { text = "dejure_auto_unify_government" fontsize = 15 }
-                                    }
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 14
-                                    default_format = "#weak"
-                                    text = "dejure_auto_unify_gov_safety_note"
-                                }
-
-                                divider_light = {
-                                    layoutpolicy_horizontal = expanding
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 15
-                                    text = "dejure_auto_unify_summary"
-                                    tooltip = "dejure_auto_unify_help"
-                                }
-                            }
-
-                            # Card 2: Game Rule Presets
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                text_single = {
-                                    layoutpolicy_horizontal = expanding
-                                    text = "dejure_auto_preset_section_heading"
-                                    tooltip = "dejure_auto_preset_apply_help"
-                                    fontsize = 18
-                                    default_format = "#high"
-                                    align = left
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 14
-                                    default_format = "#weak"
-                                    text = "dejure_auto_preset_apply_help"
-                                }
-
-                                button_standard = {
-                                    name = "dejure_auto_preset_apply"
-                                    layoutpolicy_horizontal = expanding
-                                    size = { 0 36 }
-                                    text = "dejure_auto_preset_apply_label"
-                                    tooltip = "dejure_auto_preset_apply_help"
-                                    datacontext = "[GetScriptedGui('dejure_auto_preset_apply_gui')]"
-                                    onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                    enabled = "[ScriptedGui.IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                }
-                            }
-
-                            # Card 3: Rules Reference & Report Shortcut
-                            vbox = {
-                                layoutpolicy_horizontal = expanding
-                                margin = { 14 10 }
-                                spacing = 8
-                                background = {
-                                    using = Background_Area_With_Header
-                                }
-
-                                hbox = {
-                                    layoutpolicy_horizontal = expanding
-                                    spacing = 8
-
-                                    text_single = {
-                                        name = "dejure_auto_rules_heading"
-                                        layoutpolicy_horizontal = expanding
-                                        text = "dejure_auto_rules_heading"
-                                        tooltip = "dejure_auto_rules"
-                                        fontsize = 18
-                                        default_format = "#high"
-                                        align = left
-                                    }
-
-                                    button_standard = {
-                                        name = "dejure_auto_report_button"
-                                        size = { 140 30 }
-                                        text = "dejure_auto_report_button"
-                                        onclick = "[GetScriptedGui('dejure_auto_report_open_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                                    }
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 14
-                                    default_format = "#weak"
-                                    text = "dejure_auto_rules"
-                                }
-
-                                text_multi = {
-                                    layoutpolicy_horizontal = expanding
-                                    autoresize = yes
-                                    max_width = 552
-                                    fontsize = 14
-                                    default_format = "#weak"
-                                    text = "dejure_auto_force_rules"
-                                }
-                            }
-                        }
-
-                        expand = {}
-                    }
-                }
-            }
+            expand = {}
         }
     }
 }

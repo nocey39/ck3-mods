@@ -1,5 +1,4 @@
 ﻿dejure_auto_reset_report_effect = {
-    remove_variable = dejure_auto_report_strong
     clear_variable_list = dejure_auto_report_changed_titles
     set_variable = {
         name = dejure_auto_report_n_changed_titles

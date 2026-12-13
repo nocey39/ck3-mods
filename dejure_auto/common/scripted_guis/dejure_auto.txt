@@ -1,21 +1,94 @@
-﻿dejure_auto_panel_gui = {
+﻿# Realm Management Assistant v0.14.0 - Core Panel, Forced De Jure Toggle & Conditional Visibility
+
+dejure_auto_panel_gui = {
     scope = character
     is_shown = { is_ai = no has_variable = dejure_auto_panel_open }
     effect = { remove_variable = dejure_auto_panel_open }
 }
-dejure_auto_toggle_gui = {
+
+dejure_auto_dejure_toggle_gui = {
     scope = character
-    is_shown = { has_variable = dejure_auto_enabled }
+    is_shown = { var:dejure_auto_dejure_enabled ?= 1 }
     is_valid = { is_ai = no is_alive = yes is_landed = yes }
     effect = {
         dejure_auto_initialize_effect = yes
-        if = { limit = { has_variable = dejure_auto_enabled } remove_variable = dejure_auto_enabled }
-        else = { set_variable = dejure_auto_enabled dejure_auto_check_effect = yes }
+        if = {
+            limit = { var:dejure_auto_dejure_enabled ?= 1 }
+            set_variable = { name = dejure_auto_dejure_enabled value = 0 }
+        }
+        else = {
+            set_variable = { name = dejure_auto_dejure_enabled value = 1 }
+        }
+        dejure_auto_refresh_active_effect = yes
         dejure_auto_restart_effect = yes
     }
 }
+
 dejure_auto_check_gui = {
     scope = character
-    is_valid = { is_ai = no is_alive = yes is_landed = yes has_variable = dejure_auto_enabled }
-    effect = { dejure_auto_check_effect = yes }
+    is_valid = { dejure_auto_active_trigger = yes }
+    effect = {
+        dejure_auto_check_effect = yes
+        dejure_auto_restart_effect = yes
+    }
+}
+
+# Conditional row visibility helpers for single-page dynamic folding
+dejure_auto_show_keep_gui = {
+    scope = character
+    is_shown = {
+        OR = {
+            var:dejure_auto_distribute_domain ?= 1
+            var:dejure_auto_grant_county ?= 1
+            var:dejure_auto_grant_duchy ?= 1
+            var:dejure_auto_grant_kingdom ?= 1
+            var:dejure_auto_grant_empire ?= 1
+        }
+    }
+    is_valid = { always = yes }
+    effect = {}
+}
+
+dejure_auto_show_people_gui = {
+    scope = character
+    is_shown = {
+        OR = {
+            var:dejure_auto_grant_county ?= 1
+            var:dejure_auto_grant_duchy ?= 1
+            var:dejure_auto_grant_kingdom ?= 1
+            var:dejure_auto_grant_empire ?= 1
+        }
+    }
+    is_valid = { always = yes }
+    effect = {}
+}
+
+dejure_auto_show_fee_gui = {
+    scope = character
+    is_shown = {
+        OR = {
+            var:dejure_auto_create_duchy ?= 1
+            var:dejure_auto_create_kingdom ?= 1
+            var:dejure_auto_create_empire ?= 1
+        }
+    }
+    is_valid = { always = yes }
+    effect = {}
+}
+
+dejure_auto_show_reserve_gui = {
+    scope = character
+    is_shown = {
+        OR = {
+            var:dejure_auto_create_duchy ?= 1
+            var:dejure_auto_create_kingdom ?= 1
+            var:dejure_auto_create_empire ?= 1
+        }
+        OR = {
+            NOT = { has_variable = dejure_auto_title_fee }
+            var:dejure_auto_title_fee > 0
+        }
+    }
+    is_valid = { always = yes }
+    effect = {}
 }

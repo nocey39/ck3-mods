@@ -2,10 +2,6 @@
     scope:dejure_auto_owner = {
         save_scope_as = dejure_auto_law_lord
         set_variable = {
-            name = dejure_auto_law_found
-            value = 0
-        }
-        set_variable = {
             name = dejure_auto_law_conflict
             value = 0
         }
@@ -58,10 +54,6 @@ dejure_auto_accept_law_holder_effect = {
                 }
                 save_scope_as = dejure_auto_law_lord
                 set_variable = {
-                    name = dejure_auto_law_found
-                    value = 1
-                }
-                set_variable = {
                     name = dejure_auto_law_conflict
                     value = 0
                 }
@@ -78,24 +70,12 @@ dejure_auto_accept_law_holder_effect = {
                     limit = {
                         this = scope:dejure_auto_law_lord
                     }
-                    scope:dejure_auto_owner = {
-                        set_variable = {
-                            name = dejure_auto_law_found
-                            value = 1
-                        }
-                    }
                 }
                 else_if = {
                     limit = {
                         is_vassal_or_below_of = scope:dejure_auto_law_lord
                     }
                     save_scope_as = dejure_auto_law_lord
-                    scope:dejure_auto_owner = {
-                        set_variable = {
-                            name = dejure_auto_law_found
-                            value = 1
-                        }
-                    }
                 }
                 else = {
                     scope:dejure_auto_owner = {

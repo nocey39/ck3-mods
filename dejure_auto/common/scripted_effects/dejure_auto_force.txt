@@ -442,7 +442,63 @@
         limit = { NOT = { has_variable = dejure_auto_unify_government_done } }
         set_variable = { name = dejure_auto_unify_government_done value = 0 }
     }
+    # v0.14.0: Always forced de jure across all tiers; migrate legacy v0.13 saves cleanly.
+    set_variable = { name = dejure_auto_mode value = 1 }
+    set_variable = { name = dejure_auto_tier_county value = 1 }
+    set_variable = { name = dejure_auto_tier_duchy value = 1 }
+    set_variable = { name = dejure_auto_tier_kingdom value = 1 }
+    set_variable = { name = dejure_auto_tier_empire value = 1 }
+    if = {
+        limit = { NOT = { has_variable = dejure_auto_v14_migrated } }
+        if = {
+            limit = { NOT = { has_variable = dejure_auto_dejure_enabled } }
+            if = {
+                limit = { has_variable = dejure_auto_enabled }
+                set_variable = { name = dejure_auto_dejure_enabled value = 1 }
+            }
+            else = {
+                set_variable = { name = dejure_auto_dejure_enabled value = 0 }
+            }
+        }
+        if = {
+            limit = { NOT = { has_variable = dejure_auto_people_mode } }
+            if = {
+                limit = {
+                    has_variable = dejure_auto_people_noble
+                    var:dejure_auto_people_noble = 0
+                    has_variable = dejure_auto_people_lowborn
+                    var:dejure_auto_people_lowborn = 0
+                }
+                set_variable = { name = dejure_auto_people_mode value = 1 }
+            }
+            else = {
+                set_variable = { name = dejure_auto_people_mode value = 0 }
+            }
+        }
+        if = {
+            limit = { has_variable = dejure_auto_title_fee }
+            if = { limit = { var:dejure_auto_title_fee >= 90 } set_variable = { name = dejure_auto_title_fee value = 100 } }
+            else_if = { limit = { var:dejure_auto_title_fee >= 65 } set_variable = { name = dejure_auto_title_fee value = 75 } }
+            else_if = { limit = { var:dejure_auto_title_fee >= 40 } set_variable = { name = dejure_auto_title_fee value = 50 } }
+            else_if = { limit = { var:dejure_auto_title_fee >= 18 } set_variable = { name = dejure_auto_title_fee value = 25 } }
+            else_if = { limit = { var:dejure_auto_title_fee >= 5 } set_variable = { name = dejure_auto_title_fee value = 10 } }
+            else = { set_variable = { name = dejure_auto_title_fee value = 0 } }
+        }
+        if = {
+            limit = { has_variable = dejure_auto_title_reserve }
+            if = { limit = { var:dejure_auto_title_reserve >= 1500 } set_variable = { name = dejure_auto_title_reserve value = 2000 } }
+            else_if = { limit = { var:dejure_auto_title_reserve >= 750 } set_variable = { name = dejure_auto_title_reserve value = 1000 } }
+            else_if = { limit = { var:dejure_auto_title_reserve >= 350 } set_variable = { name = dejure_auto_title_reserve value = 500 } }
+            else_if = { limit = { var:dejure_auto_title_reserve >= 100 } set_variable = { name = dejure_auto_title_reserve value = 200 } }
+            else = { set_variable = { name = dejure_auto_title_reserve value = 0 } }
+        }
+        set_variable = dejure_auto_v14_migrated
+    }
+    if = { limit = { NOT = { has_variable = dejure_auto_dejure_enabled } } set_variable = { name = dejure_auto_dejure_enabled value = 0 } }
+    if = { limit = { NOT = { has_variable = dejure_auto_people_mode } } set_variable = { name = dejure_auto_people_mode value = 0 } }
+    dejure_auto_apply_people_mode_effect = yes
     dejure_auto_retention_validate_effect = yes
+    dejure_auto_refresh_active_effect = yes
 }
 dejure_auto_preferences_inherit_effect = {
     set_variable = {
@@ -883,7 +939,25 @@ dejure_auto_preferences_inherit_effect = {
         }
         set_variable = { name = dejure_auto_unify_force_culture value = 1 }
     }
+    set_variable = { name = dejure_auto_mode value = 1 }
+    set_variable = { name = dejure_auto_tier_county value = 1 }
+    set_variable = { name = dejure_auto_tier_duchy value = 1 }
+    set_variable = { name = dejure_auto_tier_kingdom value = 1 }
+    set_variable = { name = dejure_auto_tier_empire value = 1 }
+    set_variable = { name = dejure_auto_dejure_enabled value = 0 }
+    if = {
+        limit = { scope:previous_player_character = { var:dejure_auto_dejure_enabled ?= 1 } }
+        set_variable = { name = dejure_auto_dejure_enabled value = 1 }
+    }
+    set_variable = { name = dejure_auto_people_mode value = 0 }
+    if = {
+        limit = { scope:previous_player_character = { has_variable = dejure_auto_people_mode } }
+        set_variable = { name = dejure_auto_people_mode value = scope:previous_player_character.var:dejure_auto_people_mode }
+    }
+    dejure_auto_apply_people_mode_effect = yes
+    set_variable = dejure_auto_v14_migrated
     dejure_auto_retention_validate_effect = yes
+    dejure_auto_refresh_active_effect = yes
 }
 dejure_auto_force_check_effect = {
     set_variable = {
@@ -1001,7 +1075,6 @@ dejure_auto_force_check_effect = {
         list = dejure_auto_high_titles
         dejure_auto_report_high_effect = yes
     }
-    set_variable = dejure_auto_report_strong
     clear_saved_scope = dejure_auto_high_title
     clear_saved_scope = dejure_auto_high_source
     clear_saved_scope = dejure_auto_high_change
@@ -1027,7 +1100,6 @@ dejure_auto_force_check_effect = {
         }
     }
     remove_variable = dejure_auto_force_used
-    remove_variable = dejure_auto_law_found
     remove_variable = dejure_auto_law_conflict
 }
 dejure_auto_force_consider_effect = {
