@@ -87,7 +87,6 @@ court_auto_check_need_specialist_effect = {
     remove_variable = court_auto_need_spec
     if = {
         limit = {
-            exists = scope:court_auto_spawn_loc
             OR = {
                 can_employ_court_position_type = $POSITION$
                 AND = {
@@ -117,7 +116,6 @@ court_auto_recruit_standard_effect = {
         if = {
             limit = { has_variable = court_auto_need_spec }
             create_character = {
-                location = scope:court_auto_spawn_loc
                 employer = scope:court_auto_owner
                 culture = scope:court_auto_owner.culture
                 faith = scope:court_auto_owner.faith
@@ -160,7 +158,6 @@ court_auto_recruit_xp_effect = {
         if = {
             limit = { has_variable = court_auto_need_spec }
             create_character = {
-                location = scope:court_auto_spawn_loc
                 employer = scope:court_auto_owner
                 culture = scope:court_auto_owner.culture
                 faith = scope:court_auto_owner.faith
@@ -207,7 +204,6 @@ court_auto_recruit_stooge_effect = {
         if = {
             limit = { has_variable = court_auto_need_spec }
             create_character = {
-                location = scope:court_auto_spawn_loc
                 employer = scope:court_auto_owner
                 culture = scope:court_auto_owner.culture
                 faith = scope:court_auto_owner.faith
@@ -239,14 +235,8 @@ court_auto_recruit_stooge_effect = {
 }
 
 court_auto_recruit_specialists_effect = {
-    clear_saved_scope = court_auto_spawn_loc
-    if = { limit = { exists = capital_province } capital_province = { save_scope_as = court_auto_spawn_loc } }
-    else_if = { limit = { exists = domicile.domicile_location } domicile.domicile_location = { save_scope_as = court_auto_spawn_loc } }
-    else_if = { limit = { exists = location } location = { save_scope_as = court_auto_spawn_loc } }
-
     if = {
         limit = {
-            exists = scope:court_auto_spawn_loc
             has_variable = court_auto_recruit_specialists
         }
         save_scope_as = liege
@@ -350,5 +340,4 @@ court_auto_recruit_specialists_effect = {
         court_auto_recruit_xp_effect = { POSITION = cave_hermit_court_position FEMALE_CHANCE = 50 P1 = patient P2 = humble P3 = calm EDU = education_learning_4 TRAIT1 = lifestyle_mystic TRAIT2 = lifestyle_herbalist TRAIT3 = lifestyle_gardener XP_TRAIT = lifestyle_mystic XP_VAL = 100 }
         }
     }
-    clear_saved_scope = court_auto_spawn_loc
 }
