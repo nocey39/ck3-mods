@@ -29,11 +29,15 @@ function run(code,s,vars={}){
  const sub=x=>x.replace(/\$(\w+)\$/g,(_,k)=>{assert(k in vars);return vars[k]})
  function val(x){
  if(Array.isArray(x)){
-  let n,matched
-  function apply(nodes){for(const [key,,arg] of nodes){
+  let n
+  function apply(nodes){let matched=false;for(const [key,,arg] of nodes){
    if(key==='if'||key==='else_if'){
     if(key==='if')matched=false
     if(!matched&&ok(arg[0][2])){apply(arg.slice(1));matched=true}
+    continue
+   }
+   if(key==='else'){
+    if(!matched){apply(arg);matched=true}
     continue
    }
    const a=val(arg)
@@ -48,17 +52,18 @@ function run(code,s,vars={}){
   apply(x)
   return n
  }
- x=sub(x);if(x.startsWith('county.')||x.startsWith('province_size')||x.startsWith('define:'))return s[x];if(x.startsWith('scope:'))return s[x];if(x.startsWith('var:'))return s[x.slice(4)];return isNaN(x)?x:+x}
+ x=sub(x);if(x.startsWith('county.')||x.startsWith('province_size')||x.startsWith('define:')||x==='total_monthly_tax_income')return s[x];if(x.startsWith('scope:'))return s[x];if(x.startsWith('var:'))return s[x.slice(4)];return isNaN(x)?x:+x}
  function ok(nodes){return nodes.every(([k,o,v])=>{
  // Scope transitions are mocked for the isolated single-market fixtures below.
  if(k==='rite')return !!s.noMeat
- if(k==='exists')return v==='county'||v==='barony.trade_market.trade_market_owner'||v==='scope:dau_market'&&s.hasMarket!==false
+ if(k==='exists')return v==='county'||((v==='barony.trade_market.trade_market_owner'||v==='barony.trade_market'||v==='scope:dau_market'||v==='scope:dau_market_anchor')&&s.hasMarket!==false)
  if(k==='scope:dau_land_payer'||k==='scope:dau_native_building'&&Array.isArray(v))return ok(v)
  if(k==='scope:dau_native_building')return s.building===v
  if(k==='has_province_modifier')return !!s.local
  if(k==='barony.trade_market.trade_market_owner')return ok(v)
  if(k==='free_building_slots')return s.slots<=+v
- if(['has_holding','is_district_type','has_stationed_regiment','is_at_war','ai_urban_push_trigger','province_has_district'].includes(k))return !!s[k]
+ if(k==='province_has_district')return s.district===v||!!s[v]
+ if(['has_holding','is_district_type','has_stationed_regiment','is_at_war','ai_urban_push_trigger'].includes(k))return v==='no'?!s[k]:!!s[k]
  if(k.startsWith('dau_upgrade_'))return ok(parse(block(triggers,k)))
  if(k.startsWith('county.'))return s[k]<+v
  if(k==='scope:dau_market_anchor'||k==='scope:dau_market'||k==='scope:dau_up_payer')return ok(v)
@@ -185,10 +190,11 @@ const signals=parse(visit.slice(visit.indexOf('# Re-evaluate'),visit.indexOf('da
 function rank(extra){return evaluate(extra).dau_up_cand_tier}
 function evaluate(extra){
  const s={province_size:300,province_size_level:3,province_size_baseline:300,
- 'define:NProvince|MAX_PROVINCE_SIZE_VALUE':1000,'define:NProvince|PROVINCE_SIZE_LEVEL_STEP':100,slots:1,supply:{},dau_up_respect_market:1,dau_market_batch:true,dau_up_eval_kind:1,
+ 'define:NProvince|MAX_PROVINCE_SIZE_VALUE':1000,'define:NProvince|PROVINCE_SIZE_LEVEL_STEP':100,slots:2,supply:{},dau_up_respect_market:1,dau_market_batch:true,dau_up_eval_kind:1,
  'county.base_popular_opinion':80,'county.county_control_baseline':80,'scope:dau_size_lead':0,
- dau_econ_tax:0,dau_econ_prosp:0,dau_econ_prosp_hi:0,dau_econ_prosp_lo:0,
- dau_econ_opinion:0,dau_econ_control:0,dau_econ_growth:0,dau_econ_slots:0,...extra}
+ has_holding:true,total_monthly_tax_income:0,
+ dau_econ_tax:0,dau_econ_supply_tax:0,dau_econ_tax_mult:0,dau_econ_prosp:0,dau_econ_prosp_hi:0,dau_econ_prosp_lo:0,
+ dau_econ_opinion:0,dau_econ_control:0,dau_econ_growth:0,dau_econ_slots:0,dau_econ_max_core:0,...extra}
  run(signals,s);run(t1,s);return s
 }
 const meat='trade_good_category:trade_category_meat',grain='trade_good_category:trade_category_cereals',cow='trade_good_type:trade_good_cattle'
@@ -202,98 +208,153 @@ function checkFood(building,short,expected,supply={},need=null,noMeat=false){
  run(parse(block(market,'dau_market_clear_candidate_effect')),s)
  assert(!s.dau_market_helps_food&&!s.dau_market_blocked)
 }
-checkFood('rice_resource_building_1',grain,4)
-checkFood('rice_resource_building_1',null,3,{[grain]:5},grain)
-checkFood('rice_resource_building_1',null,1)
-checkFood('fishing_villages_1',meat,4)
-checkFood('butchery_1',meat,4)
-checkFood('butchery_1',meat,1,{[cow]:0})
-checkFood('cattle_resource_building_1',meat,4,{[cow]:0})
-checkFood('cattle_resource_building_1',meat,3,{[cow]:0},null,true)
-checkFood('cattle_resource_building_2',meat,4,{[grain]:0})
-checkFood('minor_grazing_1',meat,3,{[cow]:0})
-for(let i=1;i<=10;i++)checkFood('fish_resource_building_'+i,meat,4)
-checkFood('fish_resource_building_1','trade_good_type:trade_good_fish',4)
-checkFood('guild_butchery_1',meat,4,{[cow]:30,'trade_good_type:trade_good_salt':0})
-checkFood('guild_butchery_1',meat,1,{[cow]:29})
-checkFood('village_butcher_1',meat,4,{[cow]:10})
-checkFood('village_hunter_1','trade_good_type:trade_good_meat',4)
-checkFood('smokehouse_1',meat,4,{'trade_good_type:trade_good_furs':10,'trade_good_type:trade_good_salt':0})
+checkFood('rice_resource_building_1',grain,8)
+checkFood('rice_resource_building_1',null,7,{[grain]:5},grain)
+checkFood('rice_resource_building_1',null,2)
+checkFood('fishing_villages_1',meat,8)
+checkFood('butchery_1',meat,8)
+checkFood('butchery_1',meat,2,{[cow]:0})
+checkFood('cattle_resource_building_1',meat,8,{[cow]:0})
+checkFood('cattle_resource_building_1',meat,7,{[cow]:0},null,true)
+checkFood('cattle_resource_building_2',meat,8,{[grain]:0})
+checkFood('minor_grazing_1',meat,7,{[cow]:0})
+for(let i=1;i<=10;i++)checkFood('fish_resource_building_'+i,meat,8)
+checkFood('fish_resource_building_1','trade_good_type:trade_good_fish',8)
+checkFood('guild_butchery_1',meat,8,{[cow]:30,'trade_good_type:trade_good_salt':0})
+checkFood('guild_butchery_1',meat,2,{[cow]:29})
+checkFood('village_butcher_1',meat,8,{[cow]:10})
+checkFood('village_hunter_1','trade_good_type:trade_good_meat',8)
+checkFood('smokehouse_1',meat,8,{'trade_good_type:trade_good_furs':10,'trade_good_type:trade_good_salt':0})
 assert(native.indexOf('dau_residence_benefit_effect = {')>=0 && native.indexOf('dau_residence_benefit_effect = {')<native.indexOf('dau_residence_benefit_effect = yes'))
 assert(!selection.includes('dau_residence_benefit_effect = {'))
 console.log('26 market snapshot, food ranking and candidate cleanup cases OK')
 
 // Scoring fixtures use real priority branches, with engine-provided values mocked.
+// Tiers: 0=veto/local-starve-defer, 1=mkt-short-growth-fallback, 2=econ/mil, 3=ahead-size, 4=steady-gov, 5=step-size, 6=crisis-gov/slot-unlock, 7=food-prep/precursor, 8=famine-relief
 const checks=[
- [{local:true,id:'terrace_gardens_1'},4],
- [{local:false,id:'terrace_gardens_1'},1],
- [{local:true,id:'preserved_fruit_workshops_1',supply:{'trade_good_type:trade_good_fruit':9}},1],
- [{local:true,id:'preserved_fruit_workshops_1',supply:{'trade_good_type:trade_good_fruit':10}},4],
- [{local:true,id:'preserved_fruit_workshops_1',hasMarket:false},1],
- [{dau_market_food_shortage:true,dau_econ_growth:5},3],
- [{local:true,dau_econ_growth:5},3],
- [{local:true,dau_econ_growth:5,dau_econ_slots:1,slots:0},3],
- [{local:true,dau_econ_opinion:1},2],
- [{local:true,dau_econ_control:1,dau_econ_opinion:1},2],
- [{dau_econ_opinion:2,'county.base_popular_opinion':99},2],
- [{dau_econ_control:2,'county.county_control_baseline':99},2],
- [{dau_econ_control:2,'county.county_control_baseline':100},1],
- [{dau_econ_opinion:2,'county.base_popular_opinion':100},1],
- [{dau_econ_opinion:2,'county.base_popular_opinion':-1},2],
- [{dau_econ_control:2,'county.county_control_baseline':49},2],
- [{dau_econ_control:2,dau_econ_growth:6,'county.county_control_baseline':100},3],
- [{dau_econ_prosp:1},1],
- [{dau_econ_growth:5},3],
- [{dau_econ_slots:1},1],
- [{dau_up_eval_kind:2,dau_land_q_district_kind:2,dau_market_helps_need:1,has_stationed_regiment:true,dau_land_q_category:2},1],
- [{dau_market_helps_food:2,dau_econ_control:1,dau_econ_growth:5},4],
- [{dau_market_helps_food:1,dau_econ_opinion:1},3],
- [{dau_market_helps_food:2,dau_market_blocked:true,dau_econ_growth:2,local:true},3]
+ // Local starvation vs market-only shortage separation
+ [{local:true,id:'terrace_gardens_1'},8],
+ [{local:false,id:'terrace_gardens_1'},2],
+ [{local:false,dau_market_food_shortage:true,id:'terrace_gardens_1'},2],
+ [{local:true,id:'preserved_fruit_workshops_1',supply:{'trade_good_type:trade_good_fruit':9}},2],
+ [{local:true,id:'preserved_fruit_workshops_1',supply:{'trade_good_type:trade_good_fruit':10}},8],
+ [{local:true,id:'preserved_fruit_workshops_1',hasMarket:false},2],
+ // Market-only shortage (province NOT starving): growth drops to tier 1 fallback (behind food/gov/pure econ) instead of permanent deadlock!
+ [{dau_market_food_shortage:true,dau_econ_growth:5},1],
+ // Local starvation: pause pure size expansion (tier 0) while allowing slot-unlock (tier 6), governance (tier 4) and pure economy (tier 2)
+ [{local:true,dau_econ_growth:5},0],
+ [{local:true,dau_econ_growth:5,dau_econ_slots:1,slots:0},6],
+ [{local:true,dau_econ_opinion:1},4],
+ [{local:true,dau_econ_control:1,dau_econ_opinion:1},4],
+ [{dau_market_food_shortage:true,dau_econ_tax:0.5},2],
+ // Governance steady vs crisis vs capped at 100
+ [{dau_econ_opinion:2,'county.base_popular_opinion':99},4],
+ [{dau_econ_control:2,'county.county_control_baseline':99},4],
+ [{dau_econ_control:2,'county.county_control_baseline':100},2],
+ [{dau_econ_opinion:2,'county.base_popular_opinion':100},2],
+ [{dau_econ_opinion:2,'county.base_popular_opinion':-1},6],
+ [{dau_econ_control:2,'county.county_control_baseline':49},6],
+ [{dau_econ_control:2,dau_econ_growth:6,'county.county_control_baseline':100},5],
+ // Stepped settlement size progression (<150 lead -> tier 5; >=150 lead -> tier 3 yielding to steady governance tier 4)
+ [{dau_econ_growth:5,'scope:dau_size_lead':0},5],
+ [{dau_econ_growth:5,'scope:dau_size_lead':149},5],
+ [{dau_econ_growth:5,'scope:dau_size_lead':150},3],
+ [{dau_econ_growth:5,'scope:dau_size_lead':200,dau_econ_control:2,'county.county_control_baseline':80},4],
+ [{dau_econ_growth:5,'scope:dau_size_lead':200,dau_econ_control:2,'county.county_control_baseline':100},3],
+ // Economy & military tier 2, proactive food tier 7, famine tier 8
+ [{dau_econ_prosp:1},2],
+ [{dau_econ_slots:1,slots:2},2],
+ [{dau_econ_slots:1,slots:0},6],
+ [{dau_up_eval_kind:2,dau_land_q_district_kind:2,dau_market_helps_need:1,has_stationed_regiment:true,dau_land_q_category:2},2],
+ [{dau_market_helps_food:2,dau_econ_control:1,dau_econ_growth:5},8],
+ [{dau_market_helps_food:1,dau_econ_opinion:1},7],
+ [{dau_market_helps_food:2,dau_market_blocked:true,dau_econ_growth:2,local:true},0]
 ]
 for(const [input,expected] of checks)assert.equal(rank(input),expected,JSON.stringify(input))
 
+// Yuancheng: unblocked and dyes-blocked growth upgrades still push size when food is safe
 const well={id:'communal_wells_2',slots:0,dau_up_eval_kind:0,dau_econ_growth:20}
 const house={...well,id:'noble_townhouses_2',dau_econ_growth:10,supply:{'trade_good_type:trade_good_dyes':0}}
 const houseProfile=block(profiles,'building_type:'+house.id).trim().split(' ')[0]
 run(parse(block(profiles,houseProfile)),house)
 assert(house.dau_market_blocked)
-for(const shortage of [{local:true},{dau_market_food_shortage:true},{}]){
- for(const kind of [0,1,2]){
-  const input={...house,...shortage,dau_up_eval_kind:kind,is_district_type:kind===2}
-  assert.equal(rank(input),3)
-  const trial={name:'growth','scope:dau_land_province.var:dau_up_cand_tier':rank(input),'scope:dau_land_province.var:dau_up_cand_score':1}
-  run(cmp,trial)
-  assert.equal(trial.winner,'growth')
- }
- assert.equal(rank({...well,...shortage}),3)
+for(const kind of [0,1,2]){
+ const input={...house,dau_up_eval_kind:kind,is_district_type:kind===2}
+ assert.equal(rank(input),5)
+ const trial={name:'growth','scope:dau_land_province.var:dau_up_cand_tier':rank(input),'scope:dau_land_province.var:dau_up_cand_score':evaluate(input).dau_up_cand_score}
+ run(cmp,trial)
+ assert.equal(trial.winner,'growth')
 }
-assert.equal(rank({...well,dau_econ_control:2,'county.county_control_baseline':31}),3)
-assert.equal(rank({...well,province_size_baseline:1000}),1)
+assert.equal(rank(well),5)
+assert(evaluate(well).dau_up_cand_score > evaluate(house).dau_up_cand_score)
+// Local starvation defers pure growth (tier 0 + dau_growth_deferred), while market-only shortage uses tier 1 fallback (below pure econ tier 2)
+const localStarve=evaluate({...well,local:true})
+assert.equal(localStarve.dau_up_cand_tier,0)
+assert(localStarve.dau_growth_deferred)
+const mktOnlyGrowth=evaluate({...well,dau_market_food_shortage:true})
+const mktOnlyEcon=evaluate({dau_market_food_shortage:true,dau_econ_tax:0.3})
+assert.equal(mktOnlyGrowth.dau_up_cand_tier,1)
+assert(!mktOnlyGrowth.dau_growth_deferred)
+assert(mktOnlyEcon.dau_up_cand_tier > mktOnlyGrowth.dau_up_cand_tier)
+// Crisis governance overrides size push
+assert.equal(rank({...well,dau_econ_control:2,'county.county_control_baseline':31}),6)
+assert.equal(rank({...well,province_size_baseline:1000}),2)
+// Size protection red line
 const inn={dau_econ_growth:-10,'scope:dau_size_lead':670-997}
 assert.equal(rank(inn),0)
 assert.equal(rank({...inn,dau_econ_opinion:2}),0)
 assert.equal(rank({...inn,'scope:dau_size_lead':9}),0)
-assert.equal(rank({...inn,'scope:dau_size_lead':10}),1)
+assert.equal(rank({...inn,'scope:dau_size_lead':10}),2)
+// Proactive next-level local food upgrade (tier 7 beats tier 5 size push; local starvation -> tier 8)
 const prep={province_size:997,province_size_level:9,province_size_baseline:1000,dau_up_eval_kind:0,id:'guild_charities_2'}
-assert.equal(rank(prep),3)
-assert.equal(rank({...prep,province_size_baseline:999}),1)
-assert.equal(rank({...prep,dau_up_eval_kind:1}),1)
-assert.equal(rank({...prep,province_size:1000,province_size_level:10}),1)
-assert.equal(rank({...prep,local:true}),4)
-assert.equal(rank({...prep,dau_market_blocked:true}),1)
-console.log(checks.length,'priority cases, Yuancheng upgrades, size protection and advance supply OK')
+assert.equal(rank(prep),7)
+assert.equal(rank({...prep,province_size_baseline:999}),2)
+assert.equal(rank({...prep,dau_up_eval_kind:1}),2)
+assert.equal(rank({...prep,province_size:1000,province_size_level:10}),2)
+assert.equal(rank({...prep,local:true}),8)
+assert.equal(rank({...prep,dau_market_blocked:true}),2)
+console.log(checks.length,'priority cases, Yuancheng upgrades, stepped growth, size protection and advance supply OK')
 
+// Wei governance crisis vs size, food separation, and unified Tier-2 economy/military scaling
 const wei={'county.county_control_baseline':-2,'county.base_popular_opinion':29}
 const control=evaluate({...wei,dau_econ_control:15})
 const opinion=evaluate({...wei,dau_econ_opinion:15})
-assert(control.dau_up_cand_score>opinion.dau_up_cand_score)
+assert.equal(control.dau_up_cand_tier,6)
+assert.equal(opinion.dau_up_cand_tier,4)
+assert(control.dau_up_cand_tier > opinion.dau_up_cand_tier)
 const walls=evaluate({...wei,dau_econ_control:15,dau_econ_growth:10})
 const marketDistrict=evaluate({...wei,dau_econ_growth:20})
-assert.equal(walls.dau_up_cand_tier,marketDistrict.dau_up_cand_tier)
-assert.equal(walls.dau_up_cand_score,40)
-assert.equal(marketDistrict.dau_up_cand_score,20)
-assert.equal(evaluate({...wei,dau_econ_opinion:2,dau_econ_tax:50}).dau_up_cand_score,3.42)
-assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:1,dau_econ_control:5}),2)
-assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:2}),4)
-assert.equal(rank({...wei,dau_econ_control:-5,dau_econ_opinion:1}),1)
-console.log('Wei governance and food priority OK')
+assert.equal(walls.dau_up_cand_tier,6)
+assert.equal(marketDistrict.dau_up_cand_tier,5)
+// At max size with no shortage and no tight market, optional comforts warning yields to governance crisis
+assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:1,dau_econ_control:5}),6)
+// At max size when market food IS tight, keep tier 7 proactive market food support
+assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:1,dau_market_food_tight:true,dau_econ_control:5}),7)
+assert.equal(rank({...wei,province_size_baseline:1090,dau_market_helps_food:2}),8)
+assert.equal(rank({...wei,dau_econ_control:-5,dau_econ_opinion:1}),2)
+
+// Local starving: direct market food (+20) beats small local cookshops (+5), while large terrace (+20) ties on food
+const starvingMarketFood=evaluate({local:true,dau_market_food_shortage:true,dau_market_helps_food:2})
+const starvingCookshops=evaluate({local:true,dau_market_food_shortage:true,id:'cookshops_1',supply:{'trade_good_category:trade_category_comforts':10}})
+assert.equal(starvingMarketFood.dau_up_cand_tier,8)
+assert.equal(starvingCookshops.dau_up_cand_tier,8)
+assert(starvingMarketFood.dau_up_cand_score > starvingCookshops.dau_up_cand_score)
+
+// Market-only shortage (not starving locally): real market food (tier 8) crushes local-only terrace (tier 2)
+const mktOnlyFood=evaluate({local:false,dau_market_food_shortage:true,dau_market_helps_food:2})
+const mktOnlyTerrace=evaluate({local:false,dau_market_food_shortage:true,id:'terrace_gardens_1'})
+assert.equal(mktOnlyFood.dau_up_cand_tier,8)
+assert.equal(mktOnlyTerrace.dau_up_cand_tier,2)
+
+// Tier 2 unit alignment: +0.6 tax (6.0) beats spare slot (+1.0) and wartime fort (+3.0); stationed mil (+5.0) beats tiny tax (+2.0); blocked factory loses
+const goodTax=evaluate({dau_econ_tax:0.6,slots:3})
+const spareSlot=evaluate({dau_econ_slots:1,slots:3})
+const warFort=evaluate({is_at_war:true,dau_land_q_category:3})
+const stationedMil=evaluate({has_stationed_regiment:true,dau_land_q_category:2})
+const tinyTax=evaluate({dau_econ_tax:0.2})
+const blockedWorkshop=evaluate({dau_econ_supply_tax:0.5,dau_market_blocked:true})
+assert(goodTax.dau_up_cand_score > spareSlot.dau_up_cand_score)
+assert(goodTax.dau_up_cand_score > warFort.dau_up_cand_score)
+assert(stationedMil.dau_up_cand_score > tinyTax.dau_up_cand_score)
+assert(tinyTax.dau_up_cand_score > blockedWorkshop.dau_up_cand_score)
+console.log('Wei governance, food separation, market-shortage fallback, and Tier-2 scaling OK')

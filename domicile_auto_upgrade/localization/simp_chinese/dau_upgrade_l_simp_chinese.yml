@@ -1,6 +1,6 @@
 ﻿l_simp_chinese:
  dau_upgrade_settings_decision:0 "领地建设助手"
- dau_upgrade_settings_decision_desc:0 "优先保障聚居地规模，缺粮时先补粮。其次提升民众好感度和控制力，最后发展经济和军事。"
+ dau_upgrade_settings_decision_desc:0 "先保食物与备粮，再阶梯推高聚居地规模，稳步拉满民众好感度和控制力，最后发展税收、繁荣与军事。"
  dau_upgrade_settings_decision_tooltip:0 "打开领地建设助手设置"
  dau_upgrade_settings_decision_confirm:0 "打开设置"
  dau_upgrade_status_display:0 "上次：[GetPlayer.Custom('dau_upgrade_status_text')]  |  累计 [GetPlayer.MakeScope.Var('dau_up_total_built').GetValue|0] 项"
@@ -46,7 +46,7 @@
  dau_upgrade_ui_focus_2:0 "繁荣与规模"
  dau_upgrade_ui_focus_3:0 "税收与贸易"
  dau_upgrade_ui_focus_4:0 "军事与驻军"
- dau_upgrade_focus_desc_1:0 "优先保障聚居地规模，缺粮时先补粮。其次提升民众好感度和控制力，最后发展经济和军事。"
+ dau_upgrade_focus_desc_1:0 "先保食物与备粮，再阶梯推高聚居地规模，稳步拉满民众好感度和控制力，最后发展税收、繁荣与军事。"
  dau_upgrade_focus_desc_2:0 "繁荣都市：保粮稳底线后，重点拉升聚落规模、繁荣度（含前期/疫后与大城成长）并优先走城镇路线。"
  dau_upgrade_focus_desc_3:0 "税收经济：保粮稳底线后，优先高直接税、加工税与资源/补缺产出，追求最高财政回报。"
  dau_upgrade_focus_desc_4:0 "军事备战：保粮与危机底线后，优先军事区划、城防与常备军驻扎地产。"
