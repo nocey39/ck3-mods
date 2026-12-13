@@ -196,10 +196,26 @@ ama_swap_old_retired_trigger = {
     }
 }
 
+ama_title_maa_blocked_trigger = {
+    OR = {
+        is_noble_family_title = yes
+        holder = { vassal_contract_has_flag = province_civilian }
+        holder = {
+            vassal_contract_has_flag = celestial_minister_obligation
+            NOT = { vassal_contract_has_flag = celestial_grand_marshal_obligation }
+        }
+        AND = {
+            holder = { government_has_mechanic = administrative }
+            tier < holder.min_title_maa_tier
+        }
+    }
+}
+
 ama_title_capacity_safe_trigger = {
     ama_title_owned_trigger = yes
     tier >= tier_county
-    ama_tc_cap_value >= 0
+    ama_title_maa_blocked_trigger = no
+    ama_tc_cap_value > 0
     ama_rule_owned_count_value < ama_tc_cap_value
 }
 

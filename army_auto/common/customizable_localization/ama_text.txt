@@ -44,7 +44,10 @@ ama_last_action_name = {
 ama_interval_name = {
     type = character
     text = { trigger = { var:ama_check_interval ?= 1 } localization_key = ama_interval_1 }
+    text = { trigger = { var:ama_check_interval ?= 5 } localization_key = ama_interval_5 }
     text = { trigger = { var:ama_check_interval ?= 7 } localization_key = ama_interval_7 }
+    text = { trigger = { var:ama_check_interval ?= 10 } localization_key = ama_interval_10 }
+    text = { trigger = { var:ama_check_interval ?= 20 } localization_key = ama_interval_20 }
     text = { trigger = { var:ama_check_interval ?= 30 } localization_key = ama_interval_30 }
     text = { localization_key = ama_interval_3 }
 }

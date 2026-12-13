@@ -54,6 +54,16 @@ ama_preset_upkeep_percent = {
     ama_preset_upkeep_percent_85 = {}
 }
 
+ama_preset_interval = {
+    categories = { ama_presets }
+    default = ama_preset_interval_3
+    ama_preset_interval_3 = {}
+    ama_preset_interval_5 = {}
+    ama_preset_interval_10 = {}
+    ama_preset_interval_20 = {}
+    ama_preset_interval_30 = {}
+}
+
 ama_preset_knight_enabled = {
     categories = { ama_presets }
     default = ama_preset_knight_enabled_0
@@ -89,6 +99,13 @@ ama_preset_knight_prowess = {
     ama_preset_knight_prowess_12 = {}
     ama_preset_knight_prowess_16 = {}
     ama_preset_knight_prowess_20 = {}
+}
+
+ama_preset_acc_create = {
+    categories = { ama_presets }
+    default = ama_preset_acc_create_0
+    ama_preset_acc_create_0 = {}
+    ama_preset_acc_create_1 = {}
 }
 
 ama_preset_acc_successor = {

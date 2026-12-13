@@ -49,11 +49,27 @@ dau_upgrade_succession = {
 	trigger = {
 		is_ai = no
 		is_alive = yes
-		exists = scope:previous_player_character
 	}
 	effect = {
 		save_scope_as = dau_up_payer
-		dau_upgrade_inherit_effect = yes
+		if = {
+			limit = {
+				exists = scope:previous_player_character
+				scope:previous_player_character = { is_alive = no }
+			}
+			# 自然继承：完整继承前任君主局内调好的设置
+			dau_upgrade_inherit_effect = yes
+		}
+		else_if = {
+			limit = { NOT = { has_variable = dau_up_enabled } }
+			# 切换角色到未配置过的新角色：严格按当前存档的游戏规则初始化
+			dau_upgrade_apply_game_rules_effect = yes
+			dau_upgrade_defaults_effect = yes
+		}
+		else = {
+			# 切回曾经玩过、已配置过的角色：保留其自身设置
+			dau_upgrade_defaults_effect = yes
+		}
 		dau_upgrade_start_effect = yes
 	}
 }

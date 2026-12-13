@@ -1,11 +1,106 @@
 ﻿# ==============================================================================
-# Army Development Assistant v0.14.0 - Accolade Successor Triggers & Clock Guard
+# Army Development Assistant v0.15.0 - Accolade Creation, Secondary & Successor Triggers
 # ==============================================================================
 
 ama_acc_available_trigger = {
     ama_player_trigger = yes
     has_dlc_feature = accolades
     highest_held_title_tier >= tier_duchy
+}
+
+ama_acc_initial_is_maa_trigger = {
+    OR = {
+        initial_type = accolade_type:archer_attribute
+        initial_type = accolade_type:skirmisher_attribute
+        initial_type = accolade_type:pike_attribute
+        initial_type = accolade_type:outrider_attribute
+        initial_type = accolade_type:vanguard_attribute
+        initial_type = accolade_type:lancer_attribute
+        initial_type = accolade_type:crossbowmen_attribute
+        initial_type = accolade_type:besieger_attribute
+        initial_type = accolade_type:camelry_attribute
+        initial_type = accolade_type:elephantry_attribute
+        initial_type = accolade_type:horse_archer_attribute
+        initial_type = accolade_type:gunpowder_attribute
+    }
+}
+
+ama_acc_owner_has_crossbow_trigger = {
+    OR = {
+        any_maa_regiment = {
+            ama_regular_trigger = yes
+            OR = {
+                is_maa_type = crossbowmen
+                is_maa_type = shenbigong
+                is_maa_type = accolade_maa_crossbowers
+                is_maa_type = ballistrai
+            }
+        }
+        any_held_title = {
+            tier >= tier_county
+            any_owned_title_maa_regiment = {
+                ama_title_regular_trigger = yes
+                exists = regiment_owning_title
+                exists = regiment_controlling_title
+                regiment_owning_title = regiment_controlling_title
+                OR = {
+                    is_maa_type = crossbowmen
+                    is_maa_type = shenbigong
+                    is_maa_type = accolade_maa_crossbowers
+                    is_maa_type = ballistrai
+                }
+            }
+        }
+    }
+}
+
+ama_acc_culture_trigger = {
+    trigger_if = { limit = { $TYPE$ = flag:vanguard_attribute } culture ?= { OR = { has_innovation = innovation_quilted_armor has_cultural_tradition = tradition_fp1_coastal_warriors has_cultural_tradition = tradition_hird has_cultural_tradition = tradition_futuwaa has_cultural_tradition = tradition_druzhina has_cultural_tradition = tradition_khadga_puja has_cultural_tradition = tradition_garuda_warriors has_cultural_tradition = tradition_himalayan_settlers has_cultural_tradition = tradition_mubarizuns has_cultural_tradition = tradition_burman_royal_army has_cultural_tradition = tradition_mountaineer_ruralism has_innovation = innovation_sarawit has_innovation = innovation_legionnaires has_cultural_parameter = unlock_zhanmadao has_cultural_parameter = unlock_burenjia } } }
+    trigger_if = { limit = { $TYPE$ = flag:lancer_attribute } culture ?= { OR = { has_innovation = innovation_arched_saddle has_cultural_tradition = tradition_caucasian_wolves has_cultural_tradition = tradition_roman_legacy has_innovation = innovation_valets has_cultural_tradition = tradition_ep3_audacious_cadets has_cultural_tradition = tradition_ep3_imperial_tagmata has_cultural_parameter = unlock_maa_cataphract_archers has_innovation = innovation_tiefutu has_cultural_parameter = unlock_maa_black_armor_cavalry } } }
+    trigger_if = { limit = { $TYPE$ = flag:crossbowmen_attribute } culture ?= { OR = { has_innovation = innovation_advanced_bowmaking has_innovation = innovation_repeating_crossbow } } }
+    trigger_if = { limit = { $TYPE$ = flag:besieger_attribute } culture ?= { has_innovation = innovation_catapult } }
+    trigger_if = { limit = { $TYPE$ = flag:camelry_attribute } culture ?= { has_innovation = innovation_war_camels } }
+    trigger_if = { limit = { $TYPE$ = flag:elephantry_attribute } culture ?= { has_innovation = innovation_elephantry } }
+    trigger_if = { limit = { $TYPE$ = flag:horse_archer_attribute } culture ?= { OR = { has_cultural_parameter = unlock_maa_horse_archers has_cultural_parameter = unlock_maa_mangudai has_cultural_parameter = unlock_emishi_horse_archers_units has_cultural_parameter = unlock_mounted_samurai_units has_cultural_parameter = unlock_maa_cataphract_archers } } }
+    trigger_if = { limit = { $TYPE$ = flag:gunpowder_attribute } culture ?= { OR = { has_innovation = innovation_gunpowder has_innovation = innovation_fire_medicine } } }
+    trigger_if = { limit = { $TYPE$ = flag:huntsmaster_attribute } culture ?= { NOT = { has_cultural_tradition = tradition_vegetarianism } } }
+    trigger_if = { limit = { $TYPE$ = flag:house_knight_attribute } exists = dynasty dynasty = { has_dynasty_perk = kin_legacy_4 } }
+}
+
+ama_acc_has_type_trigger = {
+    OR = {
+        AND = { $TYPE$ = flag:marauder_attribute has_accolade_type = marauder_attribute }
+        AND = { $TYPE$ = flag:idealist_attribute has_accolade_type = idealist_attribute }
+        AND = { $TYPE$ = flag:charmer_attribute has_accolade_type = charmer_attribute }
+        AND = { $TYPE$ = flag:thug_attribute has_accolade_type = thug_attribute }
+        AND = { $TYPE$ = flag:disciplinarian_attribute has_accolade_type = disciplinarian_attribute }
+        AND = { $TYPE$ = flag:fanatic_attribute has_accolade_type = fanatic_attribute }
+        AND = { $TYPE$ = flag:valiant_attribute has_accolade_type = valiant_attribute }
+        AND = { $TYPE$ = flag:stalwart_attribute has_accolade_type = stalwart_attribute }
+        AND = { $TYPE$ = flag:scoundrel_attribute has_accolade_type = scoundrel_attribute }
+        AND = { $TYPE$ = flag:archer_attribute has_accolade_type = archer_attribute }
+        AND = { $TYPE$ = flag:skirmisher_attribute has_accolade_type = skirmisher_attribute }
+        AND = { $TYPE$ = flag:pike_attribute has_accolade_type = pike_attribute }
+        AND = { $TYPE$ = flag:outrider_attribute has_accolade_type = outrider_attribute }
+        AND = { $TYPE$ = flag:vanguard_attribute has_accolade_type = vanguard_attribute }
+        AND = { $TYPE$ = flag:lancer_attribute has_accolade_type = lancer_attribute }
+        AND = { $TYPE$ = flag:crossbowmen_attribute has_accolade_type = crossbowmen_attribute }
+        AND = { $TYPE$ = flag:besieger_attribute has_accolade_type = besieger_attribute }
+        AND = { $TYPE$ = flag:camelry_attribute has_accolade_type = camelry_attribute }
+        AND = { $TYPE$ = flag:elephantry_attribute has_accolade_type = elephantry_attribute }
+        AND = { $TYPE$ = flag:horse_archer_attribute has_accolade_type = horse_archer_attribute }
+        AND = { $TYPE$ = flag:gunpowder_attribute has_accolade_type = gunpowder_attribute }
+        AND = { $TYPE$ = flag:huntsmaster_attribute has_accolade_type = huntsmaster_attribute }
+        AND = { $TYPE$ = flag:blademaster_attribute has_accolade_type = blademaster_attribute }
+        AND = { $TYPE$ = flag:master_of_revels_attribute has_accolade_type = master_of_revels_attribute }
+        AND = { $TYPE$ = flag:house_knight_attribute has_accolade_type = house_knight_attribute }
+        AND = { $TYPE$ = flag:politicker_attribute has_accolade_type = politicker_attribute }
+        AND = { $TYPE$ = flag:tactician_attribute has_accolade_type = tactician_attribute }
+        AND = { $TYPE$ = flag:reeve_attribute has_accolade_type = reeve_attribute }
+        AND = { $TYPE$ = flag:manipulator_attribute has_accolade_type = manipulator_attribute }
+        AND = { $TYPE$ = flag:mentor_attribute has_accolade_type = mentor_attribute }
+        AND = { $TYPE$ = flag:contender_attribute has_accolade_type = contender_attribute }
+    }
 }
 
 ama_acc_fit_trigger = {
@@ -47,6 +142,7 @@ ama_acc_fit_trigger = {
 ama_clock_needed_trigger = {
     OR = {
         ama_active_trigger = yes
+        AND = { var:ama_acc_auto_create ?= 1 ama_acc_available_trigger = yes }
         AND = { var:ama_acc_auto_successor ?= 1 ama_acc_available_trigger = yes }
         AND = { var:ama_knight_enabled ?= 1 ama_player_trigger = yes }
     }

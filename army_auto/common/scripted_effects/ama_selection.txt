@@ -1040,6 +1040,21 @@ ama_cat_owned_adjust_effect = {
     else_if = { limit = { $CAT_VAR$ = 11 has_variable = ama_cat_owned_11 } change_variable = { name = ama_cat_owned_11 add = $DELTA$ } }
 }
 
+ama_swap_compute_old_score_effect = {
+    set_variable = { name = ama_swap_old_score value = var:ama_swap_old_power }
+    if = { limit = { var:ama_swap_old_cat = 1 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_1_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 2 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_2_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 3 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_3_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 4 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_4_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 5 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_5_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 6 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_6_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 7 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_7_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 8 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_8_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 9 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_9_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 10 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_10_value } }
+    else_if = { limit = { var:ama_swap_old_cat = 11 } change_variable = { name = ama_swap_old_score multiply = ama_cat_mult_11_value } }
+}
+
 ama_smart_swap_eval_one_effect = {
     # Expects scope:ama_id_reg, var:ama_swap_cand_source (0/1), and scope:ama_scanned_title if source=1
     set_variable = { name = ama_quote_source value = var:ama_swap_cand_source }
@@ -1075,13 +1090,10 @@ ama_smart_swap_eval_one_effect = {
         else_if = {
             limit = {
                 ama_smart_economy_tight_trigger = no
-                OR = {
-                    var:ama_replace_enabled = 2
-                    scope:ama_id_reg = { NOT = { exists = regiment_station } }
-                }
             }
-            # Combat swap: require >= 25% generational power leap & affordable (exclude old reg from its category count)
+            # Both Safe (1: >=25% power leap) and Full (2: >1% slot-score gain, mixed-arms preserved) ignore stationed status.
             ama_cat_owned_adjust_effect = { CAT_VAR = var:ama_swap_old_cat DELTA = -1 }
+            ama_swap_compute_old_score_effect = yes
             set_variable = { name = ama_pick_mode value = 2 }
             set_variable = { name = ama_pick_require_affordable value = 1 }
             set_variable = { name = ama_pick_tight value = 0 }
@@ -1093,7 +1105,17 @@ ama_smart_swap_eval_one_effect = {
                     var:ama_pick_best_type > 0
                     var:ama_pick_best_type != var:ama_swap_old_type
                     var:ama_pick_best_affordable = 1
-                    var:ama_pick_best_raw_power >= ama_swap_power_threshold_value
+                    OR = {
+                        AND = {
+                            var:ama_replace_enabled = 1
+                            var:ama_pick_best_raw_power >= ama_swap_power_threshold_value
+                            var:ama_pick_best_score > ama_swap_full_threshold_value
+                        }
+                        AND = {
+                            var:ama_replace_enabled = 2
+                            var:ama_pick_best_score > ama_swap_full_threshold_value
+                        }
+                    }
                 }
                 set_variable = { name = ama_swap_found value = 1 }
                 set_variable = { name = ama_swap_old_reg value = scope:ama_id_reg }
@@ -1190,7 +1212,14 @@ ama_refresh_title_availability_effect = {
             any_held_title = {
                 ama_title_owned_trigger = yes
                 tier >= tier_county
-                ama_rule_title_candidate_trigger = yes
+                OR = {
+                    any_owned_title_maa_regiment = { }
+                    AND = {
+                        ama_title_maa_blocked_trigger = no
+                        ama_tc_cap_value > 0
+                        ama_rule_title_candidate_trigger = yes
+                    }
+                }
             }
         }
         set_variable = { name = ama_titles_available value = 1 }

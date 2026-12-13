@@ -414,7 +414,7 @@ assert(tinyTax.dau_up_cand_score > blockedWorkshop.dau_up_cand_score)
    for(const ch of line){if(ch==='{')rdepth++;else if(ch==='}')rdepth--}
   }
   assert.equal(rdepth,0,'dau_upgrade_game_rules.txt braces balanced')
-  assert.equal(ruleCount,11,'Expected 11 game rules matching in-game panel')
+  assert.equal(ruleCount,12,'Expected 12 game rules matching in-game panel')
   for(const [rname,opts] of ruleOpts){
    assert(zhAll.includes(' rule_'+rname+':'),'Missing zh rule loc: rule_'+rname)
    assert(enAll.includes(' rule_'+rname+':'),'Missing en rule loc: rule_'+rname)

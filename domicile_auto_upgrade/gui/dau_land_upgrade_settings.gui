@@ -54,8 +54,8 @@ types dau_land_types {
     type dau_land_settings_panel = window {
         name = "dau_land_settings_panel"
         parentanchor = center
-        # 336 base + 178 area (divider + scope + mode + focus + expansion) + 42 holding pref + 44 reserve + 58 legacy amounts + 48 migration + 34 custom scope = 740 max.
-        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,740', Select_CVector2f(GetScriptedGui('dau_show_area_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,178')), Select_CVector2f(And(GetScriptedGui('dau_show_area_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('dau_land_allow_holdings_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('dau_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44')), Select_CVector2f(GetScriptedGui('dau_show_mixed_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,58')), Select_CVector2f(GetScriptedGui('dau_adopt_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,48')), Select_CVector2f(And(GetScriptedGui('dau_show_area_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('dau_show_custom_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,34'))]"
+        # 380 base (incl. check interval row) + 178 area + 42 holding pref + 44 reserve + 58 legacy amounts + 48 migration + 34 custom scope = 784 max.
+        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,784', Select_CVector2f(GetScriptedGui('dau_show_area_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,178')), Select_CVector2f(And(GetScriptedGui('dau_show_area_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('dau_land_allow_holdings_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('dau_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44')), Select_CVector2f(GetScriptedGui('dau_show_mixed_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,58')), Select_CVector2f(GetScriptedGui('dau_adopt_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,48')), Select_CVector2f(And(GetScriptedGui('dau_show_area_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('dau_show_custom_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,34'))]"
         layer = middle
         movable = yes
         filter_mouse = all
@@ -202,6 +202,16 @@ types dau_land_types {
                     text_single = { layoutpolicy_horizontal = expanding size = { 0 34 } autoresize = no align = center|vcenter fontsize = 18 text = "dau_upgrade_reserve_value" }
                     dau_land_step_btn = { datacontext = "[GetScriptedGui('dau_reserve_add100_gui')]" text = "dau_upgrade_plus_100" }
                     dau_land_step_btn = { datacontext = "[GetScriptedGui('dau_reserve_add500_gui')]" text = "dau_upgrade_plus_500" }
+                }
+                hbox = {
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "dau_simple_interval" tooltip = "dau_simple_interval_tip" }
+                    dau_land_option = { datacontext = "[GetScriptedGui('dau_interval_3_gui')]" text = "dau_simple_interval_3" tooltip = "dau_simple_interval_tip" }
+                    dau_land_option = { datacontext = "[GetScriptedGui('dau_interval_5_gui')]" text = "dau_simple_interval_5" tooltip = "dau_simple_interval_tip" }
+                    dau_land_option = { datacontext = "[GetScriptedGui('dau_interval_10_gui')]" text = "dau_simple_interval_10" tooltip = "dau_simple_interval_tip" }
+                    dau_land_option = { datacontext = "[GetScriptedGui('dau_interval_20_gui')]" text = "dau_simple_interval_20" tooltip = "dau_simple_interval_tip" }
+                    dau_land_option = { datacontext = "[GetScriptedGui('dau_interval_30_gui')]" text = "dau_simple_interval_30" tooltip = "dau_simple_interval_tip" }
                 }
                 text_multi = { visible = "[GetScriptedGui('dau_show_mixed_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" layoutpolicy_horizontal = expanding minimumsize = { 0 22 } max_width = 576 autoresize = yes fontsize = 15 align = left|vcenter text = "dau_simple_mixed" tooltip = "dau_simple_shared_tip" }
 

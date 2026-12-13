@@ -90,6 +90,11 @@ ama_refresh_modes_effect = {
 
 ama_open_effect = {
     if = { limit = { ama_player_trigger = yes }
+        if = {
+            limit = { NOT = { has_variable = ama_configured } }
+            ama_apply_rules_effect = yes
+            set_variable = ama_preset_player_initialized
+        }
         ama_initialize_effect = yes
         set_variable = ama_panel_open
         ama_schedule_effect = yes
@@ -100,7 +105,11 @@ ama_schedule_review_effect = {
     if = { limit = { NOT = { has_variable = ama_check_interval } } set_variable = { name = ama_check_interval value = 3 } }
     if = { limit = { var:ama_check_interval = 1 } trigger_event = { on_action = ama_weekly_review days = 1 } }
     else_if = { limit = { var:ama_check_interval = 3 } trigger_event = { on_action = ama_weekly_review days = 3 } }
+    else_if = { limit = { var:ama_check_interval = 5 } trigger_event = { on_action = ama_weekly_review days = 5 } }
     else_if = { limit = { var:ama_check_interval = 7 } trigger_event = { on_action = ama_weekly_review days = 7 } }
+    else_if = { limit = { var:ama_check_interval = 10 } trigger_event = { on_action = ama_weekly_review days = 10 } }
+    else_if = { limit = { var:ama_check_interval = 20 } trigger_event = { on_action = ama_weekly_review days = 20 } }
+    else_if = { limit = { var:ama_check_interval = 30 } }
     else_if = { limit = { var:ama_knight_enabled ?= 1 } trigger_event = { on_action = ama_weekly_review days = 7 } }
 }
 

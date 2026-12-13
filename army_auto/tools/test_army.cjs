@@ -185,7 +185,7 @@ console.log(`[PASS] Zero write-only variables across ${writtenVars.size} variabl
       else if (ch === '}') depth--;
     }
   }
-  assert.strictEqual(ruleCount, 12, `Expected 12 game rules matching v0.14.1 panel, got ${ruleCount}`);
+  assert.strictEqual(ruleCount, 14, `Expected 14 game rules matching v0.15.0 panel, got ${ruleCount}`);
   for (const txt of [presetsClean, sguiPresetsClean]) {
     for (const m of txt.matchAll(/has_game_rule\s*=\s*(ama_[a-z0-9_]+)/g)) {
       assert.ok(definedOptions.has(m[1]), `Reference to undefined game rule option: ${m[1]}`);
@@ -270,15 +270,24 @@ const sampleUnits = [
   assert.strictEqual(r.best.u.key, 'zhanmadao_infantry', 'Free mode picks top elite');
 }
 
-// Scenario 4: Swap 25% leap check (prevents churn, upgrades outdated trash)
+// Scenario 4: Swap checks — Safe (>=25% leap, no stationing block) & Full (>1% slot-score gain, mixed-arms zero oscillation)
 {
   const skirPow = combatPower(sampleUnits[0]); // 1445
   const afPow = combatPower(sampleUnits[2]);   // 2653
   const zmPow = combatPower(sampleUnits[5]);   // 3674
   const hcPow = combatPower(sampleUnits[3]);   // 3258
-  assert.ok(zmPow >= skirPow * 1.25, 'Zhanmadao clears >=25% swap threshold over Skirmishers');
-  assert.ok(zmPow >= afPow * 1.25, 'Zhanmadao clears >=25% swap threshold over basic Armored Footmen');
-  assert.ok(!(zmPow >= hcPow * 1.25), 'Zhanmadao does NOT churn Armored Horsemen (<25% gap)');
+  const tiefutu = { key: 'tiefutu', cat: 6, dmg: 112, tgh: 40, pur: 65, scr: 0, stack: 50, cost: 280, upkeep: 1.2 };
+  const tfPow = combatPower(tiefutu);          // ~3509 (+7.7% over armored_horsemen, <25%)
+  assert.ok(zmPow >= skirPow * 1.25, 'Safe swap: Zhanmadao clears >=25% over Skirmishers');
+  assert.ok(zmPow >= afPow * 1.25, 'Safe swap: Zhanmadao clears >=25% over Armored Footmen');
+  assert.ok(!(tfPow >= hcPow * 1.25), 'Safe swap: Tiefutu (<25% gap) waits in Safe mode');
+  assert.ok(tfPow > hcPow * 1.01, 'Full swap: Tiefutu (>1% gain) immediately upgrades Armored Horsemen');
+  // Mixed-arms preservation + zero oscillation proof: 2 Zhanmadao (cat 7) + 2 Armored Horsemen (cat 6)
+  // Removing 1 Armored Horsemen leaves C\'={7:2, 6:1}: hc score = 3258*1.0 = 3258 vs zm score = 3674*0.80 = 2939
+  assert.ok(zmPow * catMult(2) < hcPow * catMult(1), 'Full swap preserves mixed-arms Heavy Cav instead of washing into pure Heavy Inf');
+  // After upgrading HC -> Tiefutu, C\' is still {7:2, 6:1}: Tiefutu score = tfPow*1.0 > hcPow*1.01, and reverse HC cannot beat Tiefutu!
+  assert.ok(tfPow * catMult(1) > hcPow * catMult(1) * 1.01, 'Full swap upgrades within mixed-arms slot cleanly');
+  assert.ok(!(hcPow * catMult(1) > tfPow * catMult(1) * 1.01), 'Full swap never oscillates back');
 }
 
 // Scenario 5: Stepped expansion rank ordering

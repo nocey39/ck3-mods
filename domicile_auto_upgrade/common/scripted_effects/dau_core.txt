@@ -37,6 +37,16 @@ set_variable = { name = dau_elapsed value = scope:dau_settings_store.var:dau_sav
                 else = { remove_variable = dau_manual_choice }
             }
         }
+        if = {
+            limit = {
+                is_ai = no
+                NOT = { scope:dau_settings_store = { has_variable = dau_saved_settings } }
+                NOT = { domicile = { has_variable = dau_cost_percent } }
+                NOT = { has_variable = dau_preset_residence_imported }
+            }
+            set_variable = dau_preset_residence_pending
+            set_variable = dau_preset_residence_deferred
+        }
         domicile = {
         if = { limit = { NOT = { has_variable = dau_cost_percent } } set_variable = { name = dau_cost_percent value = 100 } }
         if = { limit = { NOT = { has_variable = dau_time_percent } } set_variable = { name = dau_time_percent value = 100 } }

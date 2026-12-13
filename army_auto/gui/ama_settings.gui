@@ -25,9 +25,56 @@ widget = {
         datamodel = "[GetPlayer.MakeScope.GetList('ama_size_requests_1')]"
         item = { ama_size_request = {} }
     }
+    # Hidden host widgets for zero-override accolade secondary attribute assignment
+    vbox = {
+        size = { 1 1 }
+        alwaystransparent = yes
+        datamodel = "[GetPlayer.MakeScope.GetList('ama_acc_requests_0')]"
+        item = { ama_acc_request_widget = {} }
+    }
+    vbox = {
+        size = { 1 1 }
+        alwaystransparent = yes
+        datamodel = "[GetPlayer.MakeScope.GetList('ama_acc_requests_1')]"
+        item = { ama_acc_request_widget = {} }
+    }
+    # Zero-override auto-close for the accolade_view popup triggered by create_accolade
+    widget = {
+        size = { 1 1 }
+        alwaystransparent = yes
+        state = {
+            name = "ama_acc_close_popup_fast"
+            trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, IsGameViewOpen('accolade_view'))]"
+            on_start = "[CloseGameView('accolade_view')]"
+            duration = 0.25
+            on_finish = "[CloseGameView('accolade_view')]"
+            on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+        state = {
+            name = "ama_acc_expire_popup_guard"
+            trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(IsGameViewOpen('accolade_view')))]"
+            duration = 0.4
+            on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+    }
 }
 
 types ama_types {
+    type ama_acc_request_widget = widget {
+        size = { 1 1 }
+        alwaystransparent = yes
+        widget = {
+            size = { 1 1 }
+            alwaystransparent = yes
+            state = {
+                name = "ama_acc_add_attribute"
+                trigger_when = "[And3(And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)1'), IsValidCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute')))))]"
+                duration = 0.1
+                on_finish = "[PostCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))))]"
+                on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)]"
+            }
+        }
+    }
     type ama_size_request = widget {
         size = { 1 1 }
         alwaystransparent = yes
@@ -85,8 +132,8 @@ types ama_types {
     type ama_settings_panel = window {
         name = "ama_settings_panel"
         parentanchor = center
-        # 406 base + 98 MAA block + 42 title row + 94 knight block + 44 reserve row = 684 max.
-        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,684', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,98')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,94')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
+        # 450 base (incl. check interval row) + 98 MAA block + 42 title row + 94 knight block + 44 reserve row = 728 max.
+        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,728', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,98')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,94')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
         layer = middle
         movable = yes
         filter_mouse = all
@@ -122,13 +169,13 @@ types ama_types {
                 margin = { 16 10 }
                 spacing = 10
 
-                # === 上段：功能开关（统一 100px 左侧标签 + 严格左对齐双栏网格） ===
+                # === 上段：功能开关（统一 100px 左侧标签 + 严格左对齐 2×2 双栏网格） ===
                 hbox = {
                     layoutpolicy_horizontal = expanding
                     spacing = 6
                     text_single = { size = { 100 30 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_switches_label" }
                     hbox = {
-                        minimumsize = { 226 30 }
+                        minimumsize = { 232 30 }
                         ama_checkbox = {
                             datacontext = "[GetScriptedGui('ama_toggle_gui')]"
                             tooltip = "ama_master_toggle_help"
@@ -137,7 +184,7 @@ types ama_types {
                         expand = {}
                     }
                     hbox = {
-                        minimumsize = { 210 30 }
+                        minimumsize = { 232 30 }
                         ama_checkbox = {
                             datacontext = "[GetScriptedGui('ama_knight_toggle_gui')]"
                             tooltip = "ama_knight_master_help"
@@ -152,10 +199,23 @@ types ama_types {
                     layoutpolicy_horizontal = expanding
                     spacing = 6
                     widget = { size = { 100 30 } }
-                    ama_checkbox = {
-                        datacontext = "[GetScriptedGui('ama_acc_successor_toggle_gui')]"
-                        tooltip = "ama_acc_successor_help"
-                        blockoverride "text" { text = "ama_acc_successor_label" fontsize = 15 }
+                    hbox = {
+                        minimumsize = { 232 30 }
+                        ama_checkbox = {
+                            datacontext = "[GetScriptedGui('ama_acc_create_toggle_gui')]"
+                            tooltip = "ama_acc_create_help"
+                            blockoverride "text" { text = "ama_acc_create_label" fontsize = 15 }
+                        }
+                        expand = {}
+                    }
+                    hbox = {
+                        minimumsize = { 232 30 }
+                        ama_checkbox = {
+                            datacontext = "[GetScriptedGui('ama_acc_successor_toggle_gui')]"
+                            tooltip = "ama_acc_successor_help"
+                            blockoverride "text" { text = "ama_acc_successor_label" fontsize = 15 }
+                        }
+                        expand = {}
                     }
                     expand = {}
                 }
@@ -281,6 +341,17 @@ types ama_types {
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_50_gui')]" text = "ama_upkeep_50" tooltip = "ama_upkeep_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_70_gui')]" text = "ama_upkeep_70" tooltip = "ama_upkeep_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_85_gui')]" text = "ama_upkeep_85" tooltip = "ama_upkeep_row_help" }
+                }
+
+                hbox = {
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_interval_row_label" tooltip = "ama_interval_row_help" }
+                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_3_gui')]" text = "ama_interval_3" tooltip = "ama_interval_row_help" }
+                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_5_gui')]" text = "ama_interval_5" tooltip = "ama_interval_row_help" }
+                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_10_gui')]" text = "ama_interval_10" tooltip = "ama_interval_row_help" }
+                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_20_gui')]" text = "ama_interval_20" tooltip = "ama_interval_row_help" }
+                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_30_gui')]" text = "ama_interval_30" tooltip = "ama_interval_row_help" }
                 }
 
                 divider_light = { layoutpolicy_horizontal = expanding }

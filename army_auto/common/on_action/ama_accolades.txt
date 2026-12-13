@@ -29,6 +29,18 @@ ama_acc_load = {
     }
 }
 
+ama_acc_secondary_followup = {
+    effect = {
+        if = {
+            limit = {
+                ama_acc_available_trigger = yes
+                var:ama_acc_auto_create ?= 1
+            }
+            ama_acc_plan_secondary_effect = yes
+        }
+    }
+}
+
 ama_acc_inherit = {
     trigger = { ama_player_trigger = yes }
     effect = {
@@ -38,13 +50,17 @@ ama_acc_inherit = {
                 scope:previous_player_character = { is_alive = no }
             }
             if = {
+                limit = { scope:previous_player_character = { has_variable = ama_acc_auto_create } }
+                set_variable = { name = ama_acc_auto_create value = scope:previous_player_character.var:ama_acc_auto_create }
+            }
+            if = {
                 limit = { scope:previous_player_character = { has_variable = ama_acc_auto_successor } }
                 set_variable = { name = ama_acc_auto_successor value = scope:previous_player_character.var:ama_acc_auto_successor }
             }
             if = {
-                limit = { var:ama_acc_auto_successor ?= 1 }
+                limit = { OR = { var:ama_acc_auto_create ?= 1 var:ama_acc_auto_successor ?= 1 } }
                 ama_initialize_effect = yes
-                ama_acc_maintain_successors_effect = yes
+                ama_acc_check_effect = yes
                 ama_schedule_effect = yes
             }
         }

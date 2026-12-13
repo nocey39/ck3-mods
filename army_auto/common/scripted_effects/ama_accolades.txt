@@ -1,9 +1,19 @@
 ﻿# ==============================================================================
-# Army Development Assistant v0.14.0
-# Accolade Successor Fallback Helpers (Spawn & Attribute Qualification)
+# Army Development Assistant v0.15.0
+# Smart Army-Matched Accolade Auto-Creation, Secondary Attributes & Helpers
+# (Zero vanilla GUI overrides; uses native create_accolade + hidden command)
 # ==============================================================================
 
+ama_acc_clear_request_effect = {
+    remove_variable = ama_acc_target
+    remove_variable = ama_acc_target_type
+    remove_variable = ama_acc_request
+    clear_variable_list = ama_acc_requests_0
+    clear_variable_list = ama_acc_requests_1
+}
+
 ama_acc_check_effect = {
+    ama_acc_auto_fill_effect = yes
     ama_acc_maintain_successors_effect = yes
 }
 
@@ -11,11 +21,405 @@ ama_acc_refresh_on_load_effect = {
     if = {
         limit = {
             ama_acc_available_trigger = yes
-            var:ama_acc_auto_successor ?= 1
+            OR = {
+                var:ama_acc_auto_create ?= 1
+                var:ama_acc_auto_successor ?= 1
+            }
         }
         ama_initialize_effect = yes
-        ama_acc_maintain_successors_effect = yes
+        ama_acc_check_effect = yes
         ama_schedule_effect = yes
+    }
+}
+
+ama_acc_try_maa_primary_effect = {
+    if = {
+        limit = {
+            has_variable = $CAT_VAR$
+            var:$CAT_VAR$ > var:ama_acc_best_count
+            ama_acc_culture_trigger = { TYPE = $ATTR$ }
+            NOT = { any_accolade = { ama_acc_has_type_trigger = { TYPE = $ATTR$ } } }
+        }
+        set_variable = { name = ama_acc_best_count value = var:$CAT_VAR$ }
+        set_variable = { name = ama_acc_pick_attr value = $ATTR$ }
+    }
+}
+
+ama_acc_try_fallback_primary_effect = {
+    if = {
+        limit = {
+            NOT = { has_variable = ama_acc_pick_attr }
+            ama_acc_culture_trigger = { TYPE = $ATTR$ }
+            NOT = { any_accolade = { ama_acc_has_type_trigger = { TYPE = $ATTR$ } } }
+        }
+        set_variable = { name = ama_acc_pick_attr value = $ATTR$ }
+    }
+}
+
+ama_acc_pick_primary_effect = {
+    ama_recalculate_plan_effect = yes
+    remove_variable = ama_acc_pick_attr
+    set_variable = { name = ama_acc_best_count value = 0 }
+    # Phase 1: Match owned MAA categories (personal + owned title regiments), largest count first.
+    # Crossbowmen benefit from BOTH Crossbow Captain and Archer accolades.
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_6 ATTR = flag:lancer_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_7 ATTR = flag:vanguard_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_10 ATTR = flag:besieger_attribute }
+    if = {
+        limit = { ama_acc_owner_has_crossbow_trigger = yes }
+        ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_2 ATTR = flag:crossbowmen_attribute }
+    }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_2 ATTR = flag:archer_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_1 ATTR = flag:horse_archer_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_5 ATTR = flag:gunpowder_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_4 ATTR = flag:elephantry_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_9 ATTR = flag:pike_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_8 ATTR = flag:outrider_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_3 ATTR = flag:camelry_attribute }
+    ama_acc_try_maa_primary_effect = { CAT_VAR = ama_cat_owned_11 ATTR = flag:skirmisher_attribute }
+
+    # Phase 2: Universal military/knight attributes ONLY after open auto-recruit slots are filled,
+    # so generic accolades (e.g. Blademaster) never steal slots before the army finishes forming.
+    if = {
+        limit = {
+            NOT = { has_variable = ama_acc_pick_attr }
+            trigger_if = {
+                limit = { has_variable = ama_enabled var:ama_create_enabled ?= 1 }
+                maa_regiments_count >= maa_regiments_max_count
+            }
+            trigger_if = {
+                limit = { has_variable = ama_enabled var:ama_title_create_enabled ?= 1 }
+                ama_title_total_used_value >= ama_title_total_cap_value
+            }
+        }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:blademaster_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:valiant_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:stalwart_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:tactician_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:disciplinarian_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:contender_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:house_knight_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:fanatic_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:marauder_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:thug_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:huntsmaster_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:mentor_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:reeve_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:politicker_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:idealist_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:master_of_revels_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:scoundrel_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:manipulator_attribute }
+        ama_acc_try_fallback_primary_effect = { ATTR = flag:charmer_attribute }
+    }
+}
+
+ama_acc_do_create_effect = {
+    if = { limit = { var:ama_acc_pick_attr = flag:marauder_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = marauder_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:idealist_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = idealist_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:charmer_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = charmer_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:thug_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = thug_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:disciplinarian_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = disciplinarian_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:fanatic_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = fanatic_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:valiant_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = valiant_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:stalwart_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = stalwart_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:scoundrel_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = scoundrel_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:archer_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = archer_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:skirmisher_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = skirmisher_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:pike_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = pike_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:outrider_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = outrider_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:vanguard_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = vanguard_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:lancer_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = lancer_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:crossbowmen_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = crossbowmen_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:besieger_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = besieger_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:camelry_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = camelry_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:elephantry_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = elephantry_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:horse_archer_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = horse_archer_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:gunpowder_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = gunpowder_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:huntsmaster_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = huntsmaster_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:blademaster_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = blademaster_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:master_of_revels_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = master_of_revels_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:house_knight_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = house_knight_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:politicker_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = politicker_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:tactician_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = tactician_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:reeve_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = reeve_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:manipulator_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = manipulator_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:mentor_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = mentor_attribute } }
+    else_if = { limit = { var:ama_acc_pick_attr = flag:contender_attribute } create_accolade = { knight = scope:ama_acc_candidate primary = contender_attribute } }
+}
+
+ama_acc_create_one_effect = {
+    ama_acc_pick_primary_effect = yes
+    if = {
+        limit = { has_variable = ama_acc_pick_attr }
+        set_variable = { name = ama_acc_spawned_temp value = 0 }
+        # Priority 1: Pick highest-prowess existing eligible courtier or barony vassal
+        ordered_courtier = {
+            limit = {
+                is_alive = yes
+                is_adult = yes
+                is_ai = yes
+                is_acclaimed = no
+                is_accolade_successor = no
+                highest_held_title_tier <= tier_barony
+                prowess >= 8
+                can_be_knight_trigger = { ARMY_OWNER = scope:owner }
+                ama_acc_fit_trigger = { TYPE = scope:owner.var:ama_acc_pick_attr }
+                trigger_if = {
+                    limit = { scope:owner = { exists = player_heir } }
+                    NOT = { this = scope:owner.player_heir }
+                }
+                trigger_if = {
+                    limit = { scope:owner = { var:ama_knight_enabled ?= 1 var:ama_knight_protect_family ?= 1 } }
+                    NOT = { is_child_of = scope:owner }
+                    NOT = { is_spouse_of = scope:owner }
+                }
+            }
+            order_by = prowess
+            max = 1
+            check_range_bounds = no
+            save_temporary_scope_as = ama_acc_c_cand
+        }
+        ordered_vassal = {
+            limit = {
+                is_alive = yes
+                is_adult = yes
+                is_ai = yes
+                is_acclaimed = no
+                is_accolade_successor = no
+                highest_held_title_tier <= tier_barony
+                prowess >= 8
+                can_be_knight_trigger = { ARMY_OWNER = scope:owner }
+                ama_acc_fit_trigger = { TYPE = scope:owner.var:ama_acc_pick_attr }
+                trigger_if = {
+                    limit = { scope:owner = { exists = player_heir } }
+                    NOT = { this = scope:owner.player_heir }
+                }
+                trigger_if = {
+                    limit = { scope:owner = { var:ama_knight_enabled ?= 1 var:ama_knight_protect_family ?= 1 } }
+                    NOT = { is_child_of = scope:owner }
+                    NOT = { is_spouse_of = scope:owner }
+                }
+            }
+            order_by = prowess
+            max = 1
+            check_range_bounds = no
+            save_temporary_scope_as = ama_acc_v_cand
+        }
+        if = {
+            limit = { exists = scope:ama_acc_c_cand exists = scope:ama_acc_v_cand }
+            if = {
+                limit = { scope:ama_acc_c_cand.prowess >= scope:ama_acc_v_cand.prowess }
+                scope:ama_acc_c_cand = { save_scope_as = ama_acc_candidate }
+            }
+            else = {
+                scope:ama_acc_v_cand = { save_scope_as = ama_acc_candidate }
+            }
+        }
+        else_if = {
+            limit = { exists = scope:ama_acc_c_cand }
+            scope:ama_acc_c_cand = { save_scope_as = ama_acc_candidate }
+        }
+        else_if = {
+            limit = { exists = scope:ama_acc_v_cand }
+            scope:ama_acc_v_cand = { save_scope_as = ama_acc_candidate }
+        }
+        else = {
+            # Priority 2: Spawn & qualify a knight for this primary attribute
+            set_variable = { name = ama_acc_spawned_temp value = 1 }
+            if = {
+                limit = { var:ama_acc_pick_attr = flag:contender_attribute }
+                ama_acc_spawn_effect = { PROWESS = 24 }
+            }
+            else = {
+                ama_acc_spawn_effect = { PROWESS = 15 }
+            }
+            scope:ama_acc_candidate = {
+                ama_acc_train_effect = { TYPE = scope:owner.var:ama_acc_pick_attr }
+                if = {
+                    limit = { is_lowborn = yes }
+                    create_dynasty = { spread_to_descendants = yes }
+                }
+            }
+        }
+        if = {
+            limit = {
+                exists = scope:ama_acc_candidate
+                scope:ama_acc_candidate = {
+                    can_be_knight_trigger = { ARMY_OWNER = scope:owner }
+                    ama_acc_fit_trigger = { TYPE = scope:owner.var:ama_acc_pick_attr }
+                }
+            }
+            scope:ama_acc_candidate = { set_knight_status = force }
+            ama_acc_do_create_effect = yes
+        }
+        if = {
+            limit = {
+                OR = {
+                    NOT = { exists = scope:ama_acc_candidate }
+                    scope:ama_acc_candidate = { NOT = { exists = accolade } }
+                }
+            }
+            if = {
+                limit = { var:ama_acc_spawned_temp = 1 exists = scope:ama_acc_candidate }
+                scope:ama_acc_candidate = { set_knight_status = default move_to_pool = yes }
+            }
+            set_variable = { name = ama_acc_stop_loop value = 1 }
+        }
+        else = {
+            # Suppress the engine's auto-opened accolade_view popup without overriding vanilla GUI
+            set_variable = { name = ama_acc_suppress_popup value = yes days = 1 }
+        }
+        remove_variable = ama_acc_pick_attr
+    }
+    else = {
+        set_variable = { name = ama_acc_stop_loop value = 1 }
+    }
+}
+
+# Accolade scope; prefers an unused non-MAA attribute the acclaimed knight already qualifies for (PASS=1),
+# or top military attribute to train & grant (PASS=2). Never puts two MAA attributes on the same accolade.
+ama_acc_try_sec_attr_effect = {
+    if = {
+        limit = {
+            NOT = { exists = scope:ama_acc_sec_attr }
+            scope:owner = {
+                ama_acc_culture_trigger = { TYPE = $ATTR$ }
+                NOT = { any_accolade = { ama_acc_has_type_trigger = { TYPE = $ATTR$ } } }
+            }
+            trigger_if = {
+                limit = { $REQUIRE_FIT$ = yes }
+                acclaimed_knight = { ama_acc_fit_trigger = { TYPE = $ATTR$ } }
+            }
+        }
+        save_temporary_scope_value_as = { name = ama_acc_sec_attr value = $ATTR$ }
+    }
+}
+
+ama_acc_try_sec_list_effect = {
+    # If primary is NOT an MAA attribute, allow pairing with an unowned army-matched MAA attribute first
+    if = {
+        limit = { ama_acc_initial_is_maa_trigger = no }
+        if = { limit = { scope:owner.var:ama_cat_owned_6 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:lancer_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_7 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:vanguard_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_10 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:besieger_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = {
+            limit = { NOT = { scope:owner.var:ama_cat_owned_2 ?= 0 } }
+            if = {
+                limit = { scope:owner = { ama_acc_owner_has_crossbow_trigger = yes } }
+                ama_acc_try_sec_attr_effect = { ATTR = flag:crossbowmen_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+                ama_acc_try_sec_attr_effect = { ATTR = flag:archer_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+            }
+            else = {
+                ama_acc_try_sec_attr_effect = { ATTR = flag:archer_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+                ama_acc_try_sec_attr_effect = { ATTR = flag:crossbowmen_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+            }
+        }
+        if = { limit = { scope:owner.var:ama_cat_owned_1 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:horse_archer_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_5 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:gunpowder_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_4 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:elephantry_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_9 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:pike_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_8 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:outrider_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_3 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:camelry_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+        if = { limit = { scope:owner.var:ama_cat_owned_11 ?= 0 } } else = { ama_acc_try_sec_attr_effect = { ATTR = flag:skirmisher_attribute REQUIRE_FIT = $REQUIRE_FIT$ } }
+    }
+    # Universal military/knight secondary attributes (always legal alongside any MAA primary)
+    ama_acc_try_sec_attr_effect = { ATTR = flag:blademaster_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:valiant_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:stalwart_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:tactician_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:disciplinarian_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:contender_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:house_knight_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:fanatic_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:marauder_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:thug_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:huntsmaster_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:mentor_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:reeve_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:politicker_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:idealist_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:master_of_revels_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:scoundrel_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:manipulator_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+    ama_acc_try_sec_attr_effect = { ATTR = flag:charmer_attribute REQUIRE_FIT = $REQUIRE_FIT$ }
+}
+
+ama_acc_plan_secondary_effect = {
+    ama_acc_clear_request_effect = yes
+    if = {
+        limit = {
+            ama_acc_available_trigger = yes
+            var:ama_acc_auto_create ?= 1
+        }
+        save_scope_as = owner
+        save_scope_as = value_target
+        ama_recalculate_plan_effect = yes
+        every_accolade = {
+            limit = {
+                exists = acclaimed_knight
+                accolade_can_spend_attribute = yes
+                accolade_can_have_more_attributes = yes
+                scope:owner = { NOT = { has_variable = ama_acc_request } }
+            }
+            save_temporary_scope_as = ama_acc_current
+            ama_acc_try_sec_list_effect = { REQUIRE_FIT = yes }
+            if = {
+                limit = { NOT = { exists = scope:ama_acc_sec_attr } }
+                ama_acc_try_sec_list_effect = { REQUIRE_FIT = no }
+                if = {
+                    limit = { exists = scope:ama_acc_sec_attr }
+                    acclaimed_knight = { ama_acc_train_effect = { TYPE = scope:ama_acc_sec_attr } }
+                }
+            }
+            if = {
+                limit = {
+                    exists = scope:ama_acc_sec_attr
+                    acclaimed_knight = { ama_acc_fit_trigger = { TYPE = scope:ama_acc_sec_attr } }
+                }
+                scope:owner = {
+                    set_variable = { name = ama_acc_target value = scope:ama_acc_current }
+                    set_variable = { name = ama_acc_target_type value = scope:ama_acc_sec_attr }
+                    set_variable = { name = ama_acc_request value = 1 }
+                }
+            }
+        }
+        if = {
+            limit = { has_variable = ama_acc_request }
+            if = {
+                limit = { var:ama_acc_request_phase ?= 1 }
+                set_variable = { name = ama_acc_request_phase value = 0 }
+                add_to_variable_list = { name = ama_acc_requests_0 target = var:ama_acc_target }
+            }
+            else = {
+                set_variable = { name = ama_acc_request_phase value = 1 }
+                add_to_variable_list = { name = ama_acc_requests_1 target = var:ama_acc_target }
+            }
+        }
+    }
+}
+
+ama_acc_auto_fill_effect = {
+    if = {
+        limit = {
+            ama_acc_available_trigger = yes
+            var:ama_acc_auto_create ?= 1
+        }
+        save_scope_as = owner
+        save_scope_as = value_target
+        set_variable = { name = ama_acc_stop_loop value = 0 }
+        # Cap at min(max_accolades, 5) to respect vanilla UI & game balance even if other mods raise max_accolades
+        while = {
+            count = 5
+            limit = {
+                var:ama_acc_stop_loop = 0
+                num_accolades < max_accolades
+                num_accolades < 5
+                prestige >= accolade_creation_prestige_cost
+            }
+            ama_acc_create_one_effect = yes
+        }
+        ama_acc_plan_secondary_effect = yes
     }
 }
 

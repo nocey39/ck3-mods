@@ -4,6 +4,7 @@
 # ==============================================================================
 
 ama_knight_initialize_effect = {
+    if = { limit = { NOT = { has_variable = ama_acc_auto_create } } set_variable = { name = ama_acc_auto_create value = 0 } }
     if = { limit = { NOT = { has_variable = ama_acc_auto_successor } } set_variable = { name = ama_acc_auto_successor value = 0 } }
     if = { limit = { NOT = { has_variable = ama_knight_enabled } } set_variable = { name = ama_knight_enabled value = 0 } }
     if = { limit = { NOT = { has_variable = ama_knight_protect_heir } } set_variable = { name = ama_knight_protect_heir value = 1 } }
@@ -15,6 +16,10 @@ ama_knight_initialize_effect = {
 ama_knight_inherit_effect = {
     if = {
         limit = { exists = scope:previous_player_character }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_acc_auto_create } }
+            set_variable = { name = ama_acc_auto_create value = scope:previous_player_character.var:ama_acc_auto_create }
+        }
         if = {
             limit = { scope:previous_player_character = { has_variable = ama_acc_auto_successor } }
             set_variable = { name = ama_acc_auto_successor value = scope:previous_player_character.var:ama_acc_auto_successor }
@@ -44,8 +49,8 @@ ama_knight_inherit_effect = {
             ama_knight_manage_effect = yes
         }
         if = {
-            limit = { var:ama_acc_auto_successor ?= 1 }
-            ama_acc_maintain_successors_effect = yes
+            limit = { OR = { var:ama_acc_auto_create ?= 1 var:ama_acc_auto_successor ?= 1 } }
+            ama_acc_check_effect = yes
         }
     }
 }
@@ -111,11 +116,11 @@ ama_knight_manage_effect = {
         }
         save_scope_as = ama_k_owner
         every_courtier = {
-            limit = { is_alive = yes is_adult = yes is_ai = yes }
+            limit = { is_alive = yes is_adult = yes is_ai = yes can_be_knight_trigger = { ARMY_OWNER = scope:ama_k_owner } }
             ama_knight_evaluate_one_effect = yes
         }
         every_vassal = {
-            limit = { is_alive = yes is_adult = yes is_ai = yes }
+            limit = { is_alive = yes is_adult = yes is_ai = yes can_be_knight_trigger = { ARMY_OWNER = scope:ama_k_owner } }
             ama_knight_evaluate_one_effect = yes
         }
     }
@@ -124,10 +129,12 @@ ama_knight_manage_effect = {
 ama_knight_reset_all_effect = {
     if = {
         limit = { ama_player_trigger = yes }
+        save_scope_as = ama_k_owner
         every_courtier = {
             limit = {
                 is_alive = yes is_adult = yes is_ai = yes
                 is_acclaimed = no is_accolade_successor = no
+                can_be_knight_trigger = { ARMY_OWNER = scope:ama_k_owner }
             }
             set_knight_status = default
         }
@@ -135,6 +142,7 @@ ama_knight_reset_all_effect = {
             limit = {
                 is_alive = yes is_adult = yes is_ai = yes
                 is_acclaimed = no is_accolade_successor = no
+                can_be_knight_trigger = { ARMY_OWNER = scope:ama_k_owner }
             }
             set_knight_status = default
         }

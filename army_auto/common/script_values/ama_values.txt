@@ -197,6 +197,10 @@ ama_size_next_level_value = { value = maa_size add = 1 }
 ama_tc_cap_value = {
     value = -1
     if = {
+        limit = { exists = holder ama_title_maa_blocked_trigger = yes }
+        value = 0
+    }
+    else_if = {
         limit = { exists = holder ama_rule_base_value >= 0 }
         value = ama_rule_base_value
         add = holder.ama_title_cap_modifier_value
@@ -339,6 +343,7 @@ ama_expand_rank_value = {
     else_if = { limit = { exists = regiment_station } subtract = 1 }
 }
 ama_swap_power_threshold_value = { value = var:ama_swap_old_power multiply = 1.25 }
+ama_swap_full_threshold_value = { value = var:ama_swap_old_score multiply = 1.01 }
 
 ama_count_type_abudrar_value = { value = 0 every_maa_regiment = { limit = { ama_regular_trigger = yes is_maa_type = abudrar } add = 1 } }
 ama_title_count_type_abudrar_value = { value = 0 every_owned_title_maa_regiment = { limit = { ama_title_regular_trigger = yes is_maa_type = abudrar } add = 1 } }

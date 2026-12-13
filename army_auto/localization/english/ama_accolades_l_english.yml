@@ -1,5 +1,7 @@
 ﻿l_english:
- ama_acc_successor_label:0 "Auto-Maintain Accolade Successors (Prevent Glory Loss)"
+ ama_acc_create_label:0 "Auto-Create Accolades"
+ ama_acc_create_help:0 "Automatically fills empty accolade slots (up to 5 max to respect the vanilla UI and balance cap) when Prestige allows, matching your current personal & title Men-at-Arms by count (Lancer, Vanguard, Besieger, Crossbow Captain, Archer, etc.), then top military attributes for extra slots, and automatically assigns secondary attributes. Prefers existing qualified knights; zero vanilla GUI overrides. Requires Tours & Tournaments DLC and Duke+ tier."
+ ama_acc_successor_label:0 "Auto Accolade Successors"
  ama_acc_successor_help:0 "Immediately fills any vacant accolade successor from your highest-prowess qualifying courtier or barony vassal, or recruits a qualified knight as fallback. Requires Tours & Tournaments DLC and Duke+ tier."
  ama_knight_enable_label:0 "Auto Knights"
  ama_knight_master_help:0 "Automatically sets forbid/default/force knight status for adult courtiers and vassals. Acclaimed Knights and Accolade Successors are always forced and protected."

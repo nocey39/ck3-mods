@@ -34,6 +34,19 @@ dau_preset_transfer_residence_effect = {
             set_variable = dau_preset_residence_deferred
         }
     }
+    else_if = {
+        limit = {
+            OR = {
+                NOT = { exists = scope:previous_player_character }
+                scope:previous_player_character = { is_alive = yes }
+            }
+            NOT = { has_variable = dau_preset_player_initialized }
+        }
+        # 切换角色到新角色时，住所也按当前存档的开局游戏规则初始化（若其家族尚未保存过设置）
+        set_variable = dau_preset_player_initialized
+        set_variable = dau_preset_residence_pending
+        set_variable = dau_preset_residence_deferred
+    }
 }
 dau_preset_apply_residence_effect = {
     if = {

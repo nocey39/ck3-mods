@@ -89,3 +89,13 @@ dau_up_rule_reserve = {
     dau_up_reserve_1000 = {}
     dau_up_reserve_2000 = {}
 }
+
+dau_v21_interval = {
+    default = dau_v21_interval_3
+    categories = { dau_upgrade_rules }
+    dau_v21_interval_3 = {}
+    dau_v21_interval_5 = {}
+    dau_v21_interval_10 = {}
+    dau_v21_interval_20 = {}
+    dau_v21_interval_30 = {}
+}

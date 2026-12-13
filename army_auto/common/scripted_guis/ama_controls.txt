@@ -76,7 +76,13 @@ ama_check_gui = {
         OR = {
             ama_can_check_trigger = yes
             var:ama_knight_enabled ?= 1
-            AND = { var:ama_acc_auto_successor ?= 1 ama_acc_available_trigger = yes }
+            AND = {
+                ama_acc_available_trigger = yes
+                OR = {
+                    var:ama_acc_auto_create ?= 1
+                    var:ama_acc_auto_successor ?= 1
+                }
+            }
         }
     }
     effect = {
@@ -87,7 +93,16 @@ ama_check_gui = {
             ama_begin_effect = yes
         }
         if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
-        if = { limit = { var:ama_acc_auto_successor ?= 1 ama_acc_available_trigger = yes } ama_acc_maintain_successors_effect = yes }
+        if = {
+            limit = {
+                ama_acc_available_trigger = yes
+                OR = {
+                    var:ama_acc_auto_create ?= 1
+                    var:ama_acc_auto_successor ?= 1
+                }
+            }
+            ama_acc_check_effect = yes
+        }
     }
 }
 
@@ -347,6 +362,38 @@ ama_upkeep_85_gui = {
     effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_upkeep_percent value = 85 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 
+# Check Interval 5-tier selector: 3 / 5 / 10 / 20 days / Monthly (30)
+ama_interval_3_gui = {
+    scope = character
+    is_shown = { OR = { NOT = { has_variable = ama_check_interval } var:ama_check_interval = 3 var:ama_check_interval = 1 } }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 3 } ama_restart_effect = yes } }
+}
+ama_interval_5_gui = {
+    scope = character
+    is_shown = { OR = { var:ama_check_interval ?= 5 var:ama_check_interval ?= 7 } }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 5 } ama_restart_effect = yes } }
+}
+ama_interval_10_gui = {
+    scope = character
+    is_shown = { var:ama_check_interval ?= 10 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 10 } ama_restart_effect = yes } }
+}
+ama_interval_20_gui = {
+    scope = character
+    is_shown = { var:ama_check_interval ?= 20 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 20 } ama_restart_effect = yes } }
+}
+ama_interval_30_gui = {
+    scope = character
+    is_shown = { var:ama_check_interval ?= 30 }
+    is_valid = { ama_player_trigger = yes }
+    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 30 } ama_restart_effect = yes } }
+}
+
 # Hidden GUI callback for live regiment max-size reading
 ama_size_receive_gui = {
     scope = character
@@ -365,4 +412,49 @@ ama_size_timeout_gui = {
         scope:ama_size_timeout_ticket = var:ama_size_ticket
     }
     effect = { ama_size_timeout_effect = yes }
+}
+
+# Accolade Auto-Create & Secondary Attribute toggle + hidden GUI callback
+ama_acc_create_toggle_gui = {
+    scope = character
+    is_shown = { var:ama_acc_auto_create ?= 1 }
+    is_valid = { ama_acc_available_trigger = yes }
+    effect = {
+        if = {
+            limit = { ama_acc_available_trigger = yes }
+            ama_initialize_effect = yes
+            if = {
+                limit = { var:ama_acc_auto_create ?= 1 }
+                set_variable = { name = ama_acc_auto_create value = 0 }
+                ama_acc_clear_request_effect = yes
+            }
+            else = {
+                set_variable = { name = ama_acc_auto_create value = 1 }
+                ama_acc_auto_fill_effect = yes
+                if = { limit = { var:ama_acc_auto_successor ?= 1 } ama_acc_maintain_successors_effect = yes }
+            }
+            ama_schedule_effect = yes
+        }
+    }
+}
+
+ama_acc_complete_gui = {
+    scope = character
+    saved_scopes = { ama_acc_reply }
+    is_valid = {
+        ama_acc_available_trigger = yes
+        var:ama_acc_auto_create ?= 1
+        has_variable = ama_acc_request
+        var:ama_acc_target ?= scope:ama_acc_reply
+    }
+    effect = {
+        ama_acc_clear_request_effect = yes
+        trigger_event = { on_action = ama_acc_secondary_followup days = 1 }
+    }
+}
+
+ama_acc_clear_popup_gui = {
+    scope = character
+    is_valid = { has_variable = ama_acc_suppress_popup }
+    effect = { remove_variable = ama_acc_suppress_popup }
 }
