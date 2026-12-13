@@ -16,8 +16,12 @@
 		localization_key = dau_upgrade_status_no_scope
 	}
 	text = {
+		trigger = { var:dau_up_status = 3 has_variable = dau_up_last_prov exists = var:dau_up_last_prov }
+		localization_key = dau_upgrade_status_done_brief_prov
+	}
+	text = {
 		trigger = { var:dau_up_status = 3 }
-		localization_key = dau_upgrade_status_done
+		localization_key = dau_upgrade_status_done_brief
 	}
 	text = {
 		trigger = { var:dau_up_status = 4 var:dau_up_skip_reason = 2 }

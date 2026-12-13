@@ -29,7 +29,7 @@
  dau_priority_1:0 "Main building first"
  dau_priority_0:0 "Lower cost first"
  dau_priority_help:0 "Main building first considers affordable main buildings before other upgrades. Lower cost first compares gold plus treasury costs; other resources are not converted to gold."
- dau_check_now:0 "Check now"
+ dau_check_now:0 "Run now"
  dau_check_help:0 "Check available projects now. Eligible empty slots or branches prompt a choice when manual selection is enabled. Only one project can be built at a time."
  dau_manual_choice_label:0 "Manual selection"
  dau_manual_choice_help:0 "Enable choice events for certain empty slots and upgrade branches. When disabled, projects start automatically according to construction priorities and resource reserves."

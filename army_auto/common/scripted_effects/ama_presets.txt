@@ -1,86 +1,117 @@
-﻿# Explicit restore changes preferences only. It never starts an operation.
+﻿# Applies new-game rules 1:1 with the v0.14.1 in-game panel.
+# Only runs for new uninitialized players (or explicit rule restore); never overwrites existing saves.
 ama_apply_rules_effect = {
     if = {
         limit = {
             is_ai = no
             is_alive = yes
-            OR = { has_game_rule = ama_preset_enabled_0 has_game_rule = ama_preset_enabled_1 }
         }
         ama_initialize_effect = yes
-        if = { limit = { has_game_rule = ama_preset_enabled_0 } set_variable = { name = ama_create_enabled value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_enabled_1 } set_variable = { name = ama_create_enabled value = 1 } }
+        # 1. Personal MAA mode
+        if = {
+            limit = { has_game_rule = ama_preset_personal_mode_auto }
+            set_variable = { name = ama_create_enabled value = 1 }
+            set_variable = { name = ama_expand_enabled value = 1 }
+        }
+        else_if = {
+            limit = { has_game_rule = ama_preset_personal_mode_expand }
+            set_variable = { name = ama_create_enabled value = 0 }
+            set_variable = { name = ama_expand_enabled value = 1 }
+        }
+        else = {
+            set_variable = { name = ama_create_enabled value = 0 }
+            set_variable = { name = ama_expand_enabled value = 0 }
+        }
+        # 2. Title MAA mode
+        if = {
+            limit = { has_game_rule = ama_preset_title_mode_auto }
+            set_variable = { name = ama_title_create_enabled value = 1 }
+            set_variable = { name = ama_title_expand_enabled value = 1 }
+        }
+        else_if = {
+            limit = { has_game_rule = ama_preset_title_mode_expand }
+            set_variable = { name = ama_title_create_enabled value = 0 }
+            set_variable = { name = ama_title_expand_enabled value = 1 }
+        }
+        else = {
+            set_variable = { name = ama_title_create_enabled value = 0 }
+            set_variable = { name = ama_title_expand_enabled value = 0 }
+        }
+        # 3. Auto-swap mode (0=Off, 1=Safe Swap, 2=Full Swap)
+        if = { limit = { has_game_rule = ama_preset_replace_enabled_0 } set_variable = { name = ama_replace_enabled value = 0 } }
+        else_if = { limit = { has_game_rule = ama_preset_replace_enabled_2 } set_variable = { name = ama_replace_enabled value = 2 } }
+        else = { set_variable = { name = ama_replace_enabled value = 1 } }
+        # 4. Cost ratio
         if = { limit = { has_game_rule = ama_preset_fee_percent_0 } set_variable = { name = ama_fee_percent value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_10 } set_variable = { name = ama_fee_percent value = 10 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_20 } set_variable = { name = ama_fee_percent value = 25 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_30 } set_variable = { name = ama_fee_percent value = 25 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_40 } set_variable = { name = ama_fee_percent value = 50 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_50 } set_variable = { name = ama_fee_percent value = 50 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_60 } set_variable = { name = ama_fee_percent value = 50 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_70 } set_variable = { name = ama_fee_percent value = 75 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_80 } set_variable = { name = ama_fee_percent value = 75 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_90 } set_variable = { name = ama_fee_percent value = 100 } }
-        if = { limit = { has_game_rule = ama_preset_fee_percent_100 } set_variable = { name = ama_fee_percent value = 100 } }
-        if = { limit = { has_game_rule = ama_preset_wallet_0 } set_variable = { name = ama_wallet value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_wallet_1 } set_variable = { name = ama_wallet value = 1 } }
-        if = { limit = { has_game_rule = ama_preset_wallet_2 } set_variable = { name = ama_wallet value = 2 } }
-        if = { limit = { has_game_rule = ama_preset_wallet_3 } set_variable = { name = ama_wallet value = 3 } }
-        if = { limit = { has_game_rule = ama_preset_wallet_4 } set_variable = { name = ama_wallet value = 4 } }
+        else_if = { limit = { has_game_rule = ama_preset_fee_percent_10 } set_variable = { name = ama_fee_percent value = 10 } }
+        else_if = { limit = { has_game_rule = ama_preset_fee_percent_25 } set_variable = { name = ama_fee_percent value = 25 } }
+        else_if = { limit = { has_game_rule = ama_preset_fee_percent_50 } set_variable = { name = ama_fee_percent value = 50 } }
+        else_if = { limit = { has_game_rule = ama_preset_fee_percent_75 } set_variable = { name = ama_fee_percent value = 75 } }
+        else = { set_variable = { name = ama_fee_percent value = 100 } }
+        # 5. Reserve floor (Auto 3-month income or fixed floor)
+        if = {
+            limit = { has_game_rule = ama_preset_reserve_0 }
+            set_variable = { name = ama_reserve_auto value = 0 }
+            set_variable = { name = ama_reserve_gold value = 0 }
+            set_variable = { name = ama_reserve_treasury value = 0 }
+        }
+        else_if = {
+            limit = { has_game_rule = ama_preset_reserve_200 }
+            set_variable = { name = ama_reserve_auto value = 0 }
+            set_variable = { name = ama_reserve_gold value = 200 }
+            set_variable = { name = ama_reserve_treasury value = 200 }
+        }
+        else_if = {
+            limit = { has_game_rule = ama_preset_reserve_500 }
+            set_variable = { name = ama_reserve_auto value = 0 }
+            set_variable = { name = ama_reserve_gold value = 500 }
+            set_variable = { name = ama_reserve_treasury value = 500 }
+        }
+        else_if = {
+            limit = { has_game_rule = ama_preset_reserve_1000 }
+            set_variable = { name = ama_reserve_auto value = 0 }
+            set_variable = { name = ama_reserve_gold value = 1000 }
+            set_variable = { name = ama_reserve_treasury value = 1000 }
+        }
+        else_if = {
+            limit = { has_game_rule = ama_preset_reserve_2000 }
+            set_variable = { name = ama_reserve_auto value = 0 }
+            set_variable = { name = ama_reserve_gold value = 2000 }
+            set_variable = { name = ama_reserve_treasury value = 2000 }
+        }
+        else = {
+            set_variable = { name = ama_reserve_auto value = 1 }
+            set_variable = { name = ama_reserve_gold value = 500 }
+            set_variable = { name = ama_reserve_treasury value = 500 }
+        }
+        # 6. Upkeep stop cap
         if = { limit = { has_game_rule = ama_preset_upkeep_percent_0 } set_variable = { name = ama_upkeep_percent value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_10 } set_variable = { name = ama_upkeep_percent value = 30 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_20 } set_variable = { name = ama_upkeep_percent value = 30 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_30 } set_variable = { name = ama_upkeep_percent value = 30 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_40 } set_variable = { name = ama_upkeep_percent value = 50 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_50 } set_variable = { name = ama_upkeep_percent value = 50 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_60 } set_variable = { name = ama_upkeep_percent value = 50 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_70 } set_variable = { name = ama_upkeep_percent value = 70 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_80 } set_variable = { name = ama_upkeep_percent value = 85 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_90 } set_variable = { name = ama_upkeep_percent value = 85 } }
-        if = { limit = { has_game_rule = ama_preset_upkeep_percent_100 } set_variable = { name = ama_upkeep_percent value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_gold_0 } set_variable = { name = ama_reserve_gold value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_gold_100 } set_variable = { name = ama_reserve_gold value = 100 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_gold_500 } set_variable = { name = ama_reserve_gold value = 500 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_gold_1000 } set_variable = { name = ama_reserve_gold value = 1000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_gold_2000 } set_variable = { name = ama_reserve_gold value = 2000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_gold_5000 } set_variable = { name = ama_reserve_gold value = 5000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_gold_10000 } set_variable = { name = ama_reserve_gold value = 10000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_treasury_0 } set_variable = { name = ama_reserve_treasury value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_treasury_100 } set_variable = { name = ama_reserve_treasury value = 100 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_treasury_500 } set_variable = { name = ama_reserve_treasury value = 500 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_treasury_1000 } set_variable = { name = ama_reserve_treasury value = 1000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_treasury_2000 } set_variable = { name = ama_reserve_treasury value = 2000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_treasury_5000 } set_variable = { name = ama_reserve_treasury value = 5000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_treasury_10000 } set_variable = { name = ama_reserve_treasury value = 10000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_prestige_0 } set_variable = { name = ama_reserve_prestige value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_prestige_100 } set_variable = { name = ama_reserve_prestige value = 100 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_prestige_500 } set_variable = { name = ama_reserve_prestige value = 500 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_prestige_1000 } set_variable = { name = ama_reserve_prestige value = 1000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_prestige_2000 } set_variable = { name = ama_reserve_prestige value = 2000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_prestige_5000 } set_variable = { name = ama_reserve_prestige value = 5000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_prestige_10000 } set_variable = { name = ama_reserve_prestige value = 10000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_piety_0 } set_variable = { name = ama_reserve_piety value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_piety_100 } set_variable = { name = ama_reserve_piety value = 100 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_piety_500 } set_variable = { name = ama_reserve_piety value = 500 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_piety_1000 } set_variable = { name = ama_reserve_piety value = 1000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_piety_2000 } set_variable = { name = ama_reserve_piety value = 2000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_piety_5000 } set_variable = { name = ama_reserve_piety value = 5000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_piety_10000 } set_variable = { name = ama_reserve_piety value = 10000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_barter_goods_0 } set_variable = { name = ama_reserve_barter_goods value = 0 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_barter_goods_100 } set_variable = { name = ama_reserve_barter_goods value = 100 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_barter_goods_500 } set_variable = { name = ama_reserve_barter_goods value = 500 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_barter_goods_1000 } set_variable = { name = ama_reserve_barter_goods value = 1000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_barter_goods_2000 } set_variable = { name = ama_reserve_barter_goods value = 2000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_barter_goods_5000 } set_variable = { name = ama_reserve_barter_goods value = 5000 } }
-        if = { limit = { has_game_rule = ama_preset_reserve_barter_goods_10000 } set_variable = { name = ama_reserve_barter_goods value = 10000 } }
-        set_variable = { name = ama_expand_enabled value = 0 }
-        if = { limit = { has_game_rule = ama_preset_expand_enabled_2 } set_variable = { name = ama_expand_enabled value = 1 } }
-        set_variable = { name = ama_title_create_enabled value = 0 }
-        set_variable = { name = ama_title_expand_enabled value = 0 }
-        if = { limit = { has_game_rule = ama_preset_title_create_mode_2 } set_variable = { name = ama_title_create_enabled value = 1 } }
-        if = { limit = { has_game_rule = ama_preset_title_expand_mode_2 } set_variable = { name = ama_title_expand_enabled value = 1 } }
-        if = { limit = { has_game_rule = ama_preset_replace_enabled_1 } set_variable = { name = ama_replace_enabled value = 1 } }
+        else_if = { limit = { has_game_rule = ama_preset_upkeep_percent_30 } set_variable = { name = ama_upkeep_percent value = 30 } }
+        else_if = { limit = { has_game_rule = ama_preset_upkeep_percent_70 } set_variable = { name = ama_upkeep_percent value = 70 } }
+        else_if = { limit = { has_game_rule = ama_preset_upkeep_percent_85 } set_variable = { name = ama_upkeep_percent value = 85 } }
+        else = { set_variable = { name = ama_upkeep_percent value = 50 } }
+        # 7. Knight auto-management
+        if = { limit = { has_game_rule = ama_preset_knight_enabled_1 } set_variable = { name = ama_knight_enabled value = 1 } }
+        else = { set_variable = { name = ama_knight_enabled value = 0 } }
+        if = { limit = { has_game_rule = ama_preset_knight_heir_0 } set_variable = { name = ama_knight_protect_heir value = 0 } }
+        else = { set_variable = { name = ama_knight_protect_heir value = 1 } }
+        if = { limit = { has_game_rule = ama_preset_knight_family_0 } set_variable = { name = ama_knight_protect_family value = 0 } }
+        else = { set_variable = { name = ama_knight_protect_family value = 1 } }
+        if = { limit = { has_game_rule = ama_preset_knight_elite_1 } set_variable = { name = ama_knight_force_elite value = 1 } }
+        else = { set_variable = { name = ama_knight_force_elite value = 0 } }
+        if = { limit = { has_game_rule = ama_preset_knight_prowess_0 } set_variable = { name = ama_knight_min_prowess value = 0 } }
+        else_if = { limit = { has_game_rule = ama_preset_knight_prowess_16 } set_variable = { name = ama_knight_min_prowess value = 16 } }
+        else_if = { limit = { has_game_rule = ama_preset_knight_prowess_20 } set_variable = { name = ama_knight_min_prowess value = 20 } }
+        else = { set_variable = { name = ama_knight_min_prowess value = 12 } }
+        # 8. Accolade successor auto-maintenance
+        if = { limit = { has_game_rule = ama_preset_acc_successor_1 } set_variable = { name = ama_acc_auto_successor value = 1 } }
+        else = { set_variable = { name = ama_acc_auto_successor value = 0 } }
+
         ama_refresh_modes_effect = yes
         ama_recalculate_plan_effect = yes
         ama_restart_effect = yes
+        if = { limit = { var:ama_knight_enabled ?= 1 } ama_knight_manage_effect = yes }
+        if = { limit = { var:ama_acc_auto_successor ?= 1 ama_acc_available_trigger = yes } ama_acc_maintain_successors_effect = yes }
     }
 }
 

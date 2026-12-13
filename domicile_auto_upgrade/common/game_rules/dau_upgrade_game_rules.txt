@@ -20,11 +20,35 @@ dau_v18_scope = {
     dau_v18_range3 = {}
 }
 
+dau_v21_mode = {
+    categories = { dau_upgrade_rules }
+    default = dau_v21_mode_full
+    dau_v21_mode_full = {}
+    dau_v21_mode_upgrade = {}
+}
+
+dau_v21_focus = {
+    categories = { dau_upgrade_rules }
+    default = dau_v21_focus_0
+    dau_v21_focus_0 = {}
+    dau_v21_focus_1 = {}
+    dau_v21_focus_2 = {}
+}
+
 dau_v18_holdings = {
     categories = { dau_upgrade_rules }
     default = dau_v18_holdings1
     dau_v18_holdings0 = {}
     dau_v18_holdings1 = {}
+}
+
+dau_v21_holding_mode = {
+    categories = { dau_upgrade_rules }
+    default = dau_v21_holding_0
+    dau_v21_holding_0 = {}
+    dau_v21_holding_1 = {}
+    dau_v21_holding_2 = {}
+    dau_v21_holding_3 = {}
 }
 
 dau_v18_feudal = {
@@ -35,29 +59,33 @@ dau_v18_feudal = {
 }
 
 dau_up_rule_cost = {
-	default = dau_up_cost_100
-	categories = {
-		dau_upgrade_rules tweaks
-	}
-
-	dau_up_cost_100 = {}
-	dau_up_cost_75 = {}
-	dau_up_cost_50 = {}
-	dau_up_cost_25 = {}
-	dau_up_cost_10 = {}
-	dau_up_cost_0 = {}
+    default = dau_up_cost_100
+    categories = { dau_upgrade_rules tweaks }
+    dau_up_cost_100 = {}
+    dau_up_cost_75 = {}
+    dau_up_cost_50 = {}
+    dau_up_cost_25 = {}
+    dau_up_cost_10 = {}
+    dau_up_cost_0 = {}
 }
 
 dau_up_rule_time = {
-	default = dau_up_time_100
-	categories = {
-		dau_upgrade_rules tweaks
-	}
+    default = dau_up_time_100
+    categories = { dau_upgrade_rules tweaks }
+    dau_up_time_100 = {}
+    dau_up_time_75 = {}
+    dau_up_time_50 = {}
+    dau_up_time_25 = {}
+    dau_up_time_10 = {}
+    dau_up_time_0 = {}
+}
 
-	dau_up_time_100 = {}
-	dau_up_time_75 = {}
-	dau_up_time_50 = {}
-	dau_up_time_25 = {}
-	dau_up_time_10 = {}
-	dau_up_time_0 = {}
+dau_up_rule_reserve = {
+    default = dau_up_reserve_500
+    categories = { dau_upgrade_rules }
+    dau_up_reserve_0 = {}
+    dau_up_reserve_200 = {}
+    dau_up_reserve_500 = {}
+    dau_up_reserve_1000 = {}
+    dau_up_reserve_2000 = {}
 }

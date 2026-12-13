@@ -29,7 +29,7 @@
  dau_priority_1:0 "主建筑优先"
  dau_priority_0:0 "低费用优先"
  dau_priority_help:0 "主建筑优先：先考虑可负担的主建筑，否则考虑其他升级。低费用优先：比较金币与国库费用之和，其他资源不折算成金币。"
- dau_check_now:0 "立即检查"
+ dau_check_now:0 "立即执行"
  dau_check_help:0 "立即检查可建造的项目。勾选手动选择时，符合条件的空槽或分支会弹出选择事件。每次最多开工一项，已有施工时等待。"
  dau_manual_choice_label:0 "手动选择"
  dau_manual_choice_help:0 "勾选后，通过选择事件决定部分空槽建筑和升级分支。未勾选时，按建设优先级与资源储备自动开工。"

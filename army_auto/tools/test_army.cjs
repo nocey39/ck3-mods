@@ -155,6 +155,45 @@ const unusedVars = [...writtenVars].filter((v) => !readVars.has(v));
 assert.deepStrictEqual(unusedVars, [], `Write-only (unused) variables that would warn in error.log:\n${unusedVars.join(', ')}`);
 console.log(`[PASS] Zero write-only variables across ${writtenVars.size} variables (clean error.log guaranteed).`);
 
+// 4b. Game rules <-> apply effect <-> localization parity check
+{
+  const rulesClean = stripComments(fs.readFileSync(path.join(MOD, 'common/game_rules/ama_presets.txt'), 'utf8'));
+  const presetsClean = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_presets.txt'), 'utf8'));
+  const sguiPresetsClean = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_guis/ama_presets.txt'), 'utf8'));
+  const definedOptions = new Set();
+  let curRule = null;
+  let depth = 0;
+  let ruleCount = 0;
+  for (const line of rulesClean.split('\n')) {
+    if (depth === 0) {
+      const m = line.match(/^\s*(ama_[a-z0-9_]+)\s*=\s*\{/);
+      if (m) {
+        curRule = m[1];
+        ruleCount++;
+        assert.ok(zhKeys.has('rule_' + curRule), `Missing rule loc: rule_${curRule}`);
+      }
+    } else if (depth === 1 && curRule) {
+      const m = line.match(/^\s*(ama_[a-z0-9_]+)\s*=\s*\{/);
+      if (m) {
+        definedOptions.add(m[1]);
+        assert.ok(zhKeys.has('setting_' + m[1]), `Missing setting loc: setting_${m[1]}`);
+        assert.ok(zhKeys.has('setting_' + m[1] + '_desc'), `Missing desc loc: setting_${m[1]}_desc`);
+      }
+    }
+    for (const ch of line) {
+      if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+    }
+  }
+  assert.strictEqual(ruleCount, 12, `Expected 12 game rules matching v0.14.1 panel, got ${ruleCount}`);
+  for (const txt of [presetsClean, sguiPresetsClean]) {
+    for (const m of txt.matchAll(/has_game_rule\s*=\s*(ama_[a-z0-9_]+)/g)) {
+      assert.ok(definedOptions.has(m[1]), `Reference to undefined game rule option: ${m[1]}`);
+    }
+  }
+  console.log(`[PASS] Game rules parity verified (${ruleCount} rules, ${definedOptions.size} options, 100% localized & wired).`);
+}
+
 // 5. Behavioral simulation of Smart Rules formulas
 function combatPower(u) {
   const q = Math.sqrt(u.dmg * u.tgh) * u.stack;

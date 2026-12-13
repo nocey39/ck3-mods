@@ -12,7 +12,7 @@ function block(text,key){
 }
 const rate=block(land,'dau_upgrade_rate_candidate_effect')
 assert(!/cost|_percent|dau_econ_days(?!\s*$)/m.test(rate.replace(/#.*/g,'').replace('remove_variable = dau_econ_days','')))
-assert(!/dau_up_(focus|route_mode|holding_mode|guard_mode|build_order)|dau_up_best_cost|dau_tp_cand_gold </.test(land))
+assert(!/dau_up_(route_mode|guard_mode|build_order)|dau_up_best_cost|dau_tp_cand_gold </.test(land))
 assert(!block(land,'dau_upgrade_consider_candidate_effect').includes('affordable_trigger'))
 const exec=block(land,'dau_upgrade_execute_effect')
 assert(exec.includes('has_variable = dau_land_q_valid')&&exec.includes('dau_upgrade_affordable_trigger = yes'))
@@ -357,4 +357,76 @@ assert(goodTax.dau_up_cand_score > spareSlot.dau_up_cand_score)
 assert(goodTax.dau_up_cand_score > warFort.dau_up_cand_score)
 assert(stationedMil.dau_up_cand_score > tinyTax.dau_up_cand_score)
 assert(tinyTax.dau_up_cand_score > blockedWorkshop.dau_up_cand_score)
-console.log('Wei governance, food separation, market-shortage fallback, and Tier-2 scaling OK')
+
+// Focus modes (0=balanced, 1=economy, 2=military): affect Tier 2/1 ONLY; Tiers 3-8 food/size/gov stay untouched!
+{
+ const econCand={dau_econ_tax:0.5,dau_land_q_category:1}
+ const milCand={dau_land_q_category:2,has_stationed_regiment:true}
+ const econUnderEcon=evaluate({...econCand,dau_up_focus:1})
+ const milUnderEcon=evaluate({...milCand,dau_up_focus:1})
+ assert(econUnderEcon.dau_up_cand_score > milUnderEcon.dau_up_cand_score,'Economy focus prefers economic building over stationed military')
+ const econUnderMil=evaluate({...econCand,dau_up_focus:2})
+ const milUnderMil=evaluate({...milCand,dau_up_focus:2})
+ assert(milUnderMil.dau_up_cand_score > econUnderMil.dau_up_cand_score,'Military focus prefers military building over tax building')
+ // Tiers 3-8 invariant under all focus modes
+ for(const f of [0,1,2]){
+  assert.equal(rank({local:true,id:'terrace_gardens_1',dau_up_focus:f}),8)
+  assert.equal(rank({dau_econ_growth:5,'scope:dau_size_lead':0,dau_up_focus:f}),5)
+  assert.equal(rank({dau_econ_control:2,'county.county_control_baseline':40,dau_up_focus:f}),6)
+ }
+}
+
+ // GUI scripted_gui, game rules & loc parity + brace balance + UTF-8 BOM check
+ {
+  const gui=fs.readFileSync(root+'/gui/dau_land_upgrade_settings.gui','utf8')
+  const ctrls=fs.readFileSync(root+'/common/scripted_guis/dau_land_upgrade_controls.txt','utf8')+'\n'+fs.readFileSync(root+'/common/scripted_guis/dau_controls.txt','utf8')
+  const rulesText=fs.readFileSync(root+'/common/game_rules/dau_upgrade_game_rules.txt','utf8')
+  const presetsEff=read('presets')
+  let depth=0
+  for(const ch of gui.replace(/#.*/g,'')){if(ch==='{')depth++;if(ch==='}')depth--;assert(depth>=0)}
+  assert.equal(depth,0,'dau_land_upgrade_settings.gui braces balanced')
+  for(const m of gui.matchAll(/GetScriptedGui\('([^']+)'\)/g))assert(ctrls.includes(m[1]+' = {'),'Missing scripted_gui: '+m[1])
+  for(const lang of ['simp_chinese','english']){
+   for(const f of fs.readdirSync(root+'/localization/'+lang)){
+    if(!f.endsWith('.yml'))continue
+    const buf=fs.readFileSync(root+'/localization/'+lang+'/'+f)
+    assert(buf[0]===0xef&&buf[1]===0xbb&&buf[2]===0xbf,'Missing UTF-8 BOM: '+lang+'/'+f)
+   }
+  }
+  const zhAll=fs.readdirSync(root+'/localization/simp_chinese').map(f=>fs.readFileSync(root+'/localization/simp_chinese/'+f,'utf8')).join('\n')
+  const enAll=fs.readdirSync(root+'/localization/english').map(f=>fs.readFileSync(root+'/localization/english/'+f,'utf8')).join('\n')
+  for(const m of gui.matchAll(/\b(?:text|tooltip)\s*=\s*"(dau_[a-z0-9_]+|setting_dau_[a-z0-9_]+)"/g)){
+   assert(zhAll.includes(' '+m[1]+':'),'Missing zh loc: '+m[1])
+   assert(enAll.includes(' '+m[1]+':'),'Missing en loc: '+m[1])
+  }
+  // Verify every game rule & option has zh/en loc and is referenced in apply effects
+  const applySrc=land+'\n'+presetsEff
+  let rdepth=0,curRule=null,ruleCount=0
+  const ruleOpts=new Map()
+  for(const line of rulesText.replace(/#.*/g,'').split(/\r?\n/)){
+   if(rdepth===0){
+    const m=line.match(/^\s*(dau_[a-z0-9_]+)\s*=\s*\{/)
+    if(m){curRule=m[1];ruleCount++;ruleOpts.set(curRule,[])}
+   }else if(rdepth===1&&curRule){
+    const m=line.match(/^\s*(dau_[a-z0-9_]+)\s*=\s*\{/)
+    if(m)ruleOpts.get(curRule).push(m[1])
+   }
+   for(const ch of line){if(ch==='{')rdepth++;else if(ch==='}')rdepth--}
+  }
+  assert.equal(rdepth,0,'dau_upgrade_game_rules.txt braces balanced')
+  assert.equal(ruleCount,11,'Expected 11 game rules matching in-game panel')
+  for(const [rname,opts] of ruleOpts){
+   assert(zhAll.includes(' rule_'+rname+':'),'Missing zh rule loc: rule_'+rname)
+   assert(enAll.includes(' rule_'+rname+':'),'Missing en rule loc: rule_'+rname)
+   let usedCount=0
+   for(const opt of opts){
+    assert(zhAll.includes(' setting_'+opt+':'),'Missing zh setting loc: setting_'+opt)
+    assert(enAll.includes(' setting_'+opt+':'),'Missing en setting loc: setting_'+opt)
+    assert(zhAll.includes(' setting_'+opt+'_desc:'),'Missing zh desc loc: setting_'+opt+'_desc')
+    assert(enAll.includes(' setting_'+opt+'_desc:'),'Missing en desc loc: setting_'+opt+'_desc')
+    if(applySrc.includes('has_game_rule = '+opt))usedCount++
+   }
+   assert(opts.length>=2&&usedCount>=1,'Game rule '+rname+' not wired to apply effect')
+  }
+ }
+console.log('Wei governance, food separation, focus modes, game rules, GUI/loc parity, and Tier-2 scaling OK')

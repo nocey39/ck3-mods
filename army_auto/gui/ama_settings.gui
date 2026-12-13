@@ -1,7 +1,7 @@
 ﻿# ==============================================================================
-# Army Development Assistant v0.14.0
-# Unified Suite Style (aligned with Auto Construction Assistant: 680px, flat
-# divider_light layout, dynamic conditional height, zero bottom clipping)
+# Army Development Assistant v0.14.1
+# Unified Suite Style (680px, strict 2-column grid, flat divider_light layout,
+# dynamic conditional height, zero bottom clipping)
 # ==============================================================================
 
 widget = {
@@ -85,8 +85,8 @@ types ama_types {
     type ama_settings_panel = window {
         name = "ama_settings_panel"
         parentanchor = center
-        # 406 base + 86 MAA block + 42 title row + 82 knight block + 44 reserve row = 660 max.
-        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,660', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,86')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,82')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
+        # 406 base + 98 MAA block + 42 title row + 94 knight block + 44 reserve row = 684 max.
+        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,684', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,98')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,94')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
         layer = middle
         movable = yes
         filter_mouse = all
@@ -119,48 +119,45 @@ types ama_types {
 
             vbox = {
                 layoutpolicy_horizontal = expanding
-                margin = { 12 10 }
+                margin = { 16 10 }
                 spacing = 10
 
-                # === 上段：核心授权开关 ===
+                # === 上段：功能开关（统一 100px 左侧标签 + 严格左对齐双栏网格） ===
                 hbox = {
                     layoutpolicy_horizontal = expanding
                     spacing = 6
+                    text_single = { size = { 100 30 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_switches_label" }
                     hbox = {
-                        size = { 296 30 }
-                        layoutpolicy_horizontal = fixed
+                        minimumsize = { 226 30 }
                         ama_checkbox = {
                             datacontext = "[GetScriptedGui('ama_toggle_gui')]"
                             tooltip = "ama_master_toggle_help"
-                            blockoverride "text" { text = "ama_master_toggle_label" fontsize = 16 }
+                            blockoverride "text" { text = "ama_master_toggle_label" fontsize = 15 }
                         }
                         expand = {}
                     }
                     hbox = {
-                        size = { 296 30 }
-                        layoutpolicy_horizontal = fixed
+                        minimumsize = { 210 30 }
                         ama_checkbox = {
                             datacontext = "[GetScriptedGui('ama_knight_toggle_gui')]"
                             tooltip = "ama_knight_master_help"
-                            blockoverride "text" { text = "ama_knight_enable_label" fontsize = 16 }
+                            blockoverride "text" { text = "ama_knight_enable_label" fontsize = 15 }
                         }
                         expand = {}
                     }
+                    expand = {}
                 }
 
                 hbox = {
                     layoutpolicy_horizontal = expanding
                     spacing = 6
-                    hbox = {
-                        size = { 598 30 }
-                        layoutpolicy_horizontal = fixed
-                        ama_checkbox = {
-                            datacontext = "[GetScriptedGui('ama_acc_successor_toggle_gui')]"
-                            tooltip = "ama_acc_successor_help"
-                            blockoverride "text" { text = "ama_acc_successor_label" fontsize = 16 }
-                        }
-                        expand = {}
+                    widget = { size = { 100 30 } }
+                    ama_checkbox = {
+                        datacontext = "[GetScriptedGui('ama_acc_successor_toggle_gui')]"
+                        tooltip = "ama_acc_successor_help"
+                        blockoverride "text" { text = "ama_acc_successor_label" fontsize = 15 }
                     }
+                    expand = {}
                 }
 
                 # 条件展开：常备军范围与换装（启用常备军自动建设后显示）
@@ -168,11 +165,12 @@ types ama_types {
                     visible = "[GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
                     layoutpolicy_horizontal = expanding
                     spacing = 8
+                    divider_light = { layoutpolicy_horizontal = expanding }
 
                     hbox = {
                         layoutpolicy_horizontal = expanding
                         spacing = 6
-                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 16 text = "ama_personal_row_label" tooltip = "ama_personal_row_help" }
+                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_personal_row_label" tooltip = "ama_personal_row_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_personal_auto_gui')]" text = "ama_mode_auto" tooltip = "ama_mode_auto_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_personal_expand_gui')]" text = "ama_mode_expand" tooltip = "ama_mode_expand_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_personal_off_gui')]" text = "ama_mode_off" tooltip = "ama_mode_off_help" }
@@ -182,7 +180,7 @@ types ama_types {
                         visible = "[GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
                         layoutpolicy_horizontal = expanding
                         spacing = 6
-                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 16 text = "ama_title_row_label" tooltip = "ama_titles_help" }
+                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_title_row_label" tooltip = "ama_titles_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_title_auto_gui')]" text = "ama_mode_auto" tooltip = "ama_title_auto_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_title_expand_gui')]" text = "ama_mode_expand" tooltip = "ama_title_expand_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_title_off_gui')]" text = "ama_mode_off" tooltip = "ama_mode_off_help" }
@@ -191,7 +189,7 @@ types ama_types {
                     hbox = {
                         layoutpolicy_horizontal = expanding
                         spacing = 6
-                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 16 text = "ama_swap_row_label" tooltip = "ama_swap_row_help" }
+                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_swap_row_label" tooltip = "ama_swap_row_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_swap_0_gui')]" text = "ama_swap_0" tooltip = "ama_swap_0_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_swap_1_gui')]" text = "ama_swap_1" tooltip = "ama_swap_1_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_swap_2_gui')]" text = "ama_swap_2" tooltip = "ama_swap_2_help" }
@@ -203,28 +201,30 @@ types ama_types {
                     visible = "[GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
                     layoutpolicy_horizontal = expanding
                     spacing = 8
+                    divider_light = { layoutpolicy_horizontal = expanding }
 
                     hbox = {
                         layoutpolicy_horizontal = expanding
-                        spacing = 12
+                        spacing = 6
+                        text_single = { size = { 100 30 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_knight_protect_label" tooltip = "ama_knight_master_help" }
                         ama_checkbox = {
                             datacontext = "[GetScriptedGui('ama_knight_heir_toggle_gui')]"
                             tooltip = "ama_knight_heir_help"
-                            blockoverride "text" { text = "ama_knight_heir_short" fontsize = 15 }
+                            blockoverride "text" { text = "ama_knight_heir_short" fontsize = 14 }
                         }
                         ama_checkbox = {
                             datacontext = "[GetScriptedGui('ama_knight_family_toggle_gui')]"
                             tooltip = "ama_knight_family_help"
-                            blockoverride "text" { text = "ama_knight_family_short" fontsize = 15 }
+                            blockoverride "text" { text = "ama_knight_family_short" fontsize = 14 }
                         }
                         ama_checkbox = {
                             datacontext = "[GetScriptedGui('ama_knight_elite_toggle_gui')]"
                             tooltip = "ama_knight_elite_help"
-                            blockoverride "text" { text = "ama_knight_elite_short" fontsize = 15 }
+                            blockoverride "text" { text = "ama_knight_elite_short" fontsize = 14 }
                         }
                         expand = {}
                         button_standard = {
-                            size = { 84 30 }
+                            size = { 76 30 }
                             datacontext = "[GetScriptedGui('ama_knight_reset_all_gui')]"
                             text = "ama_knight_reset_all"
                             tooltip = "ama_knight_reset_all_tt"
@@ -236,7 +236,7 @@ types ama_types {
                     hbox = {
                         layoutpolicy_horizontal = expanding
                         spacing = 6
-                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 16 text = "ama_knight_prowess_label" tooltip = "ama_knight_prowess_help" }
+                        text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_knight_prowess_label" tooltip = "ama_knight_prowess_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_knight_prowess_0_gui')]" text = "ama_knight_prowess_0" tooltip = "ama_knight_prowess_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_knight_prowess_12_gui')]" text = "ama_knight_prowess_12" tooltip = "ama_knight_prowess_help" }
                         ama_option = { datacontext = "[GetScriptedGui('ama_knight_prowess_16_gui')]" text = "ama_knight_prowess_16" tooltip = "ama_knight_prowess_help" }
@@ -250,7 +250,7 @@ types ama_types {
                 hbox = {
                     layoutpolicy_horizontal = expanding
                     spacing = 6
-                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 16 text = "ama_fee_row_label" tooltip = "ama_fee_row_help" }
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_fee_row_label" tooltip = "ama_fee_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_fee_100_gui')]" text = "ama_tier_100" tooltip = "ama_fee_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_fee_75_gui')]" text = "ama_tier_75" tooltip = "ama_fee_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_fee_50_gui')]" text = "ama_tier_50" tooltip = "ama_fee_row_help" }
@@ -263,7 +263,7 @@ types ama_types {
                     visible = "[GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
                     layoutpolicy_horizontal = expanding
                     spacing = 6
-                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 16 text = "ama_reserve_row_label" tooltip = "ama_reserve_row_help" }
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_reserve_row_label" tooltip = "ama_reserve_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_res_auto_gui')]" text = "ama_res_auto" tooltip = "ama_res_auto_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_res_0_gui')]" text = "ama_res_0" tooltip = "ama_reserve_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_res_200_gui')]" text = "ama_res_200" tooltip = "ama_reserve_row_help" }
@@ -275,7 +275,7 @@ types ama_types {
                 hbox = {
                     layoutpolicy_horizontal = expanding
                     spacing = 6
-                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 16 text = "ama_upkeep_row_label" tooltip = "ama_upkeep_row_help" }
+                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_upkeep_row_label" tooltip = "ama_upkeep_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_0_gui')]" text = "ama_upkeep_off" tooltip = "ama_upkeep_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_30_gui')]" text = "ama_upkeep_30" tooltip = "ama_upkeep_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_50_gui')]" text = "ama_upkeep_50" tooltip = "ama_upkeep_row_help" }
@@ -295,7 +295,7 @@ types ama_types {
                         text_multi = {
                             layoutpolicy_horizontal = expanding
                             minimumsize = { 0 22 }
-                            max_width = 432
+                            max_width = 424
                             autoresize = yes
                             fontsize = 15
                             align = left|vcenter
@@ -305,7 +305,7 @@ types ama_types {
                         text_multi = {
                             layoutpolicy_horizontal = expanding
                             minimumsize = { 0 22 }
-                            max_width = 432
+                            max_width = 424
                             autoresize = yes
                             fontsize = 15
                             align = left|vcenter

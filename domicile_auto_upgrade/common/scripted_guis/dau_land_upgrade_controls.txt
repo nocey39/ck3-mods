@@ -140,6 +140,109 @@ dau_range3_gui = {
         dau_upgrade_sync_global_profile_effect = yes }
 }
 
+dau_mode_full_gui = {
+    scope = character
+    is_shown = { var:dau_up_allow_new_buildings ?= 1 var:dau_up_allow_districts ?= 1 }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_allow_upgrades value = 1 }
+        set_variable = { name = dau_up_allow_new_buildings value = 1 }
+        set_variable = { name = dau_up_allow_districts value = 1 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_mode_upgrade_gui = {
+    scope = character
+    is_shown = { NOT = { var:dau_up_allow_new_buildings ?= 1 } NOT = { var:dau_up_allow_districts ?= 1 } }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_allow_upgrades value = 1 }
+        set_variable = { name = dau_up_allow_new_buildings value = 0 }
+        set_variable = { name = dau_up_allow_districts value = 0 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_focus_0_gui = {
+    scope = character
+    is_shown = { OR = { NOT = { has_variable = dau_up_focus } var:dau_up_focus = 0 } }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_focus value = 0 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_focus_1_gui = {
+    scope = character
+    is_shown = { var:dau_up_focus ?= 1 }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_focus value = 1 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_focus_2_gui = {
+    scope = character
+    is_shown = { var:dau_up_focus ?= 2 }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_focus value = 2 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_holding_0_gui = {
+    scope = character
+    is_shown = { OR = { NOT = { has_variable = dau_up_holding_mode } var:dau_up_holding_mode = 0 } }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_holding_mode value = 0 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_holding_1_gui = {
+    scope = character
+    is_shown = { var:dau_up_holding_mode ?= 1 }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_holding_mode value = 1 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_holding_2_gui = {
+    scope = character
+    is_shown = { var:dau_up_holding_mode ?= 2 }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_holding_mode value = 2 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
+dau_holding_3_gui = {
+    scope = character
+    is_shown = { var:dau_up_holding_mode ?= 3 }
+    is_valid = { is_ai = no is_alive = yes is_landed = yes }
+    effect = {
+        dau_upgrade_defaults_effect = yes
+        set_variable = { name = dau_up_holding_mode value = 3 }
+        dau_upgrade_sync_global_profile_effect = yes
+    }
+}
+
 dau_check_both_gui = {
     scope = character
     is_shown = { always = yes }
@@ -157,8 +260,6 @@ dau_adopt_gui = {
             AND = { is_landed = yes
                 OR = {
                     NOT = { var:dau_up_allow_upgrades = 1 }
-                    NOT = { var:dau_up_allow_new_buildings = 1 }
-                    NOT = { var:dau_up_allow_districts = 1 }
                     NOT = { var:dau_up_allow_special = 1 }
                     NOT = { var:dau_up_respect_market = 1 }
                     NOT = { var:dau_up_allow_trade_posts = 1 }
