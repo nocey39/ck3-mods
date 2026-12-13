@@ -13,6 +13,7 @@
             set_variable = court_auto_memory_enabled
             court_auto_tasks_clear_exhausted_effect = yes
         }
+        court_auto_refresh_active_effect = yes
         court_auto_restart_schedule_effect = yes
     }
 }

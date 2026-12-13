@@ -8,9 +8,19 @@ court_auto_player_change = {
                 exists = scope:previous_player_character
                 scope:previous_player_character = { is_alive = no has_variable = court_auto_configured }
             }
+            # 自然继承：完整继承前任君主局内调好的设置
             court_auto_inherit_settings_effect = yes
         }
-        else_if = { limit = { has_variable = court_auto_configured } court_auto_restart_schedule_effect = yes }
+        else_if = {
+            limit = { has_variable = court_auto_configured }
+            # 切回曾经玩过、已配置过的角色：保留其自身设置
+            court_auto_initialize_effect = yes
+            court_auto_restart_schedule_effect = yes
+        }
+        else = {
+            # 切换角色到未配置过的新角色：严格按当前存档的游戏规则初始化
+            court_auto_preset_apply_effect = yes
+        }
     }
 }
 court_auto_succession_check = {
@@ -26,7 +36,7 @@ court_auto_scheduled_check = {
             court_auto_initialize_effect = yes
             if = {
                 limit = { court_auto_automation_active_trigger = yes }
-                court_auto_monthly_check_effect = yes
+                court_auto_check_effect = yes
                 court_auto_schedule_effect = yes
             }
         }
@@ -39,5 +49,5 @@ court_auto_recover_schedule = {
         court_auto_automation_active_trigger = yes
         OR = { NOT = { has_variable = court_auto_pending } NOT = { var:court_auto_interval = 1 } }
     }
-    effect = { court_auto_initialize_effect = yes court_auto_due_check_effect = yes court_auto_schedule_effect = yes }
+    effect = { court_auto_initialize_effect = yes court_auto_check_effect = yes court_auto_schedule_effect = yes }
 }

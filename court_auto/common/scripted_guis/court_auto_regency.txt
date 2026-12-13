@@ -9,6 +9,7 @@
             remove_variable = court_auto_regency_enabled
         }
         else = { set_variable = court_auto_regency_enabled }
+        court_auto_refresh_active_effect = yes
         court_auto_regency_check_effect = yes
         court_auto_restart_schedule_effect = yes
     }

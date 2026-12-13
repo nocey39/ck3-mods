@@ -1,0 +1,275 @@
+# ==============================================================================
+# Court & Council Assistant v1.8.0 - Tailored Specialist Generation (Free, Opt-In)
+# Design:
+# - Ordinary human base stats (6-11), never 24-26 raw-stat demigods.
+# - 3 job-fitting personality traits + 1 matching education + 2-3 signature job
+#   traits (with mastery XP where vanilla scales on XP) so every specialist hits
+#   Excellent (80-100+) naturally through genuine profession mastery.
+# - Replaces even existing Excellent non-specialist holders whenever the
+#   generated specialist scores strictly higher; stamps court_auto_is_specialist
+#   to guarantee zero monthly re-spawn loops and zero stray NPCs.
+# ==============================================================================
+
+# Shared spawn-and-appoint helper. Caller sets scope:court_auto_spawn before calling.
+court_auto_place_specialist_effect = {
+    if = {
+        limit = { exists = scope:court_auto_spawn }
+        scope:court_auto_spawn = { add_character_flag = court_auto_is_specialist }
+        if = {
+            limit = {
+                can_employ_court_position_type = $POSITION$
+                scope:court_auto_spawn = {
+                    would_be_valid_for_court_position = { court_position = $POSITION$ employer = scope:court_auto_owner }
+                }
+            }
+            appoint_court_position = { recipient = scope:court_auto_spawn court_position = $POSITION$ }
+        }
+        else_if = {
+            limit = {
+                employs_court_position = $POSITION$
+                court_auto_review_$POSITION$_affordable_trigger = yes
+                scope:court_auto_spawn = {
+                    would_be_valid_for_court_position = { court_position = $POSITION$ employer = scope:court_auto_owner }
+                }
+            }
+            remove_variable = court_auto_spec_holder
+            ordered_court_position_holder = {
+                type = $POSITION$
+                order_by = { value = aptitude_score:$POSITION$ multiply = -1 }
+                max = 1
+                check_range_bounds = no
+                limit = {
+                    OR = {
+                        aptitude_score:$POSITION$ < 80
+                        NOT = { has_character_flag = court_auto_is_specialist }
+                    }
+                }
+                scope:court_auto_owner = {
+                    set_variable = { name = court_auto_spec_holder value = prev }
+                    set_variable = { name = court_auto_spec_min value = prev.aptitude_score:$POSITION$ }
+                }
+            }
+            if = {
+                limit = {
+                    has_variable = court_auto_spec_holder
+                    scope:court_auto_spawn = {
+                        aptitude_score:$POSITION$ > scope:court_auto_owner.var:court_auto_spec_min
+                    }
+                }
+                replace_court_position = { recipient = scope:court_auto_spawn holder = var:court_auto_spec_holder court_position = $POSITION$ }
+            }
+            else_if = {
+                limit = {
+                    has_variable = court_auto_spec_holder
+                    var:court_auto_spec_holder = { aptitude_score:$POSITION$ >= 80 }
+                }
+                # Existing non-specialist holder already matches or beats our specialist: keep them and stop re-spawning.
+                var:court_auto_spec_holder = { add_character_flag = court_auto_is_specialist }
+            }
+            remove_variable = court_auto_spec_holder
+            remove_variable = court_auto_spec_min
+        }
+        if = {
+            limit = { scope:court_auto_spawn = { has_court_position = $POSITION$ } }
+            change_variable = { name = court_auto_last_recruited add = 1 }
+            change_variable = { name = court_auto_last_court add = 1 }
+        }
+        else = {
+            scope:court_auto_spawn = { silent_disappearance_effect = yes }
+        }
+        clear_saved_scope = court_auto_spawn
+    }
+}
+
+# Checks whether $POSITION$ needs a fresh specialist (open slot, <80 holder, or
+# non-specialist holder who has not yet been compared against a specialist).
+court_auto_check_need_specialist_effect = {
+    remove_variable = court_auto_need_spec
+    if = {
+        limit = {
+            is_landed = yes
+            exists = capital_province
+            OR = {
+                can_employ_court_position_type = $POSITION$
+                AND = {
+                    employs_court_position = $POSITION$
+                    court_auto_review_$POSITION$_affordable_trigger = yes
+                    any_court_position_holder = {
+                        type = $POSITION$
+                        OR = {
+                            aptitude_score:$POSITION$ < 80
+                            NOT = { has_character_flag = court_auto_is_specialist }
+                        }
+                    }
+                }
+            }
+        }
+        set_variable = court_auto_need_spec
+    }
+}
+
+# Standard tailored specialist: ordinary base stats (6-11), 3 personality traits, 1 edu, 3 profession traits.
+court_auto_recruit_standard_effect = {
+    set_variable = { name = court_auto_spec_tries value = 0 }
+    while = {
+        limit = { var:court_auto_spec_tries < 2 }
+        change_variable = { name = court_auto_spec_tries add = 1 }
+        court_auto_check_need_specialist_effect = { POSITION = $POSITION$ }
+        if = {
+            limit = { has_variable = court_auto_need_spec }
+            create_character = {
+                location = scope:court_auto_owner.capital_province
+                employer = scope:court_auto_owner
+                culture = scope:court_auto_owner.culture
+                faith = scope:court_auto_owner.faith
+                dynasty = none
+                age = { 24 36 }
+                gender_female_chance = $FEMALE_CHANCE$
+                diplomacy = { 7 11 }
+                martial = { 7 11 }
+                stewardship = { 7 11 }
+                intrigue = { 7 11 }
+                learning = { 7 11 }
+                prowess = { 7 11 }
+                random_traits = no
+                trait = $P1$
+                trait = $P2$
+                trait = $P3$
+                trait = $EDU$
+                trait = $TRAIT1$
+                trait = $TRAIT2$
+                trait = $TRAIT3$
+                save_scope_as = court_auto_spawn
+            }
+            court_auto_place_specialist_effect = { POSITION = $POSITION$ }
+        }
+        else = {
+            set_variable = { name = court_auto_spec_tries value = 2 }
+        }
+    }
+    remove_variable = court_auto_need_spec
+    remove_variable = court_auto_spec_tries
+}
+
+# Specialist with lifestyle XP mastery: ordinary base stats (7-11), 3 personality traits, 1 edu, 3 profession traits + XP.
+court_auto_recruit_xp_effect = {
+    set_variable = { name = court_auto_spec_tries value = 0 }
+    while = {
+        limit = { var:court_auto_spec_tries < 2 }
+        change_variable = { name = court_auto_spec_tries add = 1 }
+        court_auto_check_need_specialist_effect = { POSITION = $POSITION$ }
+        if = {
+            limit = { has_variable = court_auto_need_spec }
+            create_character = {
+                location = scope:court_auto_owner.capital_province
+                employer = scope:court_auto_owner
+                culture = scope:court_auto_owner.culture
+                faith = scope:court_auto_owner.faith
+                dynasty = none
+                age = { 25 38 }
+                gender_female_chance = $FEMALE_CHANCE$
+                diplomacy = { 7 11 }
+                martial = { 7 11 }
+                stewardship = { 7 11 }
+                intrigue = { 7 11 }
+                learning = { 7 11 }
+                prowess = { 7 11 }
+                random_traits = no
+                trait = $P1$
+                trait = $P2$
+                trait = $P3$
+                trait = $EDU$
+                trait = $TRAIT1$
+                trait = $TRAIT2$
+                trait = $TRAIT3$
+                save_scope_as = court_auto_spawn
+            }
+            scope:court_auto_spawn = {
+                add_trait_xp = { trait = $XP_TRAIT$ value = $XP_VAL$ }
+            }
+            court_auto_place_specialist_effect = { POSITION = $POSITION$ }
+        }
+        else = {
+            set_variable = { name = court_auto_spec_tries value = 2 }
+        }
+    }
+    remove_variable = court_auto_need_spec
+    remove_variable = court_auto_spec_tries
+}
+
+# Master specialist pass for all 51 recruitable non-camp court positions.
+court_auto_recruit_specialists_effect = {
+    if = {
+        limit = {
+            is_landed = yes
+            exists = capital_province
+            has_variable = court_auto_recruit_specialists
+        }
+        save_scope_as = liege
+
+        # === Core & Universal Positions ===
+        court_auto_recruit_xp_effect = { POSITION = court_physician_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = temperate EDU = education_learning_4 TRAIT1 = lifestyle_physician TRAIT2 = lifestyle_herbalist TRAIT3 = lifestyle_mystic XP_TRAIT = lifestyle_physician XP_VAL = 100 }
+        court_auto_recruit_xp_effect = { POSITION = travel_leader_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = brave P3 = patient EDU = education_stewardship_4 TRAIT1 = lifestyle_traveler TRAIT2 = adventurer TRAIT3 = flexible_leader XP_TRAIT = lifestyle_traveler XP_VAL = 100 }
+        court_auto_recruit_standard_effect = { POSITION = antiquarian_court_position FEMALE_CHANCE = 50 P1 = shy P2 = diligent P3 = patient EDU = education_learning_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = erudite }
+        court_auto_recruit_standard_effect = { POSITION = seneschal_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = temperate P3 = just EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = organizer }
+        court_auto_recruit_standard_effect = { POSITION = court_tutor_court_position FEMALE_CHANCE = 50 P1 = patient P2 = calm P3 = diligent EDU = education_learning_4 TRAIT1 = intellect_good_2 TRAIT2 = erudite TRAIT3 = shrewd }
+        court_auto_recruit_standard_effect = { POSITION = wet_nurse_court_position FEMALE_CHANCE = 100 P1 = patient P2 = compassionate P3 = calm EDU = education_diplomacy_2 TRAIT1 = physique_good_3 TRAIT2 = strong TRAIT3 = loyal }
+        court_auto_recruit_standard_effect = { POSITION = royal_architect_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = temperate EDU = education_stewardship_4 TRAIT1 = architect TRAIT2 = administrator TRAIT3 = overseer }
+        court_auto_recruit_standard_effect = { POSITION = high_almoner_court_position FEMALE_CHANCE = 50 P1 = generous P2 = compassionate P3 = humble EDU = education_learning_4 TRAIT1 = theologian TRAIT2 = erudite TRAIT3 = shrewd }
+        court_auto_recruit_standard_effect = { POSITION = court_poet_court_position FEMALE_CHANCE = 50 P1 = gregarious P2 = generous P3 = compassionate EDU = education_diplomacy_4 TRAIT1 = lifestyle_poet TRAIT2 = diplomat TRAIT3 = lifestyle_reveler }
+        court_auto_recruit_standard_effect = { POSITION = court_musician_court_position FEMALE_CHANCE = 50 P1 = gregarious P2 = generous P3 = content EDU = education_diplomacy_4 TRAIT1 = lifestyle_reveler TRAIT2 = lifestyle_poet TRAIT3 = diplomat }
+        court_auto_recruit_standard_effect = { POSITION = cupbearer_court_position FEMALE_CHANCE = 50 P1 = honest P2 = trusting P3 = humble EDU = education_diplomacy_4 TRAIT1 = loyal TRAIT2 = diplomat TRAIT3 = family_first }
+        court_auto_recruit_standard_effect = { POSITION = food_taster_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = gluttonous P2 = trusting P3 = content EDU = education_intrigue_4 TRAIT1 = lifestyle_herbalist TRAIT2 = lifestyle_gardener TRAIT3 = loyal }
+        court_auto_recruit_standard_effect = { POSITION = keeper_of_swans_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = calm EDU = education_stewardship_4 TRAIT1 = lifestyle_hunter TRAIT2 = administrator TRAIT3 = lifestyle_gardener }
+        court_auto_recruit_standard_effect = { POSITION = court_jester_court_position FEMALE_CHANCE = 50 P1 = gregarious P2 = stubborn P3 = humble EDU = education_diplomacy_4 TRAIT1 = shrewd TRAIT2 = lifestyle_poet TRAIT3 = athletic }
+        court_auto_recruit_xp_effect = { POSITION = bodyguard_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = brave P2 = paranoid P3 = stubborn EDU = education_martial_4 TRAIT1 = lifestyle_blademaster TRAIT2 = gallant TRAIT3 = loyal XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+        court_auto_recruit_xp_effect = { POSITION = champion_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = brave P2 = stubborn P3 = just EDU = education_martial_4 TRAIT1 = lifestyle_blademaster TRAIT2 = gallant TRAIT3 = strong XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+        court_auto_recruit_standard_effect = { POSITION = master_of_horse_court_position FEMALE_CHANCE = 50 P1 = calm P2 = diligent P3 = patient EDU = education_martial_4 TRAIT1 = gallant TRAIT2 = overseer TRAIT3 = strong }
+        court_auto_recruit_xp_effect = { POSITION = master_of_hunt_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = brave P2 = patient P3 = diligent EDU = education_martial_4 TRAIT1 = lifestyle_hunter TRAIT2 = flexible_leader TRAIT3 = strong XP_TRAIT = lifestyle_hunter XP_VAL = 100 }
+        court_auto_recruit_standard_effect = { POSITION = cultural_emissary_court_position FEMALE_CHANCE = 50 P1 = gregarious P2 = just P3 = compassionate EDU = education_diplomacy_4 TRAIT1 = diplomat TRAIT2 = shrewd TRAIT3 = august }
+        court_auto_recruit_standard_effect = { POSITION = court_gardener_court_position FEMALE_CHANCE = 50 P1 = patient P2 = diligent P3 = calm EDU = education_stewardship_4 TRAIT1 = lifestyle_gardener TRAIT2 = lifestyle_herbalist TRAIT3 = architect }
+        court_auto_recruit_standard_effect = { POSITION = court_scholar_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = temperate EDU = education_learning_4 TRAIT1 = erudite TRAIT2 = theologian TRAIT3 = lifestyle_physician }
+        court_auto_recruit_standard_effect = { POSITION = chronicler_court_position FEMALE_CHANCE = 50 P1 = gregarious P2 = diligent P3 = honest EDU = education_diplomacy_4 TRAIT1 = diplomat TRAIT2 = lifestyle_poet TRAIT3 = erudite }
+        court_auto_recruit_standard_effect = { POSITION = court_brewmaster_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = humble EDU = education_learning_4 TRAIT1 = lifestyle_reveler TRAIT2 = lifestyle_herbalist TRAIT3 = lifestyle_gardener }
+        court_auto_recruit_standard_effect = { POSITION = lady_in_waiting_court_position FEMALE_CHANCE = 100 P1 = gregarious P2 = honest P3 = compassionate EDU = education_diplomacy_4 TRAIT1 = diplomat TRAIT2 = loyal TRAIT3 = family_first }
+
+        # === Cultural, Faith & Regional Positions ===
+        court_auto_recruit_standard_effect = { POSITION = chief_eunuch_court_position FEMALE_CHANCE = 0 P1 = patient P2 = gregarious P3 = deceitful EDU = education_intrigue_4 TRAIT1 = eunuch_1 TRAIT2 = schemer TRAIT3 = diplomat }
+        court_auto_recruit_standard_effect = { POSITION = chief_qadi_court_position FEMALE_CHANCE = 50 P1 = just P2 = temperate P3 = generous EDU = education_learning_4 TRAIT1 = erudite TRAIT2 = theologian TRAIT3 = shrewd }
+        court_auto_recruit_xp_effect = { POSITION = master_assassin_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = zealous P2 = brave P3 = deceitful EDU = education_intrigue_4 TRAIT1 = lifestyle_blademaster TRAIT2 = schemer TRAIT3 = loyal XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+        court_auto_recruit_standard_effect = { POSITION = eparch_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = just P3 = stubborn EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = diplomat }
+        court_auto_recruit_standard_effect = { POSITION = charioteer_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = brave P2 = stubborn P3 = diligent EDU = education_martial_5 TRAIT1 = charioteer_blue TRAIT2 = athletic TRAIT3 = strong }
+        court_auto_recruit_standard_effect = { POSITION = bookmaker_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = greedy P3 = calm EDU = education_stewardship_5 TRAIT1 = shrewd TRAIT2 = administrator TRAIT3 = schemer }
+        court_auto_recruit_standard_effect = { POSITION = roman_censor_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = ambitious P3 = gregarious EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = schemer }
+
+        # === Celestial / East Asia Positions ===
+        court_auto_recruit_standard_effect = { POSITION = grand_preceptor_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = calm EDU = education_learning_4 TRAIT1 = intellect_good_3 TRAIT2 = shrewd TRAIT3 = erudite }
+        court_auto_recruit_standard_effect = { POSITION = grand_mentor_court_position FEMALE_CHANCE = 50 P1 = patient P2 = diligent P3 = calm EDU = education_learning_4 TRAIT1 = intellect_good_3 TRAIT2 = shrewd TRAIT3 = erudite }
+        court_auto_recruit_standard_effect = { POSITION = grand_guardian_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = calm EDU = education_martial_4 TRAIT1 = intellect_good_3 TRAIT2 = shrewd TRAIT3 = erudite }
+        court_auto_recruit_standard_effect = { POSITION = fire_dragon_engineer_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = calm EDU = education_learning_4 TRAIT1 = architect TRAIT2 = erudite TRAIT3 = overseer }
+        court_auto_recruit_standard_effect = { POSITION = keeper_of_the_harem_court_position FEMALE_CHANCE = 100 P1 = diligent P2 = patient P3 = calm EDU = education_intrigue_4 TRAIT1 = intellect_good_3 TRAIT2 = shrewd TRAIT3 = schemer }
+
+        # === Merchant / Republic Positions ===
+        court_auto_recruit_standard_effect = { POSITION = partner_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = temperate P3 = honest EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = organizer }
+        court_auto_recruit_standard_effect = { POSITION = fixer_court_position FEMALE_CHANCE = 50 P1 = sadistic P2 = deceitful P3 = diligent EDU = education_intrigue_4 TRAIT1 = torturer TRAIT2 = schemer TRAIT3 = strong }
+        court_auto_recruit_standard_effect = { POSITION = market_agent_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = honest P3 = gregarious EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = diplomat TRAIT3 = shrewd }
+        court_auto_recruit_standard_effect = { POSITION = bailiff_court_position FEMALE_CHANCE = 50 P1 = callous P2 = deceitful P3 = diligent EDU = education_stewardship_4 TRAIT1 = torturer TRAIT2 = overseer TRAIT3 = schemer }
+
+        # === Mandala / South Asia Positions ===
+        court_auto_recruit_xp_effect = { POSITION = court_guru_court_position FEMALE_CHANCE = 50 P1 = patient P2 = calm P3 = temperate EDU = education_learning_4 TRAIT1 = lifestyle_mystic TRAIT2 = theologian TRAIT3 = erudite XP_TRAIT = lifestyle_mystic XP_VAL = 100 }
+        court_auto_recruit_standard_effect = { POSITION = court_brahmin_court_position FEMALE_CHANCE = 50 P1 = generous P2 = compassionate P3 = humble EDU = education_learning_4 TRAIT1 = theologian TRAIT2 = erudite TRAIT3 = shrewd }
+        court_auto_recruit_standard_effect = { POSITION = khlon_glan_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = just P3 = temperate EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = organizer }
+        court_auto_recruit_xp_effect = { POSITION = court_astrologer_court_position FEMALE_CHANCE = 50 P1 = patient P2 = diligent P3 = calm EDU = education_learning_5 TRAIT1 = lifestyle_mystic TRAIT2 = lifestyle_herbalist TRAIT3 = erudite XP_TRAIT = lifestyle_mystic XP_VAL = 100 }
+
+        # === Steppe / Nomadic Positions ===
+        court_auto_recruit_standard_effect = { POSITION = boyan_court_position FEMALE_CHANCE = 50 P1 = brave P2 = patient P3 = diligent EDU = education_martial_4 TRAIT1 = strategist TRAIT2 = overseer TRAIT3 = gallant }
+        court_auto_recruit_standard_effect = { POSITION = siege_engineer_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = patient P3 = calm EDU = education_learning_4 TRAIT1 = architect TRAIT2 = erudite TRAIT3 = military_engineer }
+        court_auto_recruit_standard_effect = { POSITION = yurtchi_court_position FEMALE_CHANCE = 50 P1 = diligent P2 = greedy P3 = patient EDU = education_stewardship_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = organizer }
+        court_auto_recruit_xp_effect = { POSITION = cherbi_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = brave P2 = diligent P3 = calm EDU = education_martial_4 TRAIT1 = lifestyle_blademaster TRAIT2 = gallant TRAIT3 = loyal XP_TRAIT = lifestyle_blademaster XP_VAL = 100 }
+        court_auto_recruit_standard_effect = { POSITION = yeke_jarquchi_court_position FEMALE_CHANCE = 50 P1 = just P2 = honest P3 = stubborn EDU = education_diplomacy_4 TRAIT1 = administrator TRAIT2 = overseer TRAIT3 = erudite }
+        court_auto_recruit_xp_effect = { POSITION = keeper_of_the_horses_court_position FEMALE_CHANCE = root_soldier_female_chance P1 = calm P2 = patient P3 = compassionate EDU = education_martial_4 TRAIT1 = lifestyle_traveler TRAIT2 = administrator TRAIT3 = family_first XP_TRAIT = lifestyle_traveler XP_VAL = 100 }
+
+        # === Cave Hermit (requires lifestyle_mystic XP >= 50) ===
+        court_auto_recruit_xp_effect = { POSITION = cave_hermit_court_position FEMALE_CHANCE = 50 P1 = patient P2 = humble P3 = calm EDU = education_learning_4 TRAIT1 = lifestyle_mystic TRAIT2 = lifestyle_herbalist TRAIT3 = lifestyle_gardener XP_TRAIT = lifestyle_mystic XP_VAL = 100 }
+    }
+}
