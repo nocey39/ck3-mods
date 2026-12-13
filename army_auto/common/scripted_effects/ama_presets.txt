@@ -84,17 +84,13 @@ ama_apply_rules_effect = {
             set_variable = { name = ama_reserve_gold value = 500 }
             set_variable = { name = ama_reserve_treasury value = 500 }
         }
-        # 6. Upkeep stop cap & check interval
+        # 6. Upkeep stop cap
         if = { limit = { has_game_rule = ama_preset_upkeep_percent_0 } set_variable = { name = ama_upkeep_percent value = 0 } }
         else_if = { limit = { has_game_rule = ama_preset_upkeep_percent_30 } set_variable = { name = ama_upkeep_percent value = 30 } }
         else_if = { limit = { has_game_rule = ama_preset_upkeep_percent_70 } set_variable = { name = ama_upkeep_percent value = 70 } }
         else_if = { limit = { has_game_rule = ama_preset_upkeep_percent_85 } set_variable = { name = ama_upkeep_percent value = 85 } }
         else = { set_variable = { name = ama_upkeep_percent value = 50 } }
-        if = { limit = { has_game_rule = ama_preset_interval_5 } set_variable = { name = ama_check_interval value = 5 } }
-        else_if = { limit = { has_game_rule = ama_preset_interval_10 } set_variable = { name = ama_check_interval value = 10 } }
-        else_if = { limit = { has_game_rule = ama_preset_interval_20 } set_variable = { name = ama_check_interval value = 20 } }
-        else_if = { limit = { has_game_rule = ama_preset_interval_30 } set_variable = { name = ama_check_interval value = 30 } }
-        else = { set_variable = { name = ama_check_interval value = 3 } }
+        set_variable = { name = ama_check_interval value = 3 }
         # 7. Knight auto-management
         if = { limit = { has_game_rule = ama_preset_knight_enabled_1 } set_variable = { name = ama_knight_enabled value = 1 } }
         else = { set_variable = { name = ama_knight_enabled value = 0 } }

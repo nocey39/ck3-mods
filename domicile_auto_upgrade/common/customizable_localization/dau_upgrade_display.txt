@@ -71,16 +71,8 @@ dau_upgrade_interval_text = {
 		localization_key = dau_upgrade_interval_3days
 	}
 	text = {
-		trigger = { var:dau_up_interval = 5 }
-		localization_key = dau_simple_interval_5
-	}
-	text = {
 		trigger = { var:dau_up_interval = 10 }
 		localization_key = dau_simple_interval_10
-	}
-	text = {
-		trigger = { var:dau_up_interval = 20 }
-		localization_key = dau_simple_interval_20
 	}
 	text = {
 		localization_key = dau_upgrade_interval_3days

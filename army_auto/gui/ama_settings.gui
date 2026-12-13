@@ -132,8 +132,8 @@ types ama_types {
     type ama_settings_panel = window {
         name = "ama_settings_panel"
         parentanchor = center
-        # 450 base (incl. check interval row) + 98 MAA block + 42 title row + 94 knight block + 44 reserve row = 728 max.
-        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,728', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,98')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,94')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
+        # 406 base + 98 MAA block + 42 title row + 94 knight block + 44 reserve row = 684 max.
+        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,684', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,98')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,94')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
         layer = middle
         movable = yes
         filter_mouse = all
@@ -341,17 +341,6 @@ types ama_types {
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_50_gui')]" text = "ama_upkeep_50" tooltip = "ama_upkeep_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_70_gui')]" text = "ama_upkeep_70" tooltip = "ama_upkeep_row_help" }
                     ama_option = { datacontext = "[GetScriptedGui('ama_upkeep_85_gui')]" text = "ama_upkeep_85" tooltip = "ama_upkeep_row_help" }
-                }
-
-                hbox = {
-                    layoutpolicy_horizontal = expanding
-                    spacing = 6
-                    text_single = { size = { 100 34 } autoresize = no align = left|vcenter fontsize = 15 text = "ama_interval_row_label" tooltip = "ama_interval_row_help" }
-                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_3_gui')]" text = "ama_interval_3" tooltip = "ama_interval_row_help" }
-                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_5_gui')]" text = "ama_interval_5" tooltip = "ama_interval_row_help" }
-                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_10_gui')]" text = "ama_interval_10" tooltip = "ama_interval_row_help" }
-                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_20_gui')]" text = "ama_interval_20" tooltip = "ama_interval_row_help" }
-                    ama_option = { datacontext = "[GetScriptedGui('ama_interval_30_gui')]" text = "ama_interval_30" tooltip = "ama_interval_row_help" }
                 }
 
                 divider_light = { layoutpolicy_horizontal = expanding }

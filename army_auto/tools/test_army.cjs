@@ -185,7 +185,7 @@ console.log(`[PASS] Zero write-only variables across ${writtenVars.size} variabl
       else if (ch === '}') depth--;
     }
   }
-  assert.strictEqual(ruleCount, 14, `Expected 14 game rules matching v0.15.0 panel, got ${ruleCount}`);
+  assert.strictEqual(ruleCount, 13, `Expected 13 game rules matching v0.15.1 panel, got ${ruleCount}`);
   for (const txt of [presetsClean, sguiPresetsClean]) {
     for (const m of txt.matchAll(/has_game_rule\s*=\s*(ama_[a-z0-9_]+)/g)) {
       assert.ok(definedOptions.has(m[1]), `Reference to undefined game rule option: ${m[1]}`);

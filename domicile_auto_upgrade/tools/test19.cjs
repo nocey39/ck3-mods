@@ -138,7 +138,7 @@ for(const [,LANE,n] of land.matchAll(/dau_begin_slice_effect = \{ LANE = (\w+) L
  run(next,s,vars)
  if(s.dau_visit_position){s.dau_slice_used++;seen.add(j);if(busy)s.dau_up_last_count++}
  }
- assert(s.dau_slice_used<=+n);run(end,s,vars)
+ assert(s.dau_slice_used<=Math.max(+n,max));run(end,s,vars)
  }
  assert.equal(seen.size,251)
  }
@@ -414,7 +414,7 @@ assert(tinyTax.dau_up_cand_score > blockedWorkshop.dau_up_cand_score)
    for(const ch of line){if(ch==='{')rdepth++;else if(ch==='}')rdepth--}
   }
   assert.equal(rdepth,0,'dau_upgrade_game_rules.txt braces balanced')
-  assert.equal(ruleCount,12,'Expected 12 game rules matching in-game panel')
+  assert.equal(ruleCount,13,'Expected 13 game rules matching in-game panel')
   for(const [rname,opts] of ruleOpts){
    assert(zhAll.includes(' rule_'+rname+':'),'Missing zh rule loc: rule_'+rname)
    assert(enAll.includes(' rule_'+rname+':'),'Missing en rule loc: rule_'+rname)

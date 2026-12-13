@@ -8,7 +8,7 @@ ama_initialize_effect = {
     if = { limit = { NOT = { has_variable = ama_fee_percent } } set_variable = { name = ama_fee_percent value = 100 } }
     if = { limit = { NOT = { has_variable = ama_wallet } } set_variable = { name = ama_wallet value = 0 } }
     if = { limit = { NOT = { has_variable = ama_upkeep_percent } } set_variable = { name = ama_upkeep_percent value = 50 } }
-    if = { limit = { NOT = { has_variable = ama_check_interval } } set_variable = { name = ama_check_interval value = 3 } }
+    set_variable = { name = ama_check_interval value = 3 }
     if = { limit = { NOT = { has_variable = ama_monthly_cap } } set_variable = { name = ama_monthly_cap value = 0 } }
     if = { limit = { NOT = { has_variable = ama_upkeep_ops_done } } set_variable = { name = ama_upkeep_ops_done value = 0 } }
     if = { limit = { NOT = { has_variable = ama_generation } } set_variable = { name = ama_generation value = 0 } }
@@ -102,7 +102,7 @@ ama_open_effect = {
 }
 
 ama_schedule_review_effect = {
-    if = { limit = { NOT = { has_variable = ama_check_interval } } set_variable = { name = ama_check_interval value = 3 } }
+    set_variable = { name = ama_check_interval value = 3 }
     if = { limit = { var:ama_check_interval = 1 } trigger_event = { on_action = ama_weekly_review days = 1 } }
     else_if = { limit = { var:ama_check_interval = 3 } trigger_event = { on_action = ama_weekly_review days = 3 } }
     else_if = { limit = { var:ama_check_interval = 5 } trigger_event = { on_action = ama_weekly_review days = 5 } }

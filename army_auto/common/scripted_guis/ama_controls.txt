@@ -362,38 +362,6 @@ ama_upkeep_85_gui = {
     effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_upkeep_percent value = 85 } ama_recalculate_plan_effect = yes set_variable = ama_config_dirty } }
 }
 
-# Check Interval 5-tier selector: 3 / 5 / 10 / 20 days / Monthly (30)
-ama_interval_3_gui = {
-    scope = character
-    is_shown = { OR = { NOT = { has_variable = ama_check_interval } var:ama_check_interval = 3 var:ama_check_interval = 1 } }
-    is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 3 } ama_restart_effect = yes } }
-}
-ama_interval_5_gui = {
-    scope = character
-    is_shown = { OR = { var:ama_check_interval ?= 5 var:ama_check_interval ?= 7 } }
-    is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 5 } ama_restart_effect = yes } }
-}
-ama_interval_10_gui = {
-    scope = character
-    is_shown = { var:ama_check_interval ?= 10 }
-    is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 10 } ama_restart_effect = yes } }
-}
-ama_interval_20_gui = {
-    scope = character
-    is_shown = { var:ama_check_interval ?= 20 }
-    is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 20 } ama_restart_effect = yes } }
-}
-ama_interval_30_gui = {
-    scope = character
-    is_shown = { var:ama_check_interval ?= 30 }
-    is_valid = { ama_player_trigger = yes }
-    effect = { if = { limit = { ama_player_trigger = yes } ama_initialize_effect = yes set_variable = { name = ama_check_interval value = 30 } ama_restart_effect = yes } }
-}
-
 # Hidden GUI callback for live regiment max-size reading
 ama_size_receive_gui = {
     scope = character

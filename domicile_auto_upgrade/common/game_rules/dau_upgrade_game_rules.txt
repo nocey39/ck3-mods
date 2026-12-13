@@ -94,8 +94,15 @@ dau_v21_interval = {
     default = dau_v21_interval_3
     categories = { dau_upgrade_rules }
     dau_v21_interval_3 = {}
-    dau_v21_interval_5 = {}
     dau_v21_interval_10 = {}
-    dau_v21_interval_20 = {}
     dau_v21_interval_30 = {}
+}
+
+dau_v21_batch = {
+    default = dau_v21_batch_5
+    categories = { dau_upgrade_rules }
+    dau_v21_batch_3 = {}
+    dau_v21_batch_5 = {}
+    dau_v21_batch_10 = {}
+    dau_v21_batch_20 = {}
 }
