@@ -1,0 +1,65 @@
+﻿# ==============================================================================
+# AUTO-GENERATED from CK3 common/subject_contracts/ by tools/gen_title_maa_rules.cjs
+# DO NOT HAND-EDIT. Re-run `node army_auto/tools/gen_title_maa_rules.cjs` after game updates.
+# ==============================================================================
+
+# Character scope: YES if any active, shown subject contract level sets `enable_title_maa = yes`.
+ama_gen_contract_enables_title_maa_trigger = {
+    is_independent_ruler = no
+    exists = liege
+    save_temporary_scope_as = subject
+    has_subject_contract_group = celestial_vassal
+    scope:subject = {
+        tgp_has_minister_title = yes
+    }
+    vassal_contract_obligation_level:celestial_ministry_obligations = 2 # celestial_minister_military
+}
+
+# Character scope: YES if any active, shown subject contract level sets `enable_title_maa = no`
+# and no active, shown level overrides it with `enable_title_maa = yes`.
+ama_gen_contract_disables_title_maa_trigger = {
+    is_independent_ruler = no
+    exists = liege
+    ama_gen_contract_enables_title_maa_trigger = no
+    save_temporary_scope_as = subject
+    OR = {
+        AND = {
+            has_subject_contract_group = celestial_vassal
+            scope:subject = {
+                OR = {
+                    highest_held_title_tier >= main_administrative_tier
+                    highest_held_title_tier >= min_title_maa_tier
+                }
+                is_landless_ruler = no
+            }
+            OR = {
+                vassal_contract_obligation_level:celestial_provinces = 0 # celestial_province_standard
+                vassal_contract_obligation_level:celestial_provinces = 1 # celestial_province_industrial
+                vassal_contract_obligation_level:celestial_provinces = 2 # celestial_province_metropolitan
+            }
+        }
+        AND = {
+            has_subject_contract_group = celestial_vassal
+            scope:subject = {
+                tgp_has_minister_title = yes
+            }
+            vassal_contract_obligation_level:celestial_ministry_obligations = 1 # celestial_minister_civil
+        }
+        AND = {
+            has_subject_contract_group = japan_administrative_vassal
+            scope:subject.primary_title.tier >= tier_county
+            OR = {
+                vassal_contract_obligation_level:japan_administrative_provinces = 0 # japan_administrative_province_standard
+                vassal_contract_obligation_level:japan_administrative_provinces = 1 # japan_administrative_province_trade
+            }
+        }
+        AND = {
+            has_subject_contract_group = meritocratic_vassal
+            scope:subject.primary_title.tier >= tier_duchy
+            OR = {
+                vassal_contract_obligation_level:meritocratic_provinces = 0 # meritocratic_province_standard
+                vassal_contract_obligation_level:meritocratic_provinces = 1 # meritocratic_province_industrial
+            }
+        }
+    }
+}
