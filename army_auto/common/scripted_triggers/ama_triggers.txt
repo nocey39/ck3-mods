@@ -196,13 +196,24 @@ ama_swap_old_retired_trigger = {
     }
 }
 
+# Mirrors every vanilla CK3 1.21 contract obligation with `enable_title_maa = no`
+# (and never blocks Celestial military governors, whose default `celestial_minister_none`
+# also carries `celestial_minister_obligation`, nor Byzantine civilian themes which only
+# apply `men_at_arms_title_cap = -2` already accounted for in `ama_title_cap_modifier_value`).
 ama_title_maa_blocked_trigger = {
     OR = {
         is_noble_family_title = yes
-        holder = { vassal_contract_has_flag = province_civilian }
         holder = {
-            vassal_contract_has_flag = celestial_minister_obligation
-            NOT = { vassal_contract_has_flag = celestial_grand_marshal_obligation }
+            OR = {
+                vassal_contract_has_flag = celestial_civil_appointment
+                vassal_contract_has_flag = meritocratic_civil_appointment
+                vassal_contract_has_flag = japan_administrative_province_standard
+                vassal_contract_has_flag = japan_administrative_province_trade
+                AND = {
+                    tgp_is_any_minister = yes
+                    NOT = { vassal_contract_has_flag = celestial_grand_marshal_obligation }
+                }
+            }
         }
         AND = {
             holder = { government_has_mechanic = administrative }
