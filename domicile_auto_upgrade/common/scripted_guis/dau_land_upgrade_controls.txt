@@ -253,45 +253,6 @@ dau_check_both_gui = {
     }
 }
 
-dau_adopt_gui = {
-    scope = character
-    is_shown = {
-        OR = {
-            AND = { is_landed = yes
-                OR = {
-                    NOT = { var:dau_up_allow_upgrades = 1 }
-                    NOT = { var:dau_up_allow_special = 1 }
-                    NOT = { var:dau_up_respect_market = 1 }
-                    NOT = { var:dau_up_allow_trade_posts = 1 }
-                    NOT = { var:dau_up_use_mod_discount = 1 }
-                    NOT = { var:dau_up_batch = 5 }
-                    NOT = { var:dau_up_interval = 3 }
-                }
-            }
-            AND = { has_domicile = yes domicile ?= { OR = { has_variable = dau_manual_choice NOT = { var:dau_interval = 1 } NOT = { var:dau_use_mod_discount = 1 } } }
-            }
-        } }
-    is_valid = { is_ai = no is_alive = yes NOT = { has_variable = dau_choice_pending } }
-    effect = {
-        if = {
-            limit = { is_landed = yes }
-            dau_v18_strategy_effect = yes
-            dau_upgrade_restart_effect = yes
-            dau_upgrade_sync_global_profile_effect = yes
-        }
-        if = {
-            limit = { has_domicile = yes }
-            domicile = {
-                remove_variable = dau_manual_choice
-                set_variable = { name = dau_interval value = 1 }
-                set_variable = { name = dau_use_mod_discount value = 1 }
-            }
-            dau_initialize_effect = yes
-            dau_restart_monthly_effect = yes
-        }
-    }
-}
-
 dau_land_cost_100_gui = {
     scope = character
     is_shown = { var:dau_up_cost_percent = 100 }
