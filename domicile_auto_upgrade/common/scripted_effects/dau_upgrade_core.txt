@@ -632,20 +632,33 @@ dau_upgrade_rate_candidate_effect = {
 				set_variable = dau_control_severe
 			}
 			# 控制力危机期新建常规区划时，若直属/附属地产无法再建城墙或官僚区，
-			# 赋予可解锁控制力建筑的区划轻量救急引导（仍严格低于城墙 +15 / 官僚 +10）。
+			# 赋予可解锁控制力建筑的区划轻量救急引导（仍严格低于城墙 +15 / 官僚 +10）；
+			# 1.21.2 新增前置解锁：若城镇/乡村起点都尚未建，给不涨规模的村庄区轻量开路分以解锁庄园宅邸。
 			if = {
 				limit = {
 					scope:dau_up_payer = { var:dau_up_eval_kind = 2 }
 					var:dau_econ_control <= 0
-					OR = {
-						scope:dau_native_building = building_type:pb_guild_01
-						scope:dau_native_building = building_type:pb_patrician_01
-						scope:dau_native_building = building_type:pb_temple_01
-						scope:dau_native_building = building_type:pb_port_01
-						scope:dau_native_building = building_type:pb_manor_houses_01
-					}
 				}
-				set_variable = { name = dau_econ_control value = 2 }
+				if = {
+					limit = {
+						OR = {
+							scope:dau_native_building = building_type:pb_guild_01
+							scope:dau_native_building = building_type:pb_patrician_01
+							scope:dau_native_building = building_type:pb_temple_01
+							scope:dau_native_building = building_type:pb_port_01
+							scope:dau_native_building = building_type:pb_manor_houses_01
+						}
+					}
+					set_variable = { name = dau_econ_control value = 2 }
+				}
+				else_if = {
+					limit = {
+						scope:dau_native_building = building_type:pb_villages_01
+						NOT = { province_has_district = urban_housing_district }
+						NOT = { province_has_district = villages_district }
+					}
+					set_variable = { name = dau_econ_control value = 1 }
+				}
 			}
 		}
 		if = {
@@ -893,9 +906,13 @@ dau_upgrade_rate_candidate_effect = {
 					limit = {
 						scope:dau_up_payer = { var:dau_up_eval_kind = 2 }
 						scope:dau_native_building = building_type:pb_urban_housing_01
-						province_has_district = villages_district
+						OR = {
+							province_has_district = villages_district
+							province_has_district = manor_houses_district
+							province_has_district = religious_community_district
+						}
 					}
-					subtract = 15
+					subtract = 25
 				}
 				if = { limit = { has_variable = dau_market_blocked } subtract = 5 }
 			}
@@ -947,16 +964,26 @@ dau_upgrade_rate_candidate_effect = {
 					}
 					add = 4
 				}
+				# 1.21.2 城镇/乡村双轨专精：不混建住宅区与乡村线（村庄/庄园/宗教社区），开局顺着原版城镇倾向选轨。
 				if = {
 					limit = { scope:dau_up_payer = { var:dau_up_eval_kind = 2 } }
 					if = {
 						limit = { scope:dau_native_building = building_type:pb_villages_01 }
-						if = { limit = { province_has_district = urban_housing_district } subtract = 4 }
+						if = { limit = { province_has_district = urban_housing_district } subtract = 12 }
 						else_if = { limit = { ai_urban_push_trigger = no } add = 3 }
 					}
 					else_if = {
 						limit = { scope:dau_native_building = building_type:pb_urban_housing_01 }
-						if = { limit = { province_has_district = villages_district } subtract = 4 }
+						if = {
+							limit = {
+								OR = {
+									province_has_district = villages_district
+									province_has_district = manor_houses_district
+									province_has_district = religious_community_district
+								}
+							}
+							subtract = 12
+						}
 						else_if = { limit = { ai_urban_push_trigger = yes } add = 3 }
 					}
 				}
@@ -2309,9 +2336,18 @@ dau_upgrade_advance_kingdom_effect = {
 }
 
 # Root = 付款角色。按「法理王国 → 法理公国」对象池分片扫描第 3 层封臣领地（含封臣空男爵领）。
-# 单次最多顺延扫描 4 个公国，将大帝国单帧开销锁死在极小常数级，永不掉帧。
+# 单次公国扫描上限随单次上限动态缩放（5→4、10→8、20→12），防止前几个已满/冷却公国过早截断名额。
 dau_upgrade_scan_vassal_pool_effect = {
 	set_variable = { name = dau_up_duchies_tried value = 0 }
+	if = {
+		limit = { var:dau_up_batch >= 20 }
+		set_local_variable = { name = dau_duchy_limit value = 12 }
+	}
+	else_if = {
+		limit = { var:dau_up_batch >= 10 }
+		set_local_variable = { name = dau_duchy_limit value = 8 }
+	}
+	else = { set_local_variable = { name = dau_duchy_limit value = 4 } }
 	remove_variable = dau_up_pool_rebuilt
 	remove_variable = dau_up_pool_break
 	if = { limit = { NOT = { has_variable = dau_up_pool_k_total } } set_variable = { name = dau_up_pool_k_total value = 0 } }
@@ -2319,7 +2355,7 @@ dau_upgrade_scan_vassal_pool_effect = {
 
 	while = {
 		limit = {
-			var:dau_up_duchies_tried < 4
+			var:dau_up_duchies_tried < local_var:dau_duchy_limit
 			NOT = { has_variable = dau_up_pool_break }
 			NOT = { has_variable = dau_slice_full }
 			NOT = { has_variable = dau_up_stop }
@@ -2416,7 +2452,7 @@ dau_upgrade_scan_vassal_pool_effect = {
 		if = {
 			limit = {
 				dau_upgrade_has_duchy_pool_trigger = yes
-				var:dau_up_duchies_tried < 4
+				var:dau_up_duchies_tried < local_var:dau_duchy_limit
 				NOT = { has_variable = dau_up_pool_break }
 				NOT = { has_variable = dau_slice_full }
 				NOT = { has_variable = dau_up_stop }
@@ -2818,6 +2854,17 @@ dau_run_empty_effect = {
 	}
 }
 
+dau_run_own_lanes_effect = {
+	if = { limit = { var:dau_cursor_turn = 0 } dau_run_direct_effect = yes }
+	if = { limit = { var:dau_cursor_turn = 1 } dau_run_trade_effect = yes }
+	if = { limit = { var:dau_cursor_turn = 2 } dau_run_local_effect = yes }
+	if = { limit = { var:dau_cursor_turn = 3 } dau_run_empty_effect = yes }
+	if = { limit = { NOT = { var:dau_cursor_turn = 0 } } dau_run_direct_effect = yes }
+	if = { limit = { NOT = { var:dau_cursor_turn = 1 } } dau_run_trade_effect = yes }
+	if = { limit = { NOT = { var:dau_cursor_turn = 2 } } dau_run_local_effect = yes }
+	if = { limit = { NOT = { var:dau_cursor_turn = 3 } } dau_run_empty_effect = yes }
+}
+
 dau_run_vassal_effect = {
 	if = {
 		limit = { var:dau_up_last_count < var:dau_up_batch NOT = { has_variable = dau_up_stop } }
@@ -2877,23 +2924,50 @@ dau_upgrade_check_effect = {
 			limit = { var:dau_up_respect_market = 1 }
 			dau_market_prepare_effect = yes
 		}
-		# Give every lane a first pass even when construction never stops.
+		# 自有泳道（直辖/商站/附属/空地）内部轮转；同时启用自有与封臣范围时双边各保底一半名额、余量互通。
 		if = {
 			limit = { NOT = { has_variable = dau_cursor_turn } }
 			set_variable = { name = dau_cursor_turn value = 0 }
 		}
-		if = { limit = { var:dau_cursor_turn = 0 } dau_run_direct_effect = yes }
-		if = { limit = { var:dau_cursor_turn = 1 } dau_run_trade_effect = yes }
-		if = { limit = { var:dau_cursor_turn = 2 } dau_run_local_effect = yes }
-		if = { limit = { var:dau_cursor_turn = 3 } dau_run_empty_effect = yes }
-		if = { limit = { var:dau_cursor_turn = 4 } dau_run_vassal_effect = yes }
-		if = { limit = { NOT = { var:dau_cursor_turn = 0 } } dau_run_direct_effect = yes }
-		if = { limit = { NOT = { var:dau_cursor_turn = 1 } } dau_run_trade_effect = yes }
-		if = { limit = { NOT = { var:dau_cursor_turn = 2 } } dau_run_local_effect = yes }
-		if = { limit = { NOT = { var:dau_cursor_turn = 3 } } dau_run_empty_effect = yes }
-		if = { limit = { NOT = { var:dau_cursor_turn = 4 } } dau_run_vassal_effect = yes }
+		if = {
+			limit = { var:dau_cursor_turn >= 4 }
+			set_variable = { name = dau_cursor_turn value = 0 }
+		}
+		if = {
+			limit = {
+				var:dau_up_group_3 = 1
+				OR = { var:dau_up_group_1 = 1 var:dau_up_group_2 = 1 }
+				var:dau_up_batch >= 2
+			}
+			set_local_variable = { name = dau_full_batch value = var:dau_up_batch }
+			set_local_variable = {
+				name = dau_own_cap
+				value = { value = local_var:dau_full_batch add = 1 divide = 2 floor = yes min = 1 }
+			}
+			set_local_variable = { name = dau_own_capped value = 0 }
+			set_variable = { name = dau_up_batch value = local_var:dau_own_cap }
+			dau_run_own_lanes_effect = yes
+			if = {
+				limit = { var:dau_up_last_count >= local_var:dau_own_cap }
+				set_local_variable = { name = dau_own_capped value = 1 }
+			}
+			set_variable = { name = dau_up_batch value = local_var:dau_full_batch }
+			dau_run_vassal_effect = yes
+			if = {
+				limit = {
+					local_var:dau_own_capped = 1
+					var:dau_up_last_count < var:dau_up_batch
+					NOT = { has_variable = dau_up_stop }
+				}
+				dau_run_own_lanes_effect = yes
+			}
+		}
+		else = {
+			dau_run_own_lanes_effect = yes
+			dau_run_vassal_effect = yes
+		}
 		change_variable = { name = dau_cursor_turn add = 1 }
-		if = { limit = { var:dau_cursor_turn >= 5 } set_variable = { name = dau_cursor_turn value = 0 } }
+		if = { limit = { var:dau_cursor_turn >= 4 } set_variable = { name = dau_cursor_turn value = 0 } }
 		# 清理本轮临时市场账本
 		if = {
 			limit = { has_variable = dau_market_batch }

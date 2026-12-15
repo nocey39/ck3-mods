@@ -402,9 +402,15 @@ function localEconomyProfile({ data, constants }, named, trade) {
       collectSupplyTerms(entries, constants, named, trade, fields);
       continue;
     }
-    const modifier = /^(province|county)(?:_([a-z_]+))?_modifier$/.exec(field);
-    if (!modifier) continue;
-    const [, scope, kind] = modifier;
+    let scope, kind;
+    if (field === 'duchy_capital_county_modifier') {
+      scope = 'county';
+      kind = undefined;
+    } else {
+      const modifier = /^(province|county)(?:_([a-z_]+))?_modifier$/.exec(field);
+      if (!modifier) continue;
+      [, scope, kind] = modifier;
+    }
     const test = economyModifierGuard(kind, entries);
     if (test === undefined) continue;
     for (const [name, raw] of entries) {
