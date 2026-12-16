@@ -14,7 +14,7 @@
 | court_auto | 1.8.2 | 3821363548 |
 | court_pro | 1.21.0.3-update.1 | 3698328105 |
 | culture_faith_reforged | 2.1.4 | 3692433159 |
-| dau_hm_compat | 0.2.0 | 3826928848 |
+| dau_hm_compat | 0.3.0 | 3826928848 |
 | dejure_auto | 0.14.0 | 3825776871 |
 | domicile_auto_upgrade | 0.21.5 | 3811920217 |
 | family_development_assistant | 0.7.0 | 3846767803 |
