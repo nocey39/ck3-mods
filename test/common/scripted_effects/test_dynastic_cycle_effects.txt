@@ -1,0 +1,18 @@
+# Character scope. Uses the same sub-region effect as the vanilla debug interaction.
+# Do not re-enter the current phase: its on_start effects can have lasting consequences.
+test_cheat_change_dynastic_cycle_phase_effect = {
+	if = {
+		limit = {
+			is_ai = no
+			exists = situation:dynastic_cycle
+			situation:dynastic_cycle = {
+				NOT = { situation_current_phase = $PHASE$ }
+			}
+		}
+		situation:dynastic_cycle = {
+			situation_top_sub_region = {
+				change_phase = { phase = $PHASE$ }
+			}
+		}
+	}
+}

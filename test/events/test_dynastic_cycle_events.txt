@@ -1,0 +1,142 @@
+namespace = test_dynastic_cycle
+
+# The vanilla "stability" phase is a hidden transition, not a selectable era.
+test_dynastic_cycle.0001 = {
+	type = character_event
+	theme = dynastic_cycle
+	title = test_dynastic_cycle.0001.t
+	desc = test_dynastic_cycle.0001.desc
+
+	trigger = {
+		is_ai = no
+		exists = situation:dynastic_cycle
+	}
+
+	option = {
+		name = situation_dynastic_cycle_phase_stability_expansion
+		trigger = {
+			is_ai = no
+			situation:dynastic_cycle = {
+				NOT = { situation_current_phase = situation_dynastic_cycle_phase_stability_expansion }
+			}
+		}
+		custom_tooltip = test_dynastic_cycle_expansion_tt
+		hidden_effect = {
+			test_cheat_change_dynastic_cycle_phase_effect = {
+				PHASE = situation_dynastic_cycle_phase_stability_expansion
+			}
+		}
+		ai_chance = { base = 0 }
+	}
+	option = {
+		name = situation_dynastic_cycle_phase_stability_advancement
+		trigger = {
+			is_ai = no
+			situation:dynastic_cycle = {
+				NOT = { situation_current_phase = situation_dynastic_cycle_phase_stability_advancement }
+			}
+		}
+		custom_tooltip = test_dynastic_cycle_advancement_tt
+		hidden_effect = {
+			test_cheat_change_dynastic_cycle_phase_effect = {
+				PHASE = situation_dynastic_cycle_phase_stability_advancement
+			}
+		}
+		ai_chance = { base = 0 }
+	}
+	option = {
+		name = situation_dynastic_cycle_phase_instability
+		trigger = {
+			is_ai = no
+			situation:dynastic_cycle = {
+				NOT = { situation_current_phase = situation_dynastic_cycle_phase_instability }
+			}
+		}
+		custom_tooltip = test_dynastic_cycle_instability_tt
+		hidden_effect = {
+			test_cheat_change_dynastic_cycle_phase_effect = {
+				PHASE = situation_dynastic_cycle_phase_instability
+			}
+		}
+		ai_chance = { base = 0 }
+	}
+	option = {
+		name = situation_dynastic_cycle_phase_instability_conquest
+		trigger = {
+			is_ai = no
+			situation:dynastic_cycle = {
+				NOT = { situation_current_phase = situation_dynastic_cycle_phase_instability_conquest }
+			}
+		}
+		custom_tooltip = test_dynastic_cycle_conquest_tt
+		hidden_effect = {
+			test_cheat_change_dynastic_cycle_phase_effect = {
+				PHASE = situation_dynastic_cycle_phase_instability_conquest
+			}
+		}
+		ai_chance = { base = 0 }
+	}
+	option = {
+		name = situation_dynastic_cycle_phase_chaos
+		trigger = {
+			is_ai = no
+			situation:dynastic_cycle = {
+				NOT = { situation_current_phase = situation_dynastic_cycle_phase_chaos }
+			}
+		}
+		custom_tooltip = test_dynastic_cycle_chaos_preview_tt
+		hidden_effect = {
+			trigger_event = test_dynastic_cycle.0002
+		}
+		ai_chance = { base = 0 }
+	}
+	option = {
+		name = test_dynastic_cycle_cancel
+		ai_chance = { base = 100 }
+	}
+}
+
+# Choosing Chaos in the menu only opens this confirmation; it does not change the phase.
+test_dynastic_cycle.0002 = {
+	type = character_event
+	theme = dynastic_cycle
+	title = test_dynastic_cycle.0002.t
+	desc = test_dynastic_cycle.0002.desc
+
+	trigger = {
+		is_ai = no
+		exists = situation:dynastic_cycle
+	}
+
+	option = {
+		name = test_dynastic_cycle_confirm_chaos
+		trigger = {
+			is_ai = no
+			situation:dynastic_cycle = {
+				NOT = { situation_current_phase = situation_dynastic_cycle_phase_chaos }
+			}
+		}
+		custom_tooltip = test_dynastic_cycle_chaos_tt
+		hidden_effect = {
+			test_cheat_change_dynastic_cycle_phase_effect = {
+				PHASE = situation_dynastic_cycle_phase_chaos
+			}
+		}
+		ai_chance = { base = 0 }
+	}
+	option = {
+		name = test_dynastic_cycle_back
+		trigger = {
+			is_ai = no
+			exists = situation:dynastic_cycle
+		}
+		hidden_effect = {
+			trigger_event = test_dynastic_cycle.0001
+		}
+		ai_chance = { base = 0 }
+	}
+	option = {
+		name = test_dynastic_cycle_cancel
+		ai_chance = { base = 100 }
+	}
+}

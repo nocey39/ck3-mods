@@ -1,0 +1,36 @@
+test_change_dynastic_cycle_decision = {
+	decision_group_type = test_cheat_decisions
+	ai_check_interval = 0
+
+	picture = {
+		reference = "gfx/interface/illustrations/decisions/tgp_kowtow.dds"
+	}
+	desc = test_change_dynastic_cycle_decision_desc
+	selection_tooltip = test_change_dynastic_cycle_decision_tooltip
+	confirm_text = test_change_dynastic_cycle_decision_confirm
+
+	is_shown = {
+		is_ai = no
+		has_tgp_dlc_trigger = yes
+	}
+	is_valid = {
+		custom_description = {
+			text = test_change_dynastic_cycle_decision_available
+			exists = situation:dynastic_cycle
+		}
+	}
+
+	effect = {
+		custom_tooltip = test_change_dynastic_cycle_decision_effect
+		hidden_effect = {
+			trigger_event = test_dynastic_cycle.0001
+		}
+	}
+
+	ai_potential = {
+		always = no
+	}
+	ai_will_do = {
+		base = 0
+	}
+}
