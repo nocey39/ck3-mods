@@ -8,5 +8,5 @@ dependencies={
 	"自动建设助手 / Auto Construction Assistant"
 	"Architect of Estates: Domiciles Building Expansion"
 }
-supported_version="1.21.*"
+supported_version="1.*.*"
 remote_file_id="3814660223"

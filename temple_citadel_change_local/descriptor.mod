@@ -3,5 +3,5 @@ tags={
 	"Balance"
 }
 name="消灭曼陀罗 / Eliminate Mandala"
-supported_version="1.21.0.3"
+supported_version="1.*.*"
 remote_file_id="3700123247"

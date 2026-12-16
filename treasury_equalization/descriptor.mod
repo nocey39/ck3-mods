@@ -6,5 +6,5 @@ tags={
 }
 name="国库统筹财政 / Treasury Equalization"
 picture="thumbnail.png"
-supported_version="1.21.*"
+supported_version="1.*.*"
 remote_file_id="3839551460"

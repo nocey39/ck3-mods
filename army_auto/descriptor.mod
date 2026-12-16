@@ -4,5 +4,5 @@ tags={
 }
 name="军队建设助手 / Army Development Assistant"
 picture="thumbnail.png"
-supported_version="1.21.0.3"
+supported_version="1.*.*"
 remote_file_id="3826772854"

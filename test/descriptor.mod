@@ -3,5 +3,5 @@ tags={
 	"Balance"
 }
 name="test"
-supported_version="1.21.0.3"
+supported_version="1.*.*"
 remote_file_id="3700121015"

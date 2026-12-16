@@ -4,4 +4,4 @@ tags={
 	"Utilities"
 }
 name="All Dynasty Legacies · 一键全宗族传承"
-supported_version="1.21.0.3"
+supported_version="1.*.*"
