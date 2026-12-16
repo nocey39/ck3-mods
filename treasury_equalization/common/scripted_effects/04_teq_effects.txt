@@ -135,6 +135,9 @@ teq_clear_character_state = {
 }
 
 teq_clear_scratch_vars = {
+	if = { limit = { has_variable = teq_tmp_plan_def } remove_variable = teq_tmp_plan_def }
+	if = { limit = { has_variable = teq_tmp_plan_debt } remove_variable = teq_tmp_plan_debt }
+	if = { limit = { has_variable = teq_tmp_plan_floor } remove_variable = teq_tmp_plan_floor }
 	if = { limit = { has_variable = teq_tmp_el } remove_variable = teq_tmp_el }
 	if = { limit = { has_variable = teq_tmp_own_def } remove_variable = teq_tmp_own_def }
 	if = { limit = { has_variable = teq_tmp_own_debt } remove_variable = teq_tmp_own_debt }
@@ -152,6 +155,7 @@ teq_clear_realm_state = {
 		if = {
 			limit = { exists = primary_title }
 			primary_title = {
+				teq_audit_clear_snapshot = yes
 				set_variable = { name = teq_stat_collected value = 0 }
 				set_variable = { name = teq_stat_collected_cnt value = 0 }
 				set_variable = { name = teq_stat_subsidized value = 0 }
@@ -294,9 +298,12 @@ teq_preview_realm = {
 			teq_sync_primary_title_config = yes
 			save_scope_as = teq_top
 			primary_title = { save_scope_as = teq_cfg_title }
+			# On-actions can invoke this effect several times in the same chain.
+			every_in_list = { list = teq_preview_eligible remove_from_list = teq_preview_eligible }
 
 			set_local_variable = { name = teq_p_col value = 0 }
 			set_local_variable = { name = teq_p_top_col value = 0 }
+			set_local_variable = { name = teq_p_active_top_col value = 0 }
 			set_local_variable = { name = teq_p_col_n value = 0 }
 			set_local_variable = { name = teq_p_def value = 0 }
 			set_local_variable = { name = teq_p_debt value = 0 }
@@ -312,10 +319,34 @@ teq_preview_realm = {
 			set_local_variable = { name = teq_oe value = 0 }
 
 			every_vassal_or_below = {
-				limit = { teq_subject_eligible = yes }
+				limit = { teq_subject_eligible = yes scope:teq_top = { teq_realm_enabled = yes } }
 				set_local_variable = { name = teq_cap value = teq_subject_cap_val }
 				set_local_variable = { name = teq_p_rate value = teq_subject_live_skim_rate }
 				set_local_variable = { name = teq_ex value = 0 }
+				# Old savings already affect the live balance. Project only the change;
+				# include active savings even where the new policy removes the throttle.
+				set_local_variable = { name = teq_p_old_saving value = 0 }
+				if = {
+					limit = {
+						OR = {
+							AND = { teq_landed_vassal_ok = yes liege = scope:teq_top }
+							AND = { is_landed = no OR = { teq_has_ministry_budget = yes teq_has_military_budget = yes } }
+						}
+					}
+					set_local_variable = {
+						name = teq_p_old_saving
+						value = { value = 1 subtract = teq_last_keep_val multiply = teq_unthrottled_income min = 0 }
+					}
+					change_local_variable = { name = teq_p_active_top_col add = local_var:teq_p_old_saving }
+				}
+				if = {
+					limit = { teq_landed_vassal_ok = yes local_var:teq_p_rate <= 0 }
+					add_to_temporary_list = teq_preview_eligible
+					set_variable = { name = teq_tmp_el value = 1 }
+					set_variable = { name = teq_tmp_own_def value = 0 }
+					set_variable = { name = teq_tmp_own_debt value = 0 }
+					set_variable = { name = teq_tmp_own_floor value = 0 }
+				}
 				if = {
 					limit = {
 						local_var:teq_p_rate > 0
@@ -360,7 +391,7 @@ teq_preview_realm = {
 				else_if = {
 					limit = { teq_landed_vassal_ok = yes local_var:teq_p_rate <= 0 }
 					set_local_variable = { name = teq_got_any value = 0 }
-					set_local_variable = { name = teq_nb value = teq_native_balance }
+					set_local_variable = { name = teq_nb value = { value = teq_native_balance add = { value = 1 subtract = teq_last_keep_val multiply = teq_unthrottled_income min = 0 } } }
 					# ① 月赤字止血（富人 >= 门槛先花自己存款，不补贴）
 					if = {
 						limit = {
@@ -370,6 +401,7 @@ teq_preview_realm = {
 						set_local_variable = { name = teq_df value = { value = local_var:teq_nb multiply = -1 min = 0 } }
 						if = {
 							limit = { local_var:teq_df >= teq_min_grant }
+							set_variable = { name = teq_tmp_own_def value = local_var:teq_df }
 							change_local_variable = { name = teq_p_def add = local_var:teq_df }
 							set_local_variable = { name = teq_got_any value = 1 }
 						}
@@ -380,6 +412,7 @@ teq_preview_realm = {
 						set_local_variable = { name = teq_dn value = { value = treasury multiply = -1 multiply = teq_debt_drip_rate min = 0 } }
 						if = {
 							limit = { local_var:teq_dn >= teq_min_grant }
+							set_variable = { name = teq_tmp_own_debt value = local_var:teq_dn }
 							change_local_variable = { name = teq_p_debt add = local_var:teq_dn }
 							set_local_variable = { name = teq_got_any value = 1 }
 						}
@@ -392,6 +425,7 @@ teq_preview_realm = {
 						set_local_variable = { name = teq_fn value = { value = local_var:teq_fl subtract = local_var:teq_fl_base multiply = teq_floor_drip_rate min = 0 } }
 						if = {
 							limit = { local_var:teq_fn >= teq_min_grant }
+							set_variable = { name = teq_tmp_own_floor value = local_var:teq_fn }
 							change_local_variable = { name = teq_p_floor add = local_var:teq_fn }
 							set_local_variable = { name = teq_got_any value = 1 }
 						}
@@ -401,39 +435,27 @@ teq_preview_realm = {
 			}
 
 			set_local_variable = {
-				name = teq_top_nat
-				value = { value = monthly_character_treasury_balance add = teq_last_payout_sum_val min = 0 }
+				name = teq_p_projected_capacity
+				value = {
+					value = monthly_character_treasury_balance
+					add = teq_last_payout_sum_val
+					subtract = local_var:teq_p_active_top_col
+					add = local_var:teq_p_top_col
+					min = 0
+				}
 			}
 			set_local_variable = {
-				name = teq_p_pool_cap
-				value = { value = local_var:teq_top_nat add = local_var:teq_p_top_col min = 0 }
+				name = teq_pool
+				value = { value = local_var:teq_p_top_col max = local_var:teq_p_projected_capacity min = 0 }
 			}
-			set_local_variable = {
-				name = teq_p_pool
-				value = { value = local_var:teq_p_top_col max = local_var:teq_p_pool_cap min = 0 }
-			}
-
-			set_local_variable = { name = teq_p_sub_def value = 0 }
-			if = {
-				limit = { local_var:teq_p_pool >= teq_min_grant local_var:teq_p_def >= teq_min_grant }
-				set_local_variable = { name = teq_p_sub_def value = { value = local_var:teq_p_pool max = local_var:teq_p_def min = 0 } }
-				change_local_variable = { name = teq_p_pool subtract = local_var:teq_p_sub_def }
-			}
-			set_local_variable = { name = teq_p_sub_debt value = 0 }
-			if = {
-				limit = { local_var:teq_p_pool >= teq_min_grant local_var:teq_p_debt >= teq_min_grant }
-				set_local_variable = { name = teq_p_sub_debt value = { value = local_var:teq_p_pool max = local_var:teq_p_debt min = 0 } }
-				change_local_variable = { name = teq_p_pool subtract = local_var:teq_p_sub_debt }
-			}
-			set_local_variable = { name = teq_p_sub_floor value = 0 }
-			if = {
-				limit = { local_var:teq_p_pool >= teq_min_grant local_var:teq_p_floor >= teq_min_grant }
-				set_local_variable = { name = teq_p_sub_floor value = { value = local_var:teq_p_pool max = local_var:teq_p_floor min = 0 } }
-				change_local_variable = { name = teq_p_pool subtract = local_var:teq_p_sub_floor }
-			}
+			set_local_variable = { name = teq_sum_def value = local_var:teq_p_def }
+			set_local_variable = { name = teq_sum_debt value = local_var:teq_p_debt }
+			set_local_variable = { name = teq_sum_floor value = local_var:teq_p_floor }
+			teq_allocate_aid_pool = { LIST = teq_preview_eligible }
+			every_in_list = { list = teq_preview_eligible limit = { top_liege = scope:teq_top has_variable = teq_tmp_el } teq_clear_scratch_vars = yes }
 
 			set_local_variable = { name = teq_p_need_sum value = { value = local_var:teq_p_def add = local_var:teq_p_debt add = local_var:teq_p_floor min = 0 } }
-			set_local_variable = { name = teq_p_sub value = { value = local_var:teq_p_sub_def add = local_var:teq_p_sub_debt add = local_var:teq_p_sub_floor max = local_var:teq_p_col min = 0 } }
+			set_local_variable = { name = teq_p_sub value = { value = local_var:teq_sub_def add = local_var:teq_sub_debt add = local_var:teq_sub_floor max = local_var:teq_p_col min = 0 } }
 			set_local_variable = { name = teq_p_cen value = { value = local_var:teq_p_col subtract = local_var:teq_p_sub min = 0 } }
 
 			scope:teq_cfg_title = {
@@ -442,9 +464,9 @@ teq_preview_realm = {
 				set_variable = { name = teq_prev_deficit value = local_var:teq_p_need_sum }
 				set_variable = { name = teq_prev_deficit_cnt value = local_var:teq_p_need_n }
 				set_variable = { name = teq_prev_subsidized value = local_var:teq_p_sub }
-				set_variable = { name = teq_prev_sub_def value = local_var:teq_p_sub_def }
-				set_variable = { name = teq_prev_sub_debt value = local_var:teq_p_sub_debt }
-				set_variable = { name = teq_prev_sub_floor value = local_var:teq_p_sub_floor }
+				set_variable = { name = teq_prev_sub_def value = local_var:teq_sub_def }
+				set_variable = { name = teq_prev_sub_debt value = local_var:teq_sub_debt }
+				set_variable = { name = teq_prev_sub_floor value = local_var:teq_sub_floor }
 				set_variable = { name = teq_prev_central value = local_var:teq_p_cen }
 				set_variable = { name = teq_cnt_c value = local_var:teq_cc }
 				set_variable = { name = teq_cnt_d value = local_var:teq_cd }
@@ -693,6 +715,7 @@ teq_apply_grant_diff = {
 		set_local_variable = { name = teq_g_new value = 0 }
 		if = { limit = { has_variable = teq_tmp_grant_in } set_local_variable = { name = teq_g_new value = var:teq_tmp_grant_in } }
 		set_local_variable = { name = teq_g_old value = teq_last_grant_val }
+		set_local_variable = { name = teq_grant_mult_now value = { value = teq_live_liege_mult_factor min = 0.02 } }
 		set_local_variable = { name = teq_g_abs value = { value = local_var:teq_g_new subtract = local_var:teq_g_old abs = yes } }
 		set_local_variable = { name = teq_g_rel value = { value = local_var:teq_g_old multiply = teq_diff_rel_threshold } }
 
@@ -705,21 +728,27 @@ teq_apply_grant_diff = {
 		else = {
 			set_local_variable = {
 				name = teq_add_needed
-				value = { value = local_var:teq_g_new divide = teq_eff_mult_val multiply = 100 round = yes divide = 100 min = 0 max = teq_max_add_scale }
+				value = { value = local_var:teq_g_new divide = local_var:teq_grant_mult_now multiply = 100 floor = yes divide = 100 min = 0 max = teq_max_add_scale }
 			}
 			set_local_variable = { name = teq_add_diff value = { value = local_var:teq_add_needed subtract = teq_grant_add_scale abs = yes } }
 			if = {
 				limit = {
 					OR = {
 						NOT = { has_character_modifier = teq_need_grant }
+						local_var:teq_add_needed < teq_grant_add_scale
+						local_var:teq_g_new < local_var:teq_g_old
 						local_var:teq_add_diff >= 1.0
 						AND = { local_var:teq_g_abs >= teq_diff_abs_threshold local_var:teq_g_abs >= local_var:teq_g_rel }
 					}
 				}
 				if = { limit = { has_character_modifier = teq_need_grant } remove_character_modifier = teq_need_grant }
 				set_variable = { name = teq_grant_add_val value = local_var:teq_add_needed }
-				set_variable = { name = teq_last_grant value = local_var:teq_g_new }
+				set_variable = { name = teq_last_grant value = { value = local_var:teq_add_needed multiply = local_var:teq_grant_mult_now max = local_var:teq_g_new min = 0 } }
 				add_character_modifier = teq_need_grant
+			}
+			else = {
+				# No refresh needed, but the live multiplier can move independently.
+				set_variable = { name = teq_last_grant value = { value = teq_grant_add_scale multiply = local_var:teq_grant_mult_now min = 0 } }
 			}
 		}
 	}
@@ -733,7 +762,7 @@ teq_rollup_grant = {
 				has_variable = teq_tmp_grant_in
 				var:teq_tmp_grant_in > 0
 				exists = liege
-				liege = { has_variable = teq_tmp_el }
+				liege = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_grant_in }
 			}
 			set_local_variable = { name = teq_cg value = var:teq_tmp_grant_in }
 			liege = { change_variable = { name = teq_tmp_grant_in add = local_var:teq_cg } }
@@ -759,7 +788,170 @@ teq_sync_live_payout_sum = {
 	}
 }
 
+# Last settled ledger UI snapshot only; these effects do not change allocation or modifiers.
+teq_audit_clear_title_rows = {
+	if = {
+		limit = { has_variable_list = $ROWS$ }
+		every_in_list = {
+			variable = $ROWS$
+			limit = { var:$OWNER$ ?= scope:teq_audit_reset_title }
+			remove_variable = $OWNER$
+			if = { limit = { has_variable = $AMOUNT$ } remove_variable = $AMOUNT$ }
+		}
+		clear_variable_list = $ROWS$
+	}
+}
+
+teq_audit_clear_snapshot = {
+	hidden_effect = {
+		if = {
+			limit = { OR = { has_variable_list = teq_audit_collect_rows has_variable_list = teq_audit_aid_rows } }
+			save_scope_as = teq_audit_reset_title
+			teq_audit_clear_title_rows = { ROWS = teq_audit_collect_rows OWNER = teq_audit_collect_title AMOUNT = teq_audit_collect_amount }
+			teq_audit_clear_title_rows = { ROWS = teq_audit_aid_rows OWNER = teq_audit_aid_title AMOUNT = teq_audit_aid_amount }
+		}
+		if = {
+			limit = { has_variable = teq_audit_ready }
+			remove_variable = teq_audit_ready
+			remove_variable = teq_audit_collect_other_amount
+			remove_variable = teq_audit_collect_other_count
+			remove_variable = teq_audit_aid_other_amount
+			remove_variable = teq_audit_aid_other_count
+		}
+	}
+}
+
+# Move the previous realm's historical named row into its tail if the character is now captured elsewhere.
+teq_audit_store_row = {
+	save_scope_as = teq_audit_row
+	if = {
+		limit = {
+			has_variable = $OWNER$
+			has_variable = $AMOUNT$
+			NOT = { var:$OWNER$ ?= scope:teq_cfg_title }
+			var:$OWNER$ ?= {
+				has_variable = teq_audit_ready
+				is_target_in_variable_list = { name = $ROWS$ target = scope:teq_audit_row }
+			}
+		}
+		set_local_variable = { name = teq_audit_displaced_amount value = var:$AMOUNT$ }
+		var:$OWNER$ = {
+			remove_list_variable = { name = $ROWS$ target = scope:teq_audit_row }
+			change_variable = { name = $OTHER_AMOUNT$ add = local_var:teq_audit_displaced_amount }
+			change_variable = { name = $OTHER_COUNT$ add = 1 }
+		}
+	}
+	set_variable = { name = $OWNER$ value = scope:teq_cfg_title }
+	set_variable = { name = $AMOUNT$ value = var:$SCRATCH$ }
+	scope:teq_cfg_title = { add_to_variable_list = { name = $ROWS$ target = scope:teq_audit_row } }
+}
+
+
 # --- 核心纯原生校准入口（$PERIOD$ = 1 玩家按月校准，3 AI 按季错峰校准；全流程 0 次 pay_treasury） ---
+
+# Shared prospective/settled aid allocation. Pool and need sums are locals of
+# the caller. One proportional pass, then up to three bounded priority sweeps.
+# Per-recipient minimum applies to combined aid; reserve only what will be used.
+teq_allocate_aid_pool = {
+	hidden_effect = {
+		set_local_variable = { name = teq_quota_left value = local_var:teq_pool }
+		set_local_variable = { name = teq_quota_def value = 0 }
+		set_local_variable = { name = teq_rate_def value = 0 }
+		if = {
+			limit = { local_var:teq_quota_left >= teq_min_grant local_var:teq_sum_def >= teq_min_grant }
+			set_local_variable = { name = teq_quota_def value = { value = local_var:teq_quota_left max = local_var:teq_sum_def min = 0 } }
+			set_local_variable = { name = teq_rate_def value = { value = local_var:teq_quota_def divide = local_var:teq_sum_def max = 1 min = 0 } }
+			change_local_variable = { name = teq_quota_left subtract = local_var:teq_quota_def }
+		}
+		set_local_variable = { name = teq_quota_debt value = 0 }
+		set_local_variable = { name = teq_rate_debt value = 0 }
+		if = {
+			limit = { local_var:teq_quota_left >= teq_min_grant local_var:teq_sum_debt >= teq_min_grant }
+			set_local_variable = { name = teq_quota_debt value = { value = local_var:teq_quota_left max = local_var:teq_sum_debt min = 0 } }
+			set_local_variable = { name = teq_rate_debt value = { value = local_var:teq_quota_debt divide = local_var:teq_sum_debt max = 1 min = 0 } }
+			change_local_variable = { name = teq_quota_left subtract = local_var:teq_quota_debt }
+		}
+		set_local_variable = { name = teq_quota_floor value = 0 }
+		set_local_variable = { name = teq_rate_floor value = 0 }
+		if = {
+			limit = { local_var:teq_quota_left >= teq_min_grant local_var:teq_sum_floor >= teq_min_grant }
+			set_local_variable = { name = teq_quota_floor value = { value = local_var:teq_quota_left max = local_var:teq_sum_floor min = 0 } }
+			set_local_variable = { name = teq_rate_floor value = { value = local_var:teq_quota_floor divide = local_var:teq_sum_floor max = 1 min = 0 } }
+			change_local_variable = { name = teq_quota_left subtract = local_var:teq_quota_floor }
+		}
+		every_in_list = {
+			list = $LIST$
+			limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_own_def has_variable = teq_tmp_own_debt has_variable = teq_tmp_own_floor }
+			set_variable = { name = teq_tmp_plan_def value = 0 }
+			set_local_variable = { name = teq_share_def value = { value = var:teq_tmp_own_def multiply = local_var:teq_rate_def max = local_var:teq_quota_def multiply = 100 floor = yes divide = 100 min = 0 } }
+			set_variable = { name = teq_tmp_plan_debt value = 0 }
+			set_local_variable = { name = teq_share_debt value = { value = var:teq_tmp_own_debt multiply = local_var:teq_rate_debt max = local_var:teq_quota_debt multiply = 100 floor = yes divide = 100 min = 0 } }
+			set_variable = { name = teq_tmp_plan_floor value = 0 }
+			set_local_variable = { name = teq_share_floor value = { value = var:teq_tmp_own_floor multiply = local_var:teq_rate_floor max = local_var:teq_quota_floor multiply = 100 floor = yes divide = 100 min = 0 } }
+			set_local_variable = { name = teq_share_total value = { value = local_var:teq_share_def add = local_var:teq_share_debt add = local_var:teq_share_floor } }
+			if = {
+				limit = { local_var:teq_share_total >= teq_min_grant }
+				set_variable = { name = teq_tmp_plan_def value = local_var:teq_share_def }
+				change_local_variable = { name = teq_quota_def subtract = local_var:teq_share_def }
+				set_variable = { name = teq_tmp_plan_debt value = local_var:teq_share_debt }
+				change_local_variable = { name = teq_quota_debt subtract = local_var:teq_share_debt }
+				set_variable = { name = teq_tmp_plan_floor value = local_var:teq_share_floor }
+				change_local_variable = { name = teq_quota_floor subtract = local_var:teq_share_floor }
+				change_local_variable = { name = teq_pool subtract = local_var:teq_share_total }
+			}
+		}
+
+		# Unassigned quota and rounded dust stay in the pool. Fill outstanding
+		# needs in tier order and stable list order, without issuing tiny new grants.
+		teq_salvage_aid_tier = { LIST = $LIST$ DEMAND = teq_tmp_own_def PLAN = teq_tmp_plan_def }
+		teq_salvage_aid_tier = { LIST = $LIST$ DEMAND = teq_tmp_own_debt PLAN = teq_tmp_plan_debt }
+		teq_salvage_aid_tier = { LIST = $LIST$ DEMAND = teq_tmp_own_floor PLAN = teq_tmp_plan_floor }
+
+		set_local_variable = { name = teq_sub_def value = 0 }
+		set_local_variable = { name = teq_sub_debt value = 0 }
+		set_local_variable = { name = teq_sub_floor value = 0 }
+		set_local_variable = { name = teq_sub_sum value = 0 }
+		set_local_variable = { name = teq_sub_cnt value = 0 }
+		every_in_list = {
+			list = $LIST$
+			limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_own_def has_variable = teq_tmp_own_debt has_variable = teq_tmp_own_floor has_variable = teq_tmp_plan_def has_variable = teq_tmp_plan_debt has_variable = teq_tmp_plan_floor }
+			set_variable = { name = teq_tmp_grant_in value = { value = var:teq_tmp_plan_def add = var:teq_tmp_plan_debt add = var:teq_tmp_plan_floor } }
+			if = {
+				limit = { var:teq_tmp_grant_in >= teq_min_grant }
+				change_local_variable = { name = teq_sub_def add = var:teq_tmp_plan_def }
+				change_local_variable = { name = teq_sub_debt add = var:teq_tmp_plan_debt }
+				change_local_variable = { name = teq_sub_floor add = var:teq_tmp_plan_floor }
+				change_local_variable = { name = teq_sub_sum add = var:teq_tmp_grant_in }
+				change_local_variable = { name = teq_sub_cnt add = 1 }
+			}
+		}
+	}
+}
+
+teq_salvage_aid_tier = {
+	hidden_effect = {
+		if = {
+			limit = { local_var:teq_pool >= 0.01 }
+			every_in_list = {
+				list = $LIST$
+				limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_plan_def has_variable = teq_tmp_plan_debt has_variable = teq_tmp_plan_floor has_variable = $DEMAND$ local_var:teq_pool >= 0.01 var:$DEMAND$ > var:$PLAN$ }
+				set_local_variable = {
+					name = teq_fill
+					value = { value = var:$DEMAND$ subtract = var:$PLAN$ max = local_var:teq_pool multiply = 100 floor = yes divide = 100 min = 0 }
+				}
+				set_local_variable = {
+					name = teq_after_fill
+					value = { value = var:teq_tmp_plan_def add = var:teq_tmp_plan_debt add = var:teq_tmp_plan_floor add = local_var:teq_fill }
+				}
+				if = {
+					limit = { local_var:teq_fill >= 0.01 local_var:teq_after_fill >= teq_min_grant }
+					change_variable = { name = $PLAN$ add = local_var:teq_fill }
+					change_local_variable = { name = teq_pool subtract = local_var:teq_fill }
+				}
+			}
+		}
+	}
+}
 
 teq_settle_realm = {
 	hidden_effect = {
@@ -771,6 +963,15 @@ teq_settle_realm = {
 				limit = { teq_realm_enabled = yes }
 				save_scope_as = teq_top
 				primary_title = { save_scope_as = teq_cfg_title }
+
+				# Explicitly empty lists when startup reuses the outer effect for another realm.
+				every_in_list = { list = teq_el remove_from_list = teq_el }
+				every_in_list = { list = teq_el_c remove_from_list = teq_el_c }
+				every_in_list = { list = teq_el_d remove_from_list = teq_el_d }
+				every_in_list = { list = teq_el_k remove_from_list = teq_el_k }
+				every_in_list = { list = teq_el_e remove_from_list = teq_el_e }
+				every_in_list = { list = teq_audit_collect_candidates remove_from_list = teq_audit_collect_candidates }
+				every_in_list = { list = teq_audit_aid_candidates remove_from_list = teq_audit_aid_candidates }
 
 				teq_clear_v3_grant = yes
 				teq_clear_v3_throttles = yes
@@ -787,6 +988,17 @@ teq_settle_realm = {
 				set_local_variable = { name = teq_sub_sum value = 0 }
 				set_local_variable = { name = teq_sub_cnt value = 0 }
 
+				set_local_variable = { name = teq_audit_enabled value = 0 }
+				if = {
+					limit = {
+						OR = {
+							is_ai = no
+							any_player = { is_vassal_or_below_of = scope:teq_top teq_player_can_see_panel = yes }
+						}
+					}
+					set_local_variable = { name = teq_audit_enabled value = 1 }
+				}
+
 				# Pass 1: 单次遍历校准节流修正，并登记有地封臣三级持续补贴需求（富人 >= 门槛先花自己存款）
 				every_vassal_or_below = {
 					limit = { teq_character_relevant = yes }
@@ -799,6 +1011,11 @@ teq_settle_realm = {
 							change_local_variable = { name = teq_all_saved add = local_var:teq_saved }
 							change_local_variable = { name = teq_col_cnt add = 1 }
 							if = { limit = { liege = scope:teq_top } change_local_variable = { name = teq_top_saved add = local_var:teq_saved } }
+							if = {
+								limit = { local_var:teq_audit_enabled = 1 }
+								set_variable = { name = teq_audit_collect_tmp value = local_var:teq_saved }
+								add_to_temporary_list = teq_audit_collect_candidates
+							}
 						}
 
 						add_to_temporary_list = teq_el
@@ -873,6 +1090,11 @@ teq_settle_realm = {
 							change_local_variable = { name = teq_all_saved add = local_var:teq_saved }
 							change_local_variable = { name = teq_top_saved add = local_var:teq_saved }
 							change_local_variable = { name = teq_col_cnt add = 1 }
+							if = {
+								limit = { local_var:teq_audit_enabled = 1 }
+								set_variable = { name = teq_audit_collect_tmp value = local_var:teq_saved }
+								add_to_temporary_list = teq_audit_collect_candidates
+							}
 						}
 					}
 					else = {
@@ -890,61 +1112,78 @@ teq_settle_realm = {
 					value = { value = local_var:teq_top_saved max = local_var:teq_top_nat min = 0 }
 				}
 
-				set_local_variable = { name = teq_r_def value = 0 }
+				teq_allocate_aid_pool = { LIST = teq_el }
 				if = {
-					limit = { local_var:teq_pool >= teq_min_grant local_var:teq_sum_def >= teq_min_grant }
-					set_local_variable = { name = teq_r_def value = { value = local_var:teq_pool divide = local_var:teq_sum_def min = 0 max = 1 } }
-					set_local_variable = { name = teq_used value = { value = local_var:teq_sum_def multiply = local_var:teq_r_def max = local_var:teq_pool min = 0 } }
-					change_local_variable = { name = teq_pool subtract = local_var:teq_used }
-				}
-				set_local_variable = { name = teq_r_debt value = 0 }
-				if = {
-					limit = { local_var:teq_pool >= teq_min_grant local_var:teq_sum_debt >= teq_min_grant }
-					set_local_variable = { name = teq_r_debt value = { value = local_var:teq_pool divide = local_var:teq_sum_debt min = 0 max = 1 } }
-					set_local_variable = { name = teq_used value = { value = local_var:teq_sum_debt multiply = local_var:teq_r_debt max = local_var:teq_pool min = 0 } }
-					change_local_variable = { name = teq_pool subtract = local_var:teq_used }
-				}
-				set_local_variable = { name = teq_r_floor value = 0 }
-				if = {
-					limit = { local_var:teq_pool >= teq_min_grant local_var:teq_sum_floor >= teq_min_grant }
-					set_local_variable = { name = teq_r_floor value = { value = local_var:teq_pool divide = local_var:teq_sum_floor min = 0 max = 1 } }
-					set_local_variable = { name = teq_used value = { value = local_var:teq_sum_floor multiply = local_var:teq_r_floor max = local_var:teq_pool min = 0 } }
-					change_local_variable = { name = teq_pool subtract = local_var:teq_used }
-				}
-
-				every_in_list = {
-					list = teq_el
-					set_local_variable = { name = teq_gd value = { value = var:teq_tmp_own_def multiply = local_var:teq_r_def multiply = 100 floor = yes divide = 100 min = 0 } }
-					set_local_variable = { name = teq_gdb value = { value = var:teq_tmp_own_debt multiply = local_var:teq_r_debt multiply = 100 floor = yes divide = 100 min = 0 } }
-					set_local_variable = { name = teq_gfl value = { value = var:teq_tmp_own_floor multiply = local_var:teq_r_floor multiply = 100 floor = yes divide = 100 min = 0 } }
-					set_local_variable = { name = teq_gsum value = { value = local_var:teq_gd add = local_var:teq_gdb add = local_var:teq_gfl min = 0 } }
-					if = {
-						limit = { local_var:teq_gsum >= teq_min_grant }
-						set_variable = { name = teq_tmp_grant_in value = local_var:teq_gsum }
-						change_local_variable = { name = teq_sub_def add = local_var:teq_gd }
-						change_local_variable = { name = teq_sub_debt add = local_var:teq_gdb }
-						change_local_variable = { name = teq_sub_floor add = local_var:teq_gfl }
-						change_local_variable = { name = teq_sub_sum add = local_var:teq_gsum }
-						change_local_variable = { name = teq_sub_cnt add = 1 }
+					limit = { local_var:teq_audit_enabled = 1 }
+					every_in_list = {
+						list = teq_el
+						limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_grant_in var:teq_tmp_grant_in >= teq_min_grant }
+						# This is the personal grant before the onward-payment rollup.
+						set_variable = { name = teq_audit_aid_tmp value = var:teq_tmp_grant_in }
+						add_to_temporary_list = teq_audit_aid_candidates
 					}
 				}
 
 				# Pass 2: 单次自底向上树形净零汇总（County -> Duchy -> Kingdom -> Empire）
-				every_in_list = { list = teq_el_c teq_rollup_grant = yes }
-				every_in_list = { list = teq_el_d teq_rollup_grant = yes }
-				every_in_list = { list = teq_el_k teq_rollup_grant = yes }
-				every_in_list = { list = teq_el_e teq_rollup_grant = yes }
+				every_in_list = { list = teq_el_c limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_grant_in } teq_rollup_grant = yes }
+				every_in_list = { list = teq_el_d limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_grant_in } teq_rollup_grant = yes }
+				every_in_list = { list = teq_el_k limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_grant_in } teq_rollup_grant = yes }
+				every_in_list = { list = teq_el_e limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_grant_in } teq_rollup_grant = yes }
 
 				# Pass 3: 脏阈值写回 teq_need_grant + 同步直属领主真实 teq_last_payout_sum + 清空临时变量
-				every_in_list = { list = teq_el teq_apply_grant_diff = yes }
+				every_in_list = { list = teq_el limit = { top_liege = scope:teq_top has_variable = teq_tmp_el has_variable = teq_tmp_grant_in } teq_apply_grant_diff = yes }
 				teq_sync_live_payout_sum = yes
-				every_in_list = { list = teq_el_e teq_sync_live_payout_sum = yes }
-				every_in_list = { list = teq_el_k teq_sync_live_payout_sum = yes }
-				every_in_list = { list = teq_el_d teq_sync_live_payout_sum = yes }
-				every_in_list = { list = teq_el_c if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum } }
-				every_in_list = { list = teq_el teq_clear_scratch_vars = yes }
+				every_in_list = { list = teq_el_e limit = { top_liege = scope:teq_top has_variable = teq_tmp_el } teq_sync_live_payout_sum = yes }
+				every_in_list = { list = teq_el_k limit = { top_liege = scope:teq_top has_variable = teq_tmp_el } teq_sync_live_payout_sum = yes }
+				every_in_list = { list = teq_el_d limit = { top_liege = scope:teq_top has_variable = teq_tmp_el } teq_sync_live_payout_sum = yes }
+				every_in_list = { list = teq_el_c limit = { top_liege = scope:teq_top has_variable = teq_tmp_el } if = { limit = { has_variable = teq_last_payout_sum } remove_variable = teq_last_payout_sum } }
+				every_in_list = { list = teq_el limit = { top_liege = scope:teq_top has_variable = teq_tmp_el } teq_clear_scratch_vars = yes }
 
 				set_local_variable = { name = teq_net_cen value = { value = local_var:teq_all_saved subtract = local_var:teq_sub_sum min = 0 } }
+				scope:teq_cfg_title = { teq_audit_clear_snapshot = yes }
+				if = {
+					limit = { local_var:teq_audit_enabled = 1 }
+					set_local_variable = { name = teq_audit_collect_shown_sum value = 0 }
+					set_local_variable = { name = teq_audit_collect_shown_count value = 0 }
+					if = {
+						limit = { local_var:teq_col_cnt > 0 }
+						ordered_in_list = {
+							list = teq_audit_collect_candidates
+							limit = { top_liege = scope:teq_top has_variable = teq_audit_collect_tmp }
+							order_by = { value = var:teq_audit_collect_tmp }
+							max = 8
+							check_range_bounds = no
+							change_local_variable = { name = teq_audit_collect_shown_sum add = var:teq_audit_collect_tmp }
+							change_local_variable = { name = teq_audit_collect_shown_count add = 1 }
+							teq_audit_store_row = {
+								ROWS = teq_audit_collect_rows OWNER = teq_audit_collect_title
+								AMOUNT = teq_audit_collect_amount SCRATCH = teq_audit_collect_tmp
+								OTHER_AMOUNT = teq_audit_collect_other_amount OTHER_COUNT = teq_audit_collect_other_count
+							}
+						}
+						every_in_list = { list = teq_audit_collect_candidates limit = { top_liege = scope:teq_top has_variable = teq_audit_collect_tmp } remove_variable = teq_audit_collect_tmp }
+					}
+					set_local_variable = { name = teq_audit_aid_shown_sum value = 0 }
+					set_local_variable = { name = teq_audit_aid_shown_count value = 0 }
+					if = {
+						limit = { local_var:teq_sub_cnt > 0 }
+						ordered_in_list = {
+							list = teq_audit_aid_candidates
+							limit = { top_liege = scope:teq_top has_variable = teq_audit_aid_tmp }
+							order_by = { value = var:teq_audit_aid_tmp }
+							max = 8
+							check_range_bounds = no
+							change_local_variable = { name = teq_audit_aid_shown_sum add = var:teq_audit_aid_tmp }
+							change_local_variable = { name = teq_audit_aid_shown_count add = 1 }
+							teq_audit_store_row = {
+								ROWS = teq_audit_aid_rows OWNER = teq_audit_aid_title
+								AMOUNT = teq_audit_aid_amount SCRATCH = teq_audit_aid_tmp
+								OTHER_AMOUNT = teq_audit_aid_other_amount OTHER_COUNT = teq_audit_aid_other_count
+							}
+						}
+						every_in_list = { list = teq_audit_aid_candidates limit = { top_liege = scope:teq_top has_variable = teq_audit_aid_tmp } remove_variable = teq_audit_aid_tmp }
+					}
+				}
 				scope:teq_cfg_title = {
 					set_variable = { name = teq_stat_collected value = local_var:teq_all_saved }
 					set_variable = { name = teq_stat_collected_cnt value = local_var:teq_col_cnt }
@@ -955,6 +1194,14 @@ teq_settle_realm = {
 					set_variable = { name = teq_stat_sub_floor value = local_var:teq_sub_floor }
 					set_variable = { name = teq_stat_central value = local_var:teq_net_cen }
 					set_variable = { name = teq_stat_months value = $PERIOD$ }
+					if = {
+						limit = { local_var:teq_audit_enabled = 1 }
+						set_variable = { name = teq_audit_collect_other_amount value = { value = local_var:teq_all_saved subtract = local_var:teq_audit_collect_shown_sum min = 0 } }
+						set_variable = { name = teq_audit_collect_other_count value = { value = local_var:teq_col_cnt subtract = local_var:teq_audit_collect_shown_count min = 0 } }
+						set_variable = { name = teq_audit_aid_other_amount value = { value = local_var:teq_sub_sum subtract = local_var:teq_audit_aid_shown_sum min = 0 } }
+						set_variable = { name = teq_audit_aid_other_count value = { value = local_var:teq_sub_cnt subtract = local_var:teq_audit_aid_shown_count min = 0 } }
+						set_variable = { name = teq_audit_ready value = 1 }
+					}
 					if = { limit = { has_variable = teq_ui_dirty } remove_variable = teq_ui_dirty }
 				}
 				if = { limit = { is_ai = no } teq_preview_realm = yes }

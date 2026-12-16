@@ -1,4 +1,4 @@
-# 国库统筹财政 / Treasury Equalization (`v3.0.0`)
+# 国库统筹财政 / Treasury Equalization (`v3.1.0`)
 
 适用于 **Crusader Kings III 1.21+**，全面轻量化重构：**100% 沿用原版税制与封臣契约 · 纯原生月度现金流修正（悬停可见，全 Mod 0 次 `pay_treasury`）**。  
 专注具备原生「封臣津贴」的 4 大官僚国库政体：**天朝制、行政制、贤能制、草原行政**（商业共和、教会国库及非国库最高领主自动跳过并隐藏分页，保持 100% 原版；保留 `teq_adapter_uses_vassal_allowance` 第三方兼容钩子）。
