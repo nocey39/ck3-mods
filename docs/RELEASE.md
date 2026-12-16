@@ -11,6 +11,7 @@
 | 仓库目录 | 游戏部署目录（`<CK3_MOD_DIR>/`） | 上传清单（`<STEAM_UPLOADER>/manifests/ck3/`） | 创意工坊 ID |
 | --- | --- | --- | --- |
 | `domicile_auto_upgrade` | `auto_construction_assistant_fixed` | `auto_construction` | `3811920217` |
+| `auto_construction_estate_architect_patch` | `auto_construction_estate_architect_patch` | `auto_construction_estate_architect_patch` | `3814660223` |
 | `army_auto` | `army_auto` | `army_auto` | `3826772854` |
 | `court_auto` | `court_auto` | `court_auto` | `3821363548` |
 | `dejure_auto` | `dejure_auto` | `dejure_auto` | `3825776871` |

@@ -10,7 +10,7 @@
 |---|---|---|
 | all_dynasty_legacies | 1.2.1 | — |
 | army_auto | 0.15.5 | 3826772854 |
-| auto_construction_estate_architect_patch | 0.2.0 | 3814660223 |
+| auto_construction_estate_architect_patch | 0.3.0 | 3814660223 |
 | court_auto | 1.8.2 | 3821363548 |
 | court_pro | 1.21.0.3-update.1 | 3698328105 |
 | culture_faith_reforged | 2.1.4 | 3692433159 |
