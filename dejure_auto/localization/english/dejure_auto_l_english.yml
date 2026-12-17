@@ -59,7 +59,7 @@
  dejure_auto_res_500:0 "500"
  dejure_auto_res_1000:0 "1000"
  dejure_auto_res_2000:0 "2000"
- dejure_auto_title_cost_help:0 "Base creation/usurpation cost: Duchy 150, Kingdom 300, Empire 600 (paid from Treasury or Gold per government; Free waives cost). Respects your reserve floor; granting titles is always free."
+ dejure_auto_title_cost_help:0 "Base creation/usurpation cost: Duchy 150, Kingdom 300, Empire 600 (paid from Treasury or Gold per government). Free waives cost and ignores the reserve floor; paid tiers respect your reserve floor. Granting titles is always free."
 
  dejure_auto_status_off:0 "Paused (all modules off)"
  dejure_auto_status_waiting:0 "Active · Next check next month"
@@ -70,7 +70,7 @@
  dejure_auto_check_now:0 "Organize now"
  dejure_auto_check_help:0 "Immediately runs all enabled de jure, title creation/granting, and vassal unification passes (50 de jure, 5 creations, 20 combined title actions per pass)."
  dejure_auto_result_help:0 "See Details for full title lists.\nNo recipient [GetPlayer.MakeScope.Var('dejure_auto_unassigned').GetValue|0] · Conflicts [GetPlayer.MakeScope.Var('dejure_auto_conflicts').GetValue|0] · Last county kept [GetPlayer.MakeScope.Var('dejure_auto_last_county_kept').GetValue|0] · Domain returned [GetPlayer.MakeScope.Var('dejure_auto_last_player_counties').GetValue|0]"
- dejure_auto_title_result_help:0 "Last pass: created [GetPlayer.MakeScope.Var('dejure_auto_title_created').GetValue|0] · granted [GetPlayer.MakeScope.Var('dejure_auto_title_granted').GetValue|0] · spent [GetPlayer.MakeScope.Var('dejure_auto_title_paid').GetValue|0]\nWaiting [GetPlayer.MakeScope.Var('dejure_auto_title_waiting').GetValue|0] · Unconfirmed [GetPlayer.MakeScope.Var('dejure_auto_title_failed').GetValue|0]\nUnified (Faith/Culture/Gov): [GetPlayer.MakeScope.Var('dejure_auto_unify_force_faith_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_force_culture_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_government_done').GetValue|0]"
+ dejure_auto_title_result_help:0 "Last pass: created [GetPlayer.MakeScope.Var('dejure_auto_title_created').GetValue|0] · granted [GetPlayer.MakeScope.Var('dejure_auto_title_granted').GetValue|0] · spent [GetPlayer.MakeScope.Var('dejure_auto_title_paid').GetValue|0]\nLow funds (incl. reserve) [GetPlayer.MakeScope.Var('dejure_auto_feedback_n_funds').GetValue|0] · Waiting [GetPlayer.MakeScope.Var('dejure_auto_title_waiting').GetValue|0] · Unconfirmed [GetPlayer.MakeScope.Var('dejure_auto_title_failed').GetValue|0]\nUnified (Faith/Culture/Gov): [GetPlayer.MakeScope.Var('dejure_auto_unify_force_faith_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_force_culture_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_government_done').GetValue|0]"
 
  dejure_auto_report_title:0 "Last organization details"
  dejure_auto_report_back:0 "Back to settings"

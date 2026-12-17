@@ -59,7 +59,7 @@
  dejure_auto_res_500:0 "500"
  dejure_auto_res_1000:0 "1000"
  dejure_auto_res_2000:0 "2000"
- dejure_auto_title_cost_help:0 "创建/篡夺基础费用：公国 150、王国 300、帝国 600（按政体扣国库或金币，免费不扣款）。扣费前严格保留所选资金底线；分封本身不收费。"
+ dejure_auto_title_cost_help:0 "创建/篡夺基础费用：公国 150、王国 300、帝国 600（按政体扣国库或金币）。选「免费」不扣款且不受保留资金限制；其余收费档位会严格保留所选资金底线。分封本身不收费。"
 
  dejure_auto_status_off:0 "已暂停（全部功能关闭）"
  dejure_auto_status_waiting:0 "已启用 · 等待下月检查"
@@ -70,7 +70,7 @@
  dejure_auto_check_now:0 "立即整理"
  dejure_auto_check_help:0 "立即执行所有已开启的领地治理、建封与封臣归化功能。每轮归整上限 50 次、创建上限 5 个、建封合计上限 20 次。"
  dejure_auto_result_help:0 "详见「明细」。\n无接收者 [GetPlayer.MakeScope.Var('dejure_auto_unassigned').GetValue|0] · 支系冲突 [GetPlayer.MakeScope.Var('dejure_auto_conflicts').GetValue|0] · 末领保护 [GetPlayer.MakeScope.Var('dejure_auto_last_county_kept').GetValue|0] · 直辖转出 [GetPlayer.MakeScope.Var('dejure_auto_last_player_counties').GetValue|0]"
- dejure_auto_title_result_help:0 "上次建封：创建 [GetPlayer.MakeScope.Var('dejure_auto_title_created').GetValue|0] · 分封 [GetPlayer.MakeScope.Var('dejure_auto_title_granted').GetValue|0] · 支出 [GetPlayer.MakeScope.Var('dejure_auto_title_paid').GetValue|0]\n暂缓 [GetPlayer.MakeScope.Var('dejure_auto_title_waiting').GetValue|0] · 未确认 [GetPlayer.MakeScope.Var('dejure_auto_title_failed').GetValue|0]\n归化（信仰/文化/政体）：[GetPlayer.MakeScope.Var('dejure_auto_unify_force_faith_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_force_culture_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_government_done').GetValue|0]"
+ dejure_auto_title_result_help:0 "上次建封：创建 [GetPlayer.MakeScope.Var('dejure_auto_title_created').GetValue|0] · 分封 [GetPlayer.MakeScope.Var('dejure_auto_title_granted').GetValue|0] · 支出 [GetPlayer.MakeScope.Var('dejure_auto_title_paid').GetValue|0]\n缺资（含保留资金）[GetPlayer.MakeScope.Var('dejure_auto_feedback_n_funds').GetValue|0] · 暂缓 [GetPlayer.MakeScope.Var('dejure_auto_title_waiting').GetValue|0] · 未确认 [GetPlayer.MakeScope.Var('dejure_auto_title_failed').GetValue|0]\n归化（信仰/文化/政体）：[GetPlayer.MakeScope.Var('dejure_auto_unify_force_faith_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_force_culture_done').GetValue|0] / [GetPlayer.MakeScope.Var('dejure_auto_unify_government_done').GetValue|0]"
 
  dejure_auto_report_title:0 "上次整理明细"
  dejure_auto_report_back:0 "返回设置"

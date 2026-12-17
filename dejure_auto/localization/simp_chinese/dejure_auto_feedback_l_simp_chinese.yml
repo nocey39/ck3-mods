@@ -1,5 +1,6 @@
 ﻿l_simp_chinese:
  dejure_auto_feedback_short:0 "上次：创建 [GetPlayer.MakeScope.Var('dejure_auto_feedback_created').GetValue|0] · 授予头衔 [GetPlayer.MakeScope.Var('dejure_auto_feedback_granted').GetValue|0] · 归整 [GetPlayer.MakeScope.Var('dejure_auto_feedback_organized').GetValue|0]"
+ dejure_auto_feedback_short_funds:0 "上次：创建 [GetPlayer.MakeScope.Var('dejure_auto_feedback_created').GetValue|0]（缺资 [GetPlayer.MakeScope.Var('dejure_auto_feedback_n_funds').GetValue|0]） · 授予 [GetPlayer.MakeScope.Var('dejure_auto_feedback_granted').GetValue|0] · 归整 [GetPlayer.MakeScope.Var('dejure_auto_feedback_organized').GetValue|0]"
  dejure_auto_feedback_no_history:0 "本版尚无执行记录；旧版明细如有则仍保留。"
  dejure_auto_feedback_history_heading:0 "上次执行 · 历史结果"
  dejure_auto_feedback_history_hint:0 "此处记录实际执行，与当前保护名单分开。打开窗口、改保留或应用规则不会生成一次执行记录。"

@@ -192,4 +192,15 @@ console.log(`[PASS] Zero write-only variables across ${writtenVars.size} variabl
   console.log(`[PASS] Game rules parity verified (${ruleCount} rules, ${definedOptions.size} options, 100% localized & wired).`);
 }
 
+// 6. Title creation regressions: no max=1 truncation on alert loops & free fee bypasses reserve
+{
+  const titlesClean = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/dejure_auto_titles.txt'), 'utf8'));
+  assert.ok(!/\bordered_alert_(?:creatable|usurpable)_title\b/.test(titlesClean), 'Use every_alert_*_title to avoid ordered_* default max=1 truncation');
+  assert.strictEqual((titlesClean.match(/\bevery_alert_creatable_title\b/g) || []).length, 3, 'Expected 3 every_alert_creatable_title passes (duchy/kingdom/empire)');
+  assert.strictEqual((titlesClean.match(/\bevery_alert_usurpable_title\b/g) || []).length, 3, 'Expected 3 every_alert_usurpable_title passes (duchy/kingdom/empire)');
+  assert.strictEqual((titlesClean.match(/var:dejure_auto_title_fee\s*<=\s*0/g) || []).length, 4, 'All 4 create/usurp effects must bypass reserve when fee=0 (Free)');
+  assert.strictEqual((titlesClean.match(/var:dejure_auto_title_fee\s*>\s*0/g) || []).length, 4, 'All 4 create/usurp effects must only record low-funds when fee>0');
+  console.log('[PASS] Title creation loop & free-tier reserve bypass regressions verified.');
+}
+
 console.log('ALL CHECKS PASSED (exit 0).');

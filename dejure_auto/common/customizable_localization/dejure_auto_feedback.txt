@@ -1,4 +1,5 @@
 ﻿dejure_auto_feedback_short_text = { type = character
+    text = { trigger = { has_variable = dejure_auto_feedback_checked has_variable = dejure_auto_feedback_n_funds var:dejure_auto_feedback_n_funds > 0 } localization_key = dejure_auto_feedback_short_funds }
     text = { trigger = { has_variable = dejure_auto_feedback_checked } localization_key = dejure_auto_feedback_short }
     text = { localization_key = dejure_auto_feedback_no_history }
 }

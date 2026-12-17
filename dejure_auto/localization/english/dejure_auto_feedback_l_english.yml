@@ -1,5 +1,6 @@
 ﻿l_english:
  dejure_auto_feedback_short:0 "Last: create [GetPlayer.MakeScope.Var('dejure_auto_feedback_created').GetValue|0] | grant [GetPlayer.MakeScope.Var('dejure_auto_feedback_granted').GetValue|0] | organize [GetPlayer.MakeScope.Var('dejure_auto_feedback_organized').GetValue|0]"
+ dejure_auto_feedback_short_funds:0 "Last: create [GetPlayer.MakeScope.Var('dejure_auto_feedback_created').GetValue|0] (low funds [GetPlayer.MakeScope.Var('dejure_auto_feedback_n_funds').GetValue|0]) | grant [GetPlayer.MakeScope.Var('dejure_auto_feedback_granted').GetValue|0] | organize [GetPlayer.MakeScope.Var('dejure_auto_feedback_organized').GetValue|0]"
  dejure_auto_feedback_no_history:0 "No execution recorded by this version; older details, if any, remain below."
  dejure_auto_feedback_history_heading:0 "Last execution · historical results"
  dejure_auto_feedback_history_hint:0 "Execution history is separate from current protection. Opening settings, editing protection or importing rules does not record an execution."
