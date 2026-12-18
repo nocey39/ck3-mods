@@ -481,6 +481,19 @@ dau_upgrade_clear_province_effect = {
 
 # Root = 省份。把基础报价叠加角色原版建造花费修正（modifier_value，可开关）与玩家花费档位（0%~100%），换算成五种实际扣款预算。
 dau_upgrade_compute_cost_effect = {
+	# 免费仍校验原始报价和开工资格，五种实际费用直接归零，跳过角色折扣计算。
+	if = {
+		limit = { scope:dau_land_payer = { var:dau_up_cost_percent = 0 } }
+		set_variable = { name = dau_land_c_gold value = 0 }
+		set_variable = { name = dau_land_c_treasury value = 0 }
+		set_variable = { name = dau_land_c_prestige value = 0 }
+		set_variable = { name = dau_land_c_piety value = 0 }
+		set_variable = { name = dau_land_c_influence value = 0 }
+	}
+	else = { dau_upgrade_compute_paid_cost_effect = yes }
+}
+
+dau_upgrade_compute_paid_cost_effect = {
 	set_variable = {
 		name = dau_land_c_prestige
 		value = {
@@ -580,11 +593,6 @@ dau_upgrade_rate_candidate_effect = {
 			exists = barony.trade_market.trade_market_owner
 		}
 		dau_market_evaluate_effect = yes
-	}
-
-	save_scope_value_as = {
-		name = dau_size_lead
-		value = { value = province_size_baseline subtract = province_size }
 	}
 
 	# Food first. Local shortage is an additional signal, never inferred from size decline.
@@ -1168,6 +1176,12 @@ dau_upgrade_store_candidate_effect = {
 
 # Root = 省份。单遍合并扫描：一次 every_building_type 同时评估升级、新建区划与新建普通建筑（替代旧版 3 次全目录遍历）。
 dau_upgrade_scan_all_effect = {
+	# 同一省份的规模差在候选比较期间不变。
+	save_scope_value_as = {
+		name = dau_size_lead
+		value = { value = province_size_baseline subtract = province_size }
+	}
+
 	if = {
 		limit = {
 			scope:dau_up_payer = {
@@ -1180,19 +1194,18 @@ dau_upgrade_scan_all_effect = {
 			}
 		}
 		every_building_type = {
-			save_scope_as = dau_native_building
+			# 省份中的 prev 即当前建筑类型。只为可开工的升级和普通新建筑保存作用域。
 			if = {
 				limit = {
 					has_previous_building_level = yes
 					scope:dau_up_payer = { var:dau_up_allow_upgrades = 1 }
 				}
-				scope:dau_land_province = {
+				if = {
+					limit = { scope:dau_land_province = { can_start_building_construction_for_owner = prev } }
+					save_scope_as = dau_native_building
 					if = {
-						limit = {
-							can_start_building_construction_for_owner = scope:dau_native_building
-							dau_upgrade_not_trade_post_building_trigger = yes
-						}
-						scope:dau_native_building = { dau_upgrade_consider_candidate_effect = { IS_NEW = 0 } }
+						limit = { scope:dau_land_province = { dau_upgrade_not_trade_post_building_trigger = yes } }
+						dau_upgrade_consider_candidate_effect = { IS_NEW = 0 }
 					}
 				}
 			}
@@ -1207,6 +1220,8 @@ dau_upgrade_scan_all_effect = {
 						}
 					}
 				}
+				# 空槽区划的额外资格检查也依赖当前建筑类型。
+				save_scope_as = dau_native_building
 				scope:dau_land_province = {
 					if = {
 						limit = {
@@ -1225,13 +1240,12 @@ dau_upgrade_scan_all_effect = {
 					is_district_type = no
 					scope:dau_up_payer = { var:dau_up_allow_new_buildings = 1 }
 				}
-				scope:dau_land_province = {
+				if = {
+					limit = { scope:dau_land_province = { can_start_building_construction_for_owner = prev } }
+					save_scope_as = dau_native_building
 					if = {
-						limit = {
-							can_start_building_construction_for_owner = scope:dau_native_building
-							dau_upgrade_not_trade_post_building_trigger = yes
-						}
-						scope:dau_native_building = { dau_upgrade_consider_candidate_effect = { IS_NEW = 1 } }
+						limit = { scope:dau_land_province = { dau_upgrade_not_trade_post_building_trigger = yes } }
+						dau_upgrade_consider_candidate_effect = { IS_NEW = 1 }
 					}
 				}
 			}
@@ -2207,6 +2221,7 @@ dau_upgrade_rebuild_kingdom_pool_effect = {
 			limit = {
 				scope:dau_up_cap_kingdom = {
 					any_in_de_jure_hierarchy = {
+						continue = { tier > tier_county }
 						tier = tier_county
 						exists = holder
 						holder = {
@@ -2257,37 +2272,44 @@ dau_upgrade_rebuild_kingdom_pool_effect = {
 	}
 }
 
+# 延迟事件会继承上轮保存的作用域。每次都从现有列表取首项，已出队的旧目标不能阻止轮转。
+# Root = 付款角色。POOL = kingdom / duchy / orphan。取头不出队，扫描未完时下轮仍从同一项续扫。
+dau_upgrade_select_pool_head_effect = {
+	remove_variable = dau_up_cur_$POOL$
+	every_in_list = {
+		variable = dau_up_$POOL$_pool
+		scope:dau_up_payer = {
+			if = {
+				limit = { NOT = { has_variable = dau_up_cur_$POOL$ } }
+				set_variable = { name = dau_up_cur_$POOL$ value = prev }
+			}
+		}
+	}
+}
+
 # Root = 付款角色。从王国池头部弹出 1 个法理王国，展开其下包含我方封臣领地的法理公国池。
 dau_upgrade_advance_kingdom_effect = {
 	clear_variable_list = dau_up_duchy_pool
 	remove_variable = dau_up_cur_duchy
-	clear_saved_scope = dau_up_next_kingdom
-
-	every_in_list = {
-		variable = dau_up_kingdom_pool
-		if = {
-			limit = { NOT = { exists = scope:dau_up_next_kingdom } }
-			save_scope_as = dau_up_next_kingdom
-		}
-	}
+	dau_upgrade_select_pool_head_effect = { POOL = kingdom }
 
 	if = {
-		limit = { exists = scope:dau_up_next_kingdom }
-		remove_list_variable = { name = dau_up_kingdom_pool target = scope:dau_up_next_kingdom }
-		set_variable = { name = dau_up_cur_kingdom value = scope:dau_up_next_kingdom }
+		limit = { exists = var:dau_up_cur_kingdom }
+		remove_list_variable = { name = dau_up_kingdom_pool target = var:dau_up_cur_kingdom }
 
 		# 首都所在法理公国若属于当前王国且有我方封臣县，排在首位
 		if = {
 			limit = {
 				exists = capital_county.duchy
 				exists = capital_county.kingdom
-				capital_county.kingdom = scope:dau_up_next_kingdom
+				capital_county.kingdom = var:dau_up_cur_kingdom
 			}
 			capital_county.duchy = { save_scope_as = dau_up_cap_duchy }
 			if = {
 				limit = {
 					scope:dau_up_cap_duchy = {
 						any_in_de_jure_hierarchy = {
+							continue = { tier > tier_county }
 							tier = tier_county
 							exists = holder
 							holder = {
@@ -2302,11 +2324,13 @@ dau_upgrade_advance_kingdom_effect = {
 		}
 
 		# 遍历该法理王国下的所有法理公国，仅将含我方封臣县的公国入队
-		scope:dau_up_next_kingdom = {
+		var:dau_up_cur_kingdom = {
 			every_in_de_jure_hierarchy = {
+				continue = { tier > tier_duchy }
 				limit = {
 					tier = tier_duchy
 					any_in_de_jure_hierarchy = {
+						continue = { tier > tier_county }
 						tier = tier_county
 						exists = holder
 						holder = {
@@ -2376,17 +2400,10 @@ dau_upgrade_scan_vassal_pool_effect = {
 			else_if = {
 				limit = { dau_upgrade_has_orphan_pool_trigger = yes }
 				change_variable = { name = dau_up_duchies_tried add = 1 }
-				clear_saved_scope = dau_up_next_orphan
-				every_in_list = {
-					variable = dau_up_orphan_pool
-					if = {
-						limit = { NOT = { exists = scope:dau_up_next_orphan } }
-						save_scope_as = dau_up_next_orphan
-					}
-				}
+				dau_upgrade_select_pool_head_effect = { POOL = orphan }
 				if = {
-					limit = { exists = scope:dau_up_next_orphan }
-					scope:dau_up_next_orphan = {
+					limit = { exists = var:dau_up_cur_orphan }
+					var:dau_up_cur_orphan = {
 						if = {
 							limit = {
 								exists = holder
@@ -2427,9 +2444,10 @@ dau_upgrade_scan_vassal_pool_effect = {
 						# Another queue may follow in the same slice. Keep the shared scan budget.
 						set_variable = { name = dau_cursor_vassal value = 0 }
 						set_variable = { name = dau_skip_positions value = 0 }
-						remove_list_variable = { name = dau_up_orphan_pool target = scope:dau_up_next_orphan }
+						remove_list_variable = { name = dau_up_orphan_pool target = var:dau_up_cur_orphan }
 					}
 				}
+				remove_variable = dau_up_cur_orphan
 			}
 			else_if = {
 				limit = { NOT = { has_variable = dau_up_pool_rebuilt } }
@@ -2459,19 +2477,12 @@ dau_upgrade_scan_vassal_pool_effect = {
 				var:dau_up_last_count < var:dau_up_batch
 			}
 			change_variable = { name = dau_up_duchies_tried add = 1 }
-			clear_saved_scope = dau_up_next_duchy
-			every_in_list = {
-				variable = dau_up_duchy_pool
-				if = {
-					limit = { NOT = { exists = scope:dau_up_next_duchy } }
-					save_scope_as = dau_up_next_duchy
-				}
-			}
+			dau_upgrade_select_pool_head_effect = { POOL = duchy }
 			if = {
-				limit = { exists = scope:dau_up_next_duchy }
-				set_variable = { name = dau_up_cur_duchy value = scope:dau_up_next_duchy }
-				scope:dau_up_next_duchy = {
+				limit = { exists = var:dau_up_cur_duchy }
+				var:dau_up_cur_duchy = {
 					every_in_de_jure_hierarchy = {
+						continue = { tier > tier_county }
 						limit = {
 							tier = tier_county
 							exists = holder
@@ -2513,7 +2524,7 @@ dau_upgrade_scan_vassal_pool_effect = {
 					# Another queue may follow in the same slice. Keep the shared scan budget.
 					set_variable = { name = dau_cursor_vassal value = 0 }
 					set_variable = { name = dau_skip_positions value = 0 }
-					remove_list_variable = { name = dau_up_duchy_pool target = scope:dau_up_next_duchy }
+					remove_list_variable = { name = dau_up_duchy_pool target = var:dau_up_cur_duchy }
 					if = {
 						limit = { NOT = { dau_upgrade_has_duchy_pool_trigger = yes } }
 						change_variable = { name = dau_up_pool_k_done add = 1 }

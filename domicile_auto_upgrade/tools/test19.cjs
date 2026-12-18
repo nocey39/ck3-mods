@@ -45,6 +45,7 @@ function run(code,s,vars={}){
    else if(key==='add')n+=a
    else if(key==='subtract')n-=a
    else if(key==='multiply')n*=a
+   else if(key==='divide')n/=a
    else if(key==='min')n=Math.max(n,a)
    else if(key==='max')n=Math.min(n,a)
    else throw Error(key)
@@ -52,9 +53,11 @@ function run(code,s,vars={}){
   apply(x)
   return n
  }
+ if(x==='prev')return vars.prev
  x=sub(x);if(x.startsWith('county.')||x.startsWith('province_size')||x.startsWith('define:')||x==='total_monthly_tax_income')return s[x];if(x.startsWith('scope:'))return s[x];if(x.startsWith('var:'))return s[x.slice(4)];return isNaN(x)?x:+x}
  function ok(nodes){return nodes.every(([k,o,v])=>{
  // Scope transitions are mocked for the isolated single-market fixtures below.
+ if(k==='dau_land_uses_treasury_trigger')return s.useTreasury
  if(k==='rite')return !!s.noMeat
  if(k==='exists')return v==='county'||((v==='barony.trade_market.trade_market_owner'||v==='barony.trade_market'||v==='scope:dau_market'||v==='scope:dau_market_anchor')&&s.hasMarket!==false)
  if(k==='scope:dau_land_payer'||k==='scope:dau_native_building'&&Array.isArray(v))return ok(v)
@@ -94,7 +97,18 @@ function run(code,s,vars={}){
  else if(k==='dau_local_food_effect'){
   if(localFood.includes('building_type:'+s.id+' = {'))run(parse(block(localFood,'building_type:'+s.id)),s)
  }
- else if(k==='scope:dau_market_anchor')run(v,s,vars)
+ else if(k==='scope:dau_market_anchor'||k==='scope:dau_up_payer')run(v,s,vars)
+ else if(k==='every_in_list'){
+  const [[field,,list],...body]=v
+  assert.equal(field,'variable')
+  for(const prev of s[sub(list)])run(body,s,{...vars,prev})
+ }
+ else if(k==='remove_list_variable'){
+  const list=s[sub(v[0][2])],i=list.indexOf(val(v[1][2]))
+  assert(i>=0,'removed a title outside the current pool')
+  list.splice(i,1)
+ }
+ else if(k==='dau_upgrade_compute_paid_cost_effect')run(paidCost,s,vars)
  else if(k==='add_to_variable_list')(s[v[0][2]]??=[]).push(v[1][2])
  else if(k.startsWith('dau_market_check_'))run(parse(block(market,k)),s,Object.fromEntries(v.map(([name,,x])=>[name,x])))
  else if(k==='remove_variable')delete s[sub(v)]
@@ -146,6 +160,49 @@ for(const [,LANE,n] of land.matchAll(/dau_begin_slice_effect = \{ LANE = (\w+) L
  }
  console.log(LANE,n,'scan limit and cursor coverage OK')
 }
+
+// A delayed tick can still carry a title that the previous tick already removed.
+// Exercise the script's actual selection and removal, including a partially scanned head.
+const pickHead=parse(block(land,'dau_upgrade_select_pool_head_effect'))
+assert(!land.includes('scope:dau_up_next_'))
+for(const POOL of ['kingdom','duchy','orphan']){
+ const list='dau_up_'+POOL+'_pool',cur='dau_up_cur_'+POOL
+ const caller=block(land,POOL==='kingdom'?'dau_upgrade_advance_kingdom_effect':'dau_upgrade_scan_vassal_pool_effect')
+ assert(caller.includes('dau_upgrade_select_pool_head_effect = { POOL = '+POOL+' }'))
+ const pop=parse(caller.split('\n').find(line=>line.includes('remove_list_variable = { name = '+list+' ')))
+ const s={[list]:['next','last'],[cur]:'old',['scope:dau_up_next_'+POOL]:'old'}
+ for(const expected of ['next','last']){
+  run(pickHead,s,{POOL})
+  assert.equal(s[cur],expected)
+  run(pickHead,s,{POOL})
+  assert.equal(s[cur],expected)
+  run(pop,s)
+ }
+ run(pickHead,s,{POOL})
+ assert(!(cur in s))
+}
+console.log('Kingdom, duchy and orphan queues ignore inherited targets and resume at the live head')
+
+// Stale charges must be cleared in free mode. Paid mode keeps the normal treasury split.
+const computeCost=parse(block(land,'dau_upgrade_compute_cost_effect'))
+const paidCost=parse(block(land,'dau_upgrade_compute_paid_cost_effect'))
+const currencies=['gold','treasury','prestige','piety','influence']
+for(const pct of [0,10,25,50,75,100])for(const useTreasury of [false,true]){
+ const s={useTreasury,dau_up_cost_percent:pct}
+ for(const c of currencies)s['dau_land_c_'+c]=999
+ if(pct){
+  const payer='scope:dau_land_payer.'
+  s[payer+'var:dau_up_cost_percent']=pct
+  for(const c of [...currencies,'flex_gold'])s[payer+'var:dau_land_q_'+c]=100
+  s[payer+'dau_land_gold_mod_factor']=0.5
+  s[payer+'dau_land_prestige_mod_factor']=0.75
+  s[payer+'dau_land_piety_mod_factor']=1.25
+ }
+ run(computeCost,s)
+ const expected=useTreasury?[0,1.5,0.75,1.25,1]:[1,0.5,0.75,1.25,1]
+ assert.deepStrictEqual(currencies.map(c=>s['dau_land_c_'+c]),expected.map(x=>x*pct))
+}
+console.log('Free and paid costs OK for both treasury modes')
 
 // Run the actual pool transition statements between consecutive queues.
 const pool=parse(block(land,'dau_upgrade_scan_vassal_pool_effect'))

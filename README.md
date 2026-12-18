@@ -16,7 +16,7 @@
 | culture_faith_reforged | 2.1.4 | 3692433159 |
 | dau_hm_compat | 0.3.0 | 3826928848 |
 | dejure_auto | 0.14.1 | 3825776871 |
-| domicile_auto_upgrade | 0.21.5 | 3811920217 |
+| domicile_auto_upgrade | 0.21.6 | 3811920217 |
 | family_development_assistant | 0.7.0 | 3846767803 |
 | great_project_assistant | 0.3.1 | 3851627829 |
 | region_conquest | 0.3.1 | 3813240200 |
