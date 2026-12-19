@@ -100,6 +100,17 @@ grand_campaign_project = {
 	construction_time = {
 		value = great_project_base_construction_time
 		multiply = 5 #25 years
+		# GPA v0.3.3: Neutralize GPA build-speed modifiers on owner (even when stacked with vanilla -5%/-10%)
+		# so Grand Campaign always keeps its full 25-year conquest window without slowing other projects.
+		if = {
+			limit = {
+				title:h_china.holder ?= {
+					gpa_has_any_speed_modifier = yes
+					gpa_owner_build_speed_factor > 0.01
+				}
+			}
+			divide = title:h_china.holder.gpa_owner_build_speed_factor
+		}
 	}
 
 	contributor_cooldown = standard_contributor_cooldown_value
@@ -108,6 +119,21 @@ grand_campaign_project = {
 	is_valid = { exists = title:h_china }
 
 	on_plan_build = {
+		# GPA v0.3.3: If total speed reduction hits -100% (gpa_speed_0 or stacked), clear GPA speed modifier immediately.
+		if = {
+			limit = {
+				title:h_china.holder ?= {
+					OR = {
+						has_character_modifier = gpa_speed_0
+						AND = {
+							gpa_has_any_speed_modifier = yes
+							gpa_owner_build_speed_factor <= 0.01
+						}
+					}
+				}
+			}
+			title:h_china.holder = { gpa_clear_speed_modifier_effect = yes }
+		}
 		title:h_china = {
 			set_variable = {
 				name = num_of_grand_campaign_projects
@@ -149,6 +175,20 @@ grand_campaign_project = {
 	}
 
 	on_start_build = {
+		if = {
+			limit = {
+				title:h_china.holder ?= {
+					OR = {
+						has_character_modifier = gpa_speed_0
+						AND = {
+							gpa_has_any_speed_modifier = yes
+							gpa_owner_build_speed_factor <= 0.01
+						}
+					}
+				}
+			}
+			title:h_china.holder = { gpa_clear_speed_modifier_effect = yes }
+		}
 	}
 	on_complete = {
 		show_as_tooltip = {

@@ -354,3 +354,10 @@ gpa_china_campaign_coalition_strength = {
         add = current_military_strength
     }
 }
+
+# Effective build-time multiplier from character modifiers: 1 + modifier_value(great_project_build_speed), clamped >= 0.01.
+gpa_owner_build_speed_factor = {
+    value = 1
+    add = "modifier_value(great_project_build_speed)"
+    min = 0.01
+}

@@ -364,7 +364,11 @@ gpa_sync_realm_build_speed_effect = {
         limit = {
             gpa_realm_in_speed_scope = yes
             gpa_speed_mode_val != 100
-            gpa_realm_has_active_grand_campaign = no
+            # Only 0% (Instant, -100%) needs pausing during Grand Campaign; 75/50/25/10% are neutralized inside grand_campaign_project's construction_time.
+            OR = {
+                gpa_speed_mode_val != 0
+                gpa_realm_has_active_grand_campaign = no
+            }
         }
         gpa_apply_speed_modifier_effect = yes
         every_great_project = {
@@ -397,7 +401,10 @@ gpa_sync_all_build_speed_effect = {
             limit = {
                 gpa_realm_in_speed_scope = yes
                 gpa_speed_mode_val != 100
-                gpa_realm_has_active_grand_campaign = no
+                OR = {
+                    gpa_speed_mode_val != 0
+                    gpa_realm_has_active_grand_campaign = no
+                }
             }
             gpa_apply_speed_modifier_effect = yes
         }
@@ -409,7 +416,10 @@ gpa_sync_all_build_speed_effect = {
         limit = { gpa_project_is_active = yes }
         if = {
             limit = { great_project_type = grand_campaign_project }
-            great_project_owner ?= { gpa_clear_speed_modifier_effect = yes }
+            if = {
+                limit = { gpa_speed_mode_val = 0 }
+                great_project_owner ?= { gpa_clear_speed_modifier_effect = yes }
+            }
             great_project_location ?= {
                 county.holder ?= { gpa_clear_speed_modifier_effect = yes }
                 barony.holder ?= { gpa_clear_speed_modifier_effect = yes }
@@ -423,7 +433,10 @@ gpa_sync_all_build_speed_effect = {
                             gpa_speed_mode_val != 100
                             top_liege ?= {
                                 gpa_realm_in_speed_scope = yes
-                                gpa_realm_has_active_grand_campaign = no
+                                OR = {
+                                    gpa_speed_mode_val != 0
+                                    gpa_realm_has_active_grand_campaign = no
+                                }
                             }
                         }
                         gpa_apply_speed_modifier_effect = yes
@@ -436,7 +449,10 @@ gpa_sync_all_build_speed_effect = {
                             gpa_speed_mode_val != 100
                             top_liege ?= {
                                 gpa_realm_in_speed_scope = yes
-                                gpa_realm_has_active_grand_campaign = no
+                                OR = {
+                                    gpa_speed_mode_val != 0
+                                    gpa_realm_has_active_grand_campaign = no
+                                }
                             }
                         }
                         gpa_apply_speed_modifier_effect = yes
@@ -473,13 +489,18 @@ gpa_plan_in_target_province = {
     if = {
         limit = {
             gpa_speed_mode_val != 100
-            scope:gpa_top_liege = { gpa_realm_has_active_grand_campaign = no }
+            county.holder.top_liege ?= scope:gpa_top_liege
+            OR = {
+                gpa_speed_mode_val != 0
+                scope:gpa_top_liege = { gpa_realm_has_active_grand_campaign = no }
+            }
         }
         county.holder ?= { gpa_apply_speed_modifier_effect = yes }
         barony.holder ?= { gpa_apply_speed_modifier_effect = yes }
     }
     else_if = {
         limit = {
+            gpa_speed_mode_val = 0
             scope:gpa_top_liege = { gpa_realm_has_active_grand_campaign = yes }
         }
         scope:gpa_top_liege = { gpa_sync_realm_build_speed_effect = yes }
@@ -626,6 +647,17 @@ gpa_try_plan_china_reclaim_campaign_effect = {
             order_by = gpa_score_china_reclaim_county
             max = 1
             check_range_bounds = no
+            # Clear instant-build (-100% or <= 0.01 stacked) BEFORE plan_great_project so Grand Campaign never bakes a 1-day timer.
+            if = {
+                limit = {
+                    OR = {
+                        gpa_speed_mode_val = 0
+                        scope:gpa_top_liege = { gpa_owner_build_speed_factor <= 0.01 }
+                    }
+                }
+                scope:gpa_top_liege = { gpa_clear_speed_modifier_effect = yes }
+                scope:gpa_founder = { gpa_clear_speed_modifier_effect = yes }
+            }
             title_province = { gpa_plan_in_target_province = { TYPE = grand_campaign_project } }
         }
         every_in_list = {

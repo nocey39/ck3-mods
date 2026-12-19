@@ -224,7 +224,11 @@ if (fs.existsSync(VANILLA_DIR)) {
     if (!/gpa_grand_marshal_military_ready\s*=\s*\{/.test(gpaTrg) || !/gpa_grand_campaign_contributor_military_ready\s*=\s*\{/.test(gpaTrg)) {
         fail('Missing Grand Campaign military readiness triggers');
     }
-    ok('v0.3.2 regressions verified: AI culture/religion caps lifted, Grand Campaign tributary & military gates clean, player auto-start/fund excludes Grand Campaign');
+    const gcProj = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common/great_projects/types/zz_gpa_grand_campaign.txt'), 'utf8'));
+    if (!/gpa_owner_build_speed_factor/.test(gcProj) || !/has_character_modifier\s*=\s*gpa_speed_0/.test(gcProj)) {
+        fail('Grand Campaign construction_time / on_plan_build speed neutralization missing');
+    }
+    ok('v0.3.3 regressions verified: AI culture/religion caps lifted, Grand Campaign tributary/military/25y-timer protection clean, player auto excludes Grand Campaign');
 }
 
 if (errors > 0) {
