@@ -228,7 +228,11 @@ if (fs.existsSync(VANILLA_DIR)) {
     if (!/gpa_owner_build_speed_factor/.test(gcProj) || !/has_character_modifier\s*=\s*gpa_speed_0/.test(gcProj)) {
         fail('Grand Campaign construction_time / on_plan_build speed neutralization missing');
     }
-    ok('v0.3.3 regressions verified: AI culture/religion caps lifted, Grand Campaign tributary/military/25y-timer protection clean, player auto excludes Grand Campaign');
+    const aiFundSlot = gpaEff.match(/gpa_ai_try_fund_slot_effect\s*=\s*\{[\s\S]*?\n\}/);
+    if (!aiFundSlot || !/random_in_list[\s\S]*?gpa_slot_tried/.test(aiFundSlot[0])) {
+        fail('Free+AI-sync funding slot must draw randomly via gpa_slot_tried to avoid Emperor monopoly');
+    }
+    ok('v0.3.4 regressions verified: AI culture/religion caps lifted, Grand Campaign tributary/military/25y-timer clean, player auto excludes Grand Campaign, free+sync funding draws randomly');
 }
 
 if (errors > 0) {

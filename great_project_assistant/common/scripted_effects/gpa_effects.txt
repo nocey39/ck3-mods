@@ -816,24 +816,66 @@ gpa_ai_try_fund_slot_effect = {
     save_temporary_scope_as = gpa_contrib
     if = {
         limit = { gpa_ai_cost_sync_val = 1 gpa_cost_pct_val <= 0 }
-        set_local_variable = { name = gpa_slot_done value = 0 }
-        every_in_list = {
-            list = gpa_ai_funders
-            limit = { local_var:gpa_slot_done = 0 }
-            gpa_begin_free_bridge_effect = yes
-            if = {
-                limit = { can_fund_project_contribution = scope:gpa_contrib }
-                random = {
-                    chance = gpa_ai_fund_chance_val
-                    gpa_execute_fund_contrib_effect = yes
-                    set_local_variable = { name = gpa_slot_done value = 1 }
-                    change_local_variable = { name = gpa_realm_funded add = 1 }
-                    change_global_variable = { name = gpa_stat_total_funded add = 1 }
+        # GPA v0.3.4: Roll chance once per slot and draw randomly from gpa_ai_funders
+        # (Emperor is inserted first in gpa_ai_fund_step_effect, so plain every_in_list
+        # let the Emperor monopolize every single contribution slot in free+sync mode).
+        # Falls back to remaining untried funders only after 8 misses so unique slots
+        # like Grand Marshal's attack_1 are never skipped.
+        random = {
+            chance = gpa_ai_fund_chance_val
+            set_local_variable = { name = gpa_slot_done value = 0 }
+            set_local_variable = { name = gpa_slot_tries value = 0 }
+            while = {
+                limit = {
+                    local_var:gpa_slot_done = 0
+                    local_var:gpa_slot_tries < 8
+                    any_in_list = {
+                        list = gpa_ai_funders
+                        NOT = { is_in_list = gpa_slot_tried }
+                    }
+                }
+                change_local_variable = { name = gpa_slot_tries add = 1 }
+                random_in_list = {
+                    list = gpa_ai_funders
+                    limit = { NOT = { is_in_list = gpa_slot_tried } }
+                    add_to_temporary_list = gpa_slot_tried
+                    gpa_begin_free_bridge_effect = yes
+                    if = {
+                        limit = { can_fund_project_contribution = scope:gpa_contrib }
+                        gpa_execute_fund_contrib_effect = yes
+                        set_local_variable = { name = gpa_slot_done value = 1 }
+                        change_local_variable = { name = gpa_realm_funded add = 1 }
+                        change_global_variable = { name = gpa_stat_total_funded add = 1 }
+                    }
+                    gpa_end_free_bridge_effect = yes
                 }
             }
-            gpa_end_free_bridge_effect = yes
+            if = {
+                limit = { local_var:gpa_slot_done = 0 }
+                every_in_list = {
+                    list = gpa_ai_funders
+                    limit = {
+                        local_var:gpa_slot_done = 0
+                        NOT = { is_in_list = gpa_slot_tried }
+                    }
+                    gpa_begin_free_bridge_effect = yes
+                    if = {
+                        limit = { can_fund_project_contribution = scope:gpa_contrib }
+                        gpa_execute_fund_contrib_effect = yes
+                        set_local_variable = { name = gpa_slot_done value = 1 }
+                        change_local_variable = { name = gpa_realm_funded add = 1 }
+                        change_global_variable = { name = gpa_stat_total_funded add = 1 }
+                    }
+                    gpa_end_free_bridge_effect = yes
+                }
+            }
+            every_in_list = {
+                list = gpa_slot_tried
+                remove_from_list = gpa_slot_tried
+            }
+            remove_local_variable = gpa_slot_done
+            remove_local_variable = gpa_slot_tries
         }
-        remove_local_variable = gpa_slot_done
     }
     else_if = {
         limit = {
