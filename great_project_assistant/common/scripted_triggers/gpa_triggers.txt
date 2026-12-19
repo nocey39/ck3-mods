@@ -307,6 +307,83 @@ gpa_can_plan_any_church = {
     }
 }
 
+# Checks that China's Grand Marshal has real standing troops (>= 2000 & >= 60% max) and is at peace.
+gpa_grand_marshal_military_ready = {
+    title:e_minister_grand_marshal.holder ?= {
+        is_alive = yes
+        is_at_war = no
+        current_military_strength >= 2000
+        current_military_strength >= {
+            value = max_military_strength
+            multiply = 0.6
+        }
+    }
+}
+
+# Root = target defender top_liege. Prevents suicidal Grand Campaigns without demanding guaranteed stomp:
+# Grand Marshal alone >= 50% of defender OR (Grand Marshal + peaceful military governors) >= 100% of defender.
+gpa_grand_campaign_target_feasible = {
+    save_temporary_scope_as = gpa_gc_def
+    gpa_grand_marshal_military_ready = yes
+    OR = {
+        title:e_minister_grand_marshal.holder ?= {
+            current_military_strength >= {
+                value = scope:gpa_gc_def.current_military_strength
+                multiply = 0.5
+            }
+        }
+        title:h_china.holder ?= {
+            gpa_china_campaign_coalition_strength >= scope:gpa_gc_def.current_military_strength
+        }
+    }
+}
+
+# Root = AI character considering joining a Grand Campaign via attack_2..attack_20. Expects scope:great_project.
+gpa_grand_campaign_contributor_military_ready = {
+    is_alive = yes
+    is_at_war = no
+    NOT = { tgp_is_any_minister = yes }
+    exists = capital_province
+    exists = scope:great_project.great_project_location
+    "capital_province.squared_distance(scope:great_project.great_project_location)" <= squared_distance_large
+    current_military_strength >= {
+        value = max_military_strength
+        multiply = 0.6
+    }
+    OR = {
+        AND = {
+            vassal_contract_has_flag = celestial_military_appointment
+            current_military_strength >= 1500
+        }
+        current_military_strength >= 2500
+    }
+}
+
+# Root = founder character (AI only). Checks whether China (title:h_china) is at peace,
+# its Grand Marshal has sufficient troops, and any bordering (including across water)
+# de jure h_china county held outside China's direct realm (including tributaries) is feasible.
+gpa_china_reclaim_campaign_ready = {
+    is_ai = yes
+    is_at_war = no
+    gpa_grand_marshal_military_ready = yes
+    can_plan_great_project = great_project_type:grand_campaign_project
+    save_temporary_scope_as = gpa_founder
+    top_liege ?= {
+        is_at_war = no
+        has_title = title:h_china
+        save_temporary_scope_as = gpa_reclaim_top
+        any_neighboring_and_across_water_top_liege_realm_owner = {
+            NOT = { is_allied_to = scope:gpa_reclaim_top }
+            NOT = { is_at_war_with = scope:gpa_reclaim_top }
+            gpa_grand_campaign_target_feasible = yes
+            any_realm_county = {
+                any_this_title_or_de_jure_above = { this = title:h_china }
+                title_province ?= { gpa_province_valid_for_type = { TYPE = grand_campaign_project } }
+            }
+        }
+    }
+}
+
 gpa_actor_can_plan_enabled_any = {
     save_temporary_scope_as = gpa_fast_cand
     any_great_project_type = {
@@ -314,6 +391,7 @@ gpa_actor_can_plan_enabled_any = {
         scope:gpa_fast_cand = { can_plan_great_project = scope:gpa_fast_type }
     }
     OR = {
+        gpa_china_reclaim_campaign_ready = yes
         gpa_can_plan_any_wonder = yes
         gpa_can_plan_any_republic = yes
         gpa_can_plan_any_church = yes

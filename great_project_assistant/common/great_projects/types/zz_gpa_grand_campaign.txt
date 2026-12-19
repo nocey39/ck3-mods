@@ -1,0 +1,1034 @@
+# ==============================================================================
+# Great Project Assistant (GPA) v0.3.2 - Single-Key Override: grand_campaign_project
+# Allows Grand Campaign against tributaries (top_overlord -> top_liege) and
+# boosts AI willingness to reclaim unheld de jure h_china territory in all eras.
+# ==============================================================================
+
+@msg_completion_effect_generic = "event:/DLC/EP4/SFX/Stingers/China/tgp_mx_sting_finishing_great_project_generic"
+@great_project_campaign_icon = "gfx/interface/icons/court_position_types/grand_guardian_court_position.dds"
+@camp_asia_illustration = "gfx/interface/illustrations/event_scenes/tgp_camp_asia.dds"
+
+grand_campaign_project = {
+	icon = {
+		reference = @great_project_campaign_icon
+	}
+	illustration = {
+		reference = @camp_asia_illustration
+	}
+
+	name = {
+		desc = great_project_type_grand_campaign_project
+	}
+
+	is_important = yes
+	is_shown = {
+		has_tgp_dlc_trigger = yes
+		OR = {
+			has_title = title:h_china
+			has_title = title:e_minister_grand_marshal
+			AND = {
+				is_diarch_of_target = top_liege
+				top_liege = {
+					has_diarchy_type = grand_secretariat
+				}
+			}
+		}
+	}
+	province_filter = top_liege_border_outer
+	owner = founder_top_liege_title_owner
+
+	can_start_planning = {
+		#there can only be one Grand Campaign!
+		NOR = {
+			is_planning_great_project = grand_campaign_project
+			custom_tooltip = {
+				text = only_single_great_project_type_allowed
+				any_great_project = {
+					great_project_type = grand_campaign_project
+				}
+			}
+		}
+		# If you are the hegemon, you must have a grand marshal appointed
+		trigger_if = {
+			limit = {
+				has_title = title:h_china
+			}
+			custom_tooltip = {
+				text = you_have_a_grand_marshal_desc
+				exists = cp:minister_grand_marshal
+			}
+		}
+	}
+
+	is_location_valid = {
+		scope:province.kingdom = {
+			any_in_de_jure_hierarchy = {
+				tier >= tier_county
+				holder ?= {
+					top_liege != root.top_liege
+				}
+			}
+		}
+		scope:province.county.holder.top_liege = {
+			NOT = {
+				is_at_war_with = root.top_liege
+			}
+		}
+	}
+
+	cost = {
+		influence = {
+			value = major_influence_value
+			if = {
+				limit = {
+					has_title = title:h_china
+				}
+				multiply = 2
+			}
+		}
+		treasury_or_gold = {
+			value = great_project_base_starting_cost
+			if = {
+				limit = {
+					has_title = title:h_china
+				}
+				multiply = 2
+			}
+		}
+	}
+
+	construction_time = {
+		value = great_project_base_construction_time
+		multiply = 5 #25 years
+	}
+
+	contributor_cooldown = standard_contributor_cooldown_value
+	contribution_threshold = 80
+
+	is_valid = { exists = title:h_china }
+
+	on_plan_build = {
+		title:h_china = {
+			set_variable = {
+				name = num_of_grand_campaign_projects
+				value = {
+					add = 1
+					if = {
+						limit = { exists = var:num_of_grand_campaign_projects }
+						add = var:num_of_grand_campaign_projects
+					}
+				}
+			}
+		}
+	    save_scope_as = grand_campaign_project
+	    # Target chosen location's kingdom - this will determine the war targets later and success or failure of the project
+	    great_project_location.kingdom = {
+	    	# Pick every duchy that has a count or higher that is not under owner's (Emperor of China's) control
+            every_in_de_jure_hierarchy = {
+           		limit = {
+					tier >= tier_county
+					tier <= tier_duchy
+               		trigger_if = {
+               			limit = {
+               				exists = holder
+               			}
+               			holder.top_liege != scope:owner
+	            	}
+	            }
+	            duchy = {
+		            add_to_list = duchies_to_attack
+	            }
+            }
+            save_scope_as = target
+	    }
+		set_variable = {
+			name = grand_campaign_target_kingdom
+			value = scope:target
+		}
+		set_duchies_to_attack_effect = yes
+	}
+
+	on_start_build = {
+	}
+	on_complete = {
+		show_as_tooltip = {
+			scope:great_project.var:grand_campaign_war ?= {
+				end_war = attacker
+			}
+		}
+		custom_tooltip = grand_campaign_won_tt
+		custom_tooltip = grand_campaign_lost_tt
+		hidden_effect = {
+			every_contribution = {
+				limit = {
+					contribution_is_funded = yes
+				}
+				contributor = {
+					add_to_list = all_contributors
+					remove_character_modifier = tgp_joined_grand_campaign_modifier
+					if = {
+						limit = {
+							prev = {
+								contribution_id = attack_1
+							}
+						}
+						save_scope_as = war_leader
+					}
+				}
+			}
+			
+			# fully controlled, no need to calculate them, win!
+			if = {
+				limit = {
+					var:grand_campaign_target_kingdom ?= {
+						any_de_jure_county = {
+							count = all
+							holder.top_liege = scope:owner
+						}
+					}
+				}
+				var:grand_campaign_target_kingdom ?= {
+					add_to_list = titles_won
+				}
+			}
+			else = {
+				every_in_list = {
+					variable = grand_campaign_targets
+					if = {
+						limit = {
+							holder.top_liege ?= scope:owner
+						}
+						add_to_list = titles_won
+					}
+					else = {
+						add_to_list = titles_lost
+					}
+				}
+			}
+			scope:owner = {
+				trigger_event = tgp_china_ministry.0005
+			}
+			every_contribution = {
+				contributor = {
+					trigger_event = tgp_china_ministry.0008
+				}
+			}
+		}
+	}
+
+	on_cancel = {
+		every_contribution = {
+			limit = {
+				contribution_is_funded = yes
+			}
+			contributor = {
+				trigger_event = tgp_china_ministry.0006
+			}
+		}
+	}
+
+	allowed_contributor_filter = {
+		owner = yes
+		vassals = yes
+	}
+
+	project_contributions = {
+		attack_1 = {
+			is_shown = {
+				always = yes #it's the mandatory contribution
+			}
+			contributor_is_valid = {
+				has_title = title:e_minister_grand_marshal
+			}
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_1
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = 1000
+				if = {
+					limit = { NOT = { gpa_grand_marshal_military_ready = yes } }
+					multiply = 0
+				}
+			}
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_2 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_2
+				}
+			}
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 2 }
+			}
+			is_required = no
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_2
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_3 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_3
+				}
+			}
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 3 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_3
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_4 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_4
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 4 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_4
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_5 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_5
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 5 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_5
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_6 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_6
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 6 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_6
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_7 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_7
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 7 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_7
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_8 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_8
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 8 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_8
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_9 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_9
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 9 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_9
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_10 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_10
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 10 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_10
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_11 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_11
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 11 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_11
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_12 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_12
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 12 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_12
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_13 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_13
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 13 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_13
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_14 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_14
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 14 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_14
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_15 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_15
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 15 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_15
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_16 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_16
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 16 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_16
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_17 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_17
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 17 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_17
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_18 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_18
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 18 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_18
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_19 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_19
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 19 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_19
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+		attack_20 = {
+			is_shown = {
+				scope:great_project ?= {
+					exists = var:attack_20
+				}
+			}
+			show_in_planning_phase = no
+			contributor_is_valid = {
+				grand_campaign_valid_contributor_trigger = { ID = 20 }
+			}
+			is_required = no
+
+			cost = { treasury_or_gold = great_project_base_contribution_cost }
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			on_contribution_funded = {
+				grand_campaign_contribution_effect = {
+					TITLE = attack_20
+				}
+			}
+			on_complete = {
+				grand_campaign_contribution_complete_effect = yes
+			}
+			ai_will_do = {
+				value = contribute_to_grand_campaign_value
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 24
+				duchy = 6
+				kingdom = 6
+				empire = 6
+				hegemony = 0
+			}
+		}
+	}
+
+	ai_will_do = {
+		value = 10
+		if = {
+			limit = {
+				title:h_china.holder.hegemon_favored_stability_phase_value < 0
+			}
+			add = 50
+		}
+		if = {
+			limit = {
+				situation:dynastic_cycle ?= {
+					OR = {
+						situation_current_phase = situation_dynastic_cycle_phase_stability_expansion
+						situation_current_phase = situation_dynastic_cycle_phase_instability_conquest
+					}
+				}
+			}
+			add = 250
+		}
+		# GPA v0.3.2: Strongly encourage reclaiming unheld de jure China counties (including tributaries) in all eras when militarily ready.
+		if = {
+			limit = {
+				gpa_grand_marshal_military_ready = yes
+				title:h_china.holder ?= {
+					any_neighboring_and_across_water_top_liege_realm_owner = {
+						gpa_grand_campaign_target_feasible = yes
+						any_realm_county = {
+							any_this_title_or_de_jure_above = { this = title:h_china }
+						}
+					}
+				}
+			}
+			add = 500
+		}
+		if = {
+			limit = {
+				OR = {
+					is_at_war = yes
+					NOT = { gpa_grand_marshal_military_ready = yes }
+				}
+			}
+			multiply = 0
+		}
+	}
+
+	ai_check_interval_by_tier = {
+		barony = 0
+		county = 0
+		duchy = 0
+		kingdom = 0
+		empire = 24
+		hegemony = 24
+	}
+
+	ai_target_quick_trigger = {
+		adult = yes
+		rank = empire
+	}
+
+	completion_sound_effect = @msg_completion_effect_generic
+}

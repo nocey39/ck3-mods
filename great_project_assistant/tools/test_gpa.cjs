@@ -187,6 +187,46 @@ if (fs.existsSync(VANILLA_DIR)) {
     ok(`Vanilla cross-check: ${gpChecks} great_project_type refs + generated validators verified against CK3 1.21 (${gpTypes.size} vanilla types)`);
 }
 
+// 7. v0.3.2 regressions: AI cap removal on culture/religion + Grand Campaign tributary support
+{
+    for (const rel of [
+        'common/great_projects/types/zz_gpa_sinicize.txt',
+        'common/great_projects/types/zz_gpa_religion.txt',
+    ]) {
+        const txt = stripComments(fs.readFileSync(path.join(MOD_DIR, rel), 'utf8'));
+        if (/count\s*>=\s*2/.test(txt)) fail(`AI count >= 2 cap still present in ${rel}`);
+    }
+    for (const rel of [
+        'common/great_projects/types/zz_gpa_grand_campaign.txt',
+        'common/scripted_triggers/zz_gpa_grand_campaign_triggers.txt',
+        'common/scripted_effects/zz_gpa_grand_campaign_effects.txt',
+        'common/casus_belli_types/zz_gpa_grand_campaign_cb.txt',
+        'events/zz_gpa_grand_campaign_events.txt',
+    ]) {
+        const full = path.join(MOD_DIR, rel);
+        if (!fs.existsSync(full)) { fail(`Missing override file: ${rel}`); continue; }
+        const txt = stripComments(fs.readFileSync(full, 'utf8'));
+        if (/\btop_overlord\b/.test(txt)) fail(`Residual top_overlord blocking tributaries in ${rel}`);
+    }
+    const genLoc = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common/scripted_triggers/gpa_generated_location_valid.txt'), 'utf8'));
+    const gcGen = genLoc.match(/gpa_gen_loc_valid_grand_campaign_project\s*=\s*\{[\s\S]*?\n\}/);
+    if (!gcGen || /\btop_overlord\b/.test(gcGen[0]) || !/top_liege\s*!=\s*root\.top_liege/.test(gcGen[0])) {
+        fail('gpa_gen_loc_valid_grand_campaign_project not regenerated with top_liege != root.top_liege');
+    }
+    const gcEff = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common/scripted_effects/zz_gpa_grand_campaign_effects.txt'), 'utf8'));
+    if (!/end_tributary\s*=\s*yes/.test(gcEff)) fail('Missing end_tributary = yes in zz_gpa_grand_campaign_effects.txt');
+    const gpaEff = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common/scripted_effects/gpa_effects.txt'), 'utf8'));
+    const pPick = gpaEff.match(/gpa_player_pick_effect\s*=\s*\{[\s\S]*?\n\}/);
+    if (!pPick || /grand_campaign|reclaim_campaign/.test(pPick[0])) fail('Player auto-start must never include grand_campaign_project');
+    const pFund = gpaEff.match(/gpa_player_autofund_effect\s*=\s*\{[\s\S]*?\n\}/);
+    if (!pFund || !/NOT\s*=\s*\{\s*great_project_type\s*=\s*grand_campaign_project\s*\}/.test(pFund[0])) fail('Player auto-fund must skip grand_campaign_project');
+    const gpaTrg = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common/scripted_triggers/gpa_triggers.txt'), 'utf8'));
+    if (!/gpa_grand_marshal_military_ready\s*=\s*\{/.test(gpaTrg) || !/gpa_grand_campaign_contributor_military_ready\s*=\s*\{/.test(gpaTrg)) {
+        fail('Missing Grand Campaign military readiness triggers');
+    }
+    ok('v0.3.2 regressions verified: AI culture/religion caps lifted, Grand Campaign tributary & military gates clean, player auto-start/fund excludes Grand Campaign');
+}
+
 if (errors > 0) {
     console.error(`\nFAILED with ${errors} error(s).`);
     process.exit(1);

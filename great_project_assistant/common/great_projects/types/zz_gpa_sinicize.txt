@@ -43,17 +43,7 @@ minister_project_culture = {
 				}
 			}
 		}
-		trigger_if = { # The AI should not plan more of these projects than there are valid characters to start them
-			limit = {
-				is_ai = yes
-			}
-			NOT = {
-				any_great_project = {
-					count >= 2
-					great_project_type = minister_project_culture
-				}
-			}
-		}
+		# GPA v0.3.2: Removed vanilla AI count >= 2 cap; GPA per-type cap (< 5) governs AI concurrency cleanly.
 	}
 
 	province_filter = top_realm

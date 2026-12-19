@@ -478,6 +478,12 @@ gpa_plan_in_target_province = {
         county.holder ?= { gpa_apply_speed_modifier_effect = yes }
         barony.holder ?= { gpa_apply_speed_modifier_effect = yes }
     }
+    else_if = {
+        limit = {
+            scope:gpa_top_liege = { gpa_realm_has_active_grand_campaign = yes }
+        }
+        scope:gpa_top_liege = { gpa_sync_realm_build_speed_effect = yes }
+    }
 }
 
 gpa_try_plan_capital = {
@@ -594,12 +600,59 @@ gpa_pick_church_project_effect = {
     }
 }
 
+gpa_try_plan_china_reclaim_campaign_effect = {
+    if = {
+        limit = {
+            scope:gpa_founder = { gpa_china_reclaim_campaign_ready = yes }
+        }
+        scope:gpa_top_liege = {
+            every_neighboring_and_across_water_top_liege_realm_owner = {
+                limit = {
+                    NOT = { is_allied_to = scope:gpa_top_liege }
+                    NOT = { is_at_war_with = scope:gpa_top_liege }
+                    gpa_grand_campaign_target_feasible = yes
+                }
+                every_realm_county = {
+                    limit = {
+                        any_this_title_or_de_jure_above = { this = title:h_china }
+                        title_province ?= { gpa_province_valid_for_type = { TYPE = grand_campaign_project } }
+                    }
+                    add_to_temporary_list = gpa_reclaim_candidates
+                }
+            }
+        }
+        ordered_in_list = {
+            list = gpa_reclaim_candidates
+            order_by = gpa_score_china_reclaim_county
+            max = 1
+            check_range_bounds = no
+            title_province = { gpa_plan_in_target_province = { TYPE = grand_campaign_project } }
+        }
+        every_in_list = {
+            list = gpa_reclaim_candidates
+            remove_from_list = gpa_reclaim_candidates
+        }
+    }
+}
+
 gpa_pick_balanced_category_effect = {
-    random_list = {
-        10 = { trigger = { gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
-        10 = { trigger = { gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
-        10 = { trigger = { gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
-        10 = { trigger = { gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
+    # All-era high-priority reclamation: if China de jure territory (including tributaries) lies
+    # outside China's direct realm while at peace, AI strongly prioritizes launching Grand Campaign.
+    if = {
+        limit = {
+            is_ai = yes
+            gpa_china_reclaim_campaign_ready = yes
+        }
+        gpa_try_plan_china_reclaim_campaign_effect = yes
+    }
+    if = {
+        limit = { NOT = { has_local_variable = gpa_did_start } }
+        random_list = {
+            10 = { trigger = { gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
+            10 = { trigger = { gpa_can_plan_any_republic = yes } gpa_pick_republic_project_effect = yes }
+            10 = { trigger = { gpa_can_plan_any_church = yes } gpa_pick_church_project_effect = yes }
+            10 = { trigger = { gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
+        }
     }
     if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_ministry = yes } gpa_pick_ministry_project_effect = yes }
     if = { limit = { NOT = { has_local_variable = gpa_did_start } gpa_can_plan_any_wonder = yes } gpa_pick_wonder_project_effect = yes }
@@ -778,7 +831,18 @@ gpa_ai_try_fund_project_effect = {
     if = {
         limit = { local_var:gpa_realm_funded < gpa_ai_fund_cap_val }
         if = {
-            limit = { great_project_construction_phase_is = planned }
+            limit = {
+                great_project_construction_phase_is = planned
+                trigger_if = {
+                    limit = { great_project_type = grand_campaign_project }
+                    gpa_grand_marshal_military_ready = yes
+                    OR = {
+                        NOT = { exists = great_project_location.county.holder.top_liege }
+                        great_project_location.county.holder.top_liege = great_project_owner
+                        great_project_location.county.holder.top_liege = { gpa_grand_campaign_target_feasible = yes }
+                    }
+                }
+            }
             every_contribution = {
                 limit = {
                     local_var:gpa_realm_funded < gpa_ai_fund_cap_val
@@ -1045,6 +1109,7 @@ gpa_player_autofund_effect = {
             limit = {
                 gpa_project_is_active = yes
                 gpa_project_is_disaster = no
+                NOT = { great_project_type = grand_campaign_project }
                 gpa_project_belongs_to_top = { TOP = scope:gpa_player_top }
             }
             gpa_player_try_fund_project_effect = yes

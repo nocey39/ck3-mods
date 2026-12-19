@@ -1,0 +1,616 @@
+# ==============================================================================
+# Great Project Assistant (GPA) v0.3.2 - Single-Key Override: minister_compel_religious_uniformity
+# Only overrides minister_compel_religious_uniformity:
+# - Removes vanilla AI count >= 2 hard cap in is_shown so GPA's unified per-type
+#   cap (< 5) controls AI concurrency cleanly during Advancement phase.
+# ==============================================================================
+
+@msg_completion_effect_generic = "event:/DLC/EP4/SFX/Stingers/China/tgp_mx_sting_finishing_great_project_generic"
+@great_project_compel_religious_uniformity_icon = "gfx/interface/icons/court_position_types/court_guru_court_position.dds"
+@compel_religious_uniformity_illustration = "gfx/interface/illustrations/holding_types/tgp_chinese_pagoda.dds"
+
+minister_compel_religious_uniformity = {
+	icon = {
+		reference = @great_project_compel_religious_uniformity_icon
+	}
+	illustration = {
+		reference = @compel_religious_uniformity_illustration
+	}
+
+	name = minister_compel_religious_uniformity_name
+
+	is_shown = {
+		has_tgp_dlc_trigger = yes
+		# You are the hegemon or the relevant minister
+		OR = {
+			has_title = title:h_china
+			has_title = title:e_minister_of_rites
+			AND = {
+				is_diarch_of_target = top_liege
+				top_liege = {
+					has_diarchy_type = grand_secretariat
+					}
+			}
+		}
+		# GPA v0.3.2: Removed vanilla AI count >= 2 cap; GPA per-type cap (< 5) governs AI concurrency cleanly.
+	}
+
+	province_filter = top_realm
+
+	can_start_planning = {
+		# You/your liege/the minister have not already planned this project
+		trigger_if = {
+			limit = { # When in the advancement phase, we allow everyone with access to do this simultaneously
+				situation:dynastic_cycle ?= {
+					situation_current_phase = situation_dynastic_cycle_phase_stability_advancement
+				}
+			}
+			NOT = { is_planning_great_project = minister_compel_religious_uniformity }
+		}
+		trigger_else = { # Otherwise, only a single project at a time
+			NOR = {
+				is_planning_great_project = minister_compel_religious_uniformity
+				custom_tooltip = {
+					text = only_single_great_project_type_allowed
+					any_great_project = {
+						great_project_type = minister_compel_religious_uniformity
+					}
+				}
+			}
+		}
+		# If you are the hegemon, you must have a minister of works appointed
+		trigger_if = {
+			limit = {
+				has_title = title:h_china
+			}
+			custom_tooltip = {
+				text = you_have_a_minister_of_rites_desc
+				exists = cp:councillor_court_chaplain
+			}
+		}
+	}
+
+	is_location_valid = {
+		scope:province = {
+			county = {
+				custom_tooltip = {
+					text = not_same_faith_as_top_liege_desc
+					faith != root.top_liege.faith
+				}
+			}
+			root.top_liege = {
+				completely_controls = scope:province.duchy
+			}
+			custom_tooltip = {
+				text = GREAT_PROJECT_CAN_PLAN
+				NOT = {
+					duchy = {
+						any_in_de_jure_hierarchy = {
+							tier = tier_barony
+							title_province = {
+								any_great_project_in_province = {
+									great_project_type = minister_compel_religious_uniformity
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		trigger_if = {
+			limit = {
+				scope:founder = {
+					is_ai = yes
+				}
+			}
+			scope:province.county.faith = {
+				faith_hostility_level = {
+					target = scope:founder.top_liege.faith
+					value >= faith_hostile_level
+				}
+			}
+		}
+	}
+
+	is_valid = {
+		scope:owner = { # even when started by a minister, the owner is still the Huangdi; if another realm takes the land, this should invalidate
+			has_title = title:h_china
+		}
+	}
+
+	cost = {
+		treasury_or_gold = {
+			value = great_project_base_starting_cost
+			multiply = 0.2
+			if = {
+				limit = {
+					is_councillor = yes
+				}
+				multiply = 0.5
+			}
+		}
+	}
+
+	construction_time = {
+		value = great_project_base_construction_time
+		multiply = 7
+		if = {
+			limit = {
+				OR = {
+					scope:founder = {
+						is_councillor = yes
+					}
+					scope:great_project ?= {
+						has_variable = project_founded_by_minister
+					}
+				}
+			}
+			multiply = 0.75
+		}
+
+		scope:great_project ?= {
+			every_contribution = {
+				limit = {
+					NOT = { contribution_id = cultural_liason }
+					contribution_is_funded = yes
+				}
+				subtract = 365
+			}
+		}
+		multiply = common_great_project_construction_time_multiplier_value
+	}
+
+	contributor_cooldown = standard_contributor_cooldown_value
+
+	allowed_contributor_filter = {
+		owner = yes
+		vassals = yes
+		top_liege = yes
+	}
+
+	on_plan_build = {
+		scope:founder ?= {
+			if = {
+				limit = {
+					is_councillor = yes
+				}
+				root = { set_variable = project_founded_by_minister }
+			}
+		}
+	}
+
+	on_start_build = {
+	}
+
+	on_complete = {
+		situation:dynastic_cycle = {
+			if = {
+				limit = {
+					situation_top_has_catalyst = catalyst_minister_compel_religious_uniformity
+				}
+				trigger_situation_catalyst = {
+					catalyst = catalyst_minister_compel_religious_uniformity
+					character = scope:founder
+				}
+			}
+		}
+		if = {
+			limit = {
+				scope:founder = scope:founder.top_liege
+				scope:owner ?= {
+					tgp_has_access_to_ministry_trigger = yes
+				}
+			}
+			custom_tooltip = minister_project_cost_desc
+		}
+		if = {
+			limit = {
+				NOT = { exists = scope:province }
+			}
+			custom_tooltip = minister_compel_religious_uniformity_effect_desc
+		}
+		scope:province.duchy ?= {
+			every_de_jure_county = {
+				if = {
+					limit = { faith != scope:owner.top_liege.faith }
+					set_county_faith = scope:owner.top_liege.faith
+					set_county_rite = scope:owner.top_liege.rite
+				}
+				else_if = {
+					limit = { rite != scope:owner.top_liege.rite }
+					set_county_rite = scope:owner.top_liege.rite
+					add_county_modifier = {
+						modifier = tgp_compelled_religious_uniformity_county_modifier
+						years = 10
+					}
+				}
+				else = {
+					change_county_control = 5
+					add_county_modifier = {
+						modifier = tgp_compelled_religious_uniformity_county_modifier
+						years = 10
+					}
+				}
+			}
+		}
+		scope:founder ?= {
+			if = {
+				limit = {
+					tgp_is_any_minister = yes
+					is_alive = yes # this is actually necessary, because they remain the scope character and accessible even after death
+				}
+				change_influence = minister_influence_gain_value
+			}
+		}
+	}
+
+	project_contributions = {
+		religious_liason = {
+			contributor_is_valid = {
+			}
+
+			cost = {
+				treasury_or_gold = {
+					value = great_project_base_contribution_cost
+					multiply = 0.5
+				}
+			}
+
+			contributor_cooldown = individual_contribution_cooldown_value
+
+			is_required = yes
+
+			on_complete = {
+				great_project_reward_contribution_completion_notification_effect = {
+					LEVEL = major
+					NON_OWNER_REWARD_EFFECT = great_project_reward_contribution_completion_null
+					OWNER_REWARD_EFFECT = great_project_reward_contribution_completion_null
+				}
+			}
+			on_contribution_funded = {
+				great_project_notify_contribution = yes
+				great_project_contribution_catalyst_effect = yes
+			}
+			ai_will_do = {
+				value = chinese_great_projects_contribution_ai_will_do_base_value
+				if = {
+					limit = {
+						faith = {
+							faith_hostility_level = {
+								target = root.top_liege.faith
+								value >= faith_hostile_level
+							}
+						}
+					}
+					add = -100
+				}
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 18
+				duchy = 12
+				kingdom = 6
+				empire = 3
+				hegemony = 3
+			}
+		}
+		construct_new_shrines = {
+			contributor_is_valid = {
+			}
+
+			cost = {
+				treasury_or_gold = {
+					value = great_project_base_contribution_cost
+					multiply = 0.25
+				}
+			}
+
+			contributor_cooldown = 0
+
+			is_required = no
+
+			on_contribution_funded = {
+				custom_tooltip = great_project_construction_time_is_reduced_desc
+				if = {
+					limit = {
+						this != scope:owner
+						this != scope:founder
+					}
+					scope:owner ?= {
+						send_interface_toast = {
+							type = msg_great_project_contributed
+							desc = great_project_contributed_msg_desc
+							left_icon = root
+							right_icon = scope:great_project.great_project_location.county
+						}
+					}
+				}
+			}
+
+			on_complete = {
+				if = {
+					limit = { is_alive = yes }
+					send_interface_toast = {
+						type = msg_great_project_reward
+						left_icon = root
+						right_icon = scope:great_project.great_project_location.duchy
+
+						if = {
+							limit = {
+								has_trait = governor
+							}
+							increase_governance_effect = { VALUE = 10 }
+						}
+						else_if = {
+							limit = {
+								government_has_flag = government_has_influence
+							}
+							change_influence = monumental_influence_gain
+						}
+						else = {
+							add_prestige = major_prestige_gain
+						}
+					}
+				}
+			}
+
+			ai_will_do = {
+				value = chinese_great_projects_contribution_ai_will_do_base_value
+				if = {
+					limit = {
+						faith = {
+							faith_hostility_level = {
+								target = root.top_liege.faith
+								value >= faith_hostile_level
+							}
+						}
+					}
+					multiply = 0
+				}
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 18
+				duchy = 12
+				kingdom = 6
+				empire = 3
+				hegemony = 3
+			}
+		}
+		investigate_improper_rites = {
+			contributor_is_valid = {
+			}
+
+			cost = {
+				treasury_or_gold = {
+					value = great_project_base_contribution_cost
+					multiply = 0.25
+				}
+			}
+
+			contributor_cooldown = 0
+
+			is_required = no
+
+			on_contribution_funded = {
+				custom_tooltip = great_project_construction_time_is_reduced_desc
+				if = {
+					limit = {
+						this != scope:owner
+						this != scope:founder
+					}
+					scope:owner ?= {
+						send_interface_toast = {
+							type = msg_great_project_contributed
+							desc = great_project_contributed_msg_desc
+							left_icon = root
+							right_icon = scope:great_project.great_project_location.county
+						}
+					}
+				}
+			}
+
+			on_complete = {
+				if = {
+					limit = { is_alive = yes }
+					send_interface_toast = {
+						type = msg_great_project_reward
+						left_icon = root
+						right_icon = scope:great_project.great_project_location.duchy
+
+						if = {
+							limit = {
+								has_trait = governor
+							}
+							increase_governance_effect = { VALUE = 10 }
+						}
+						else_if = {
+							limit = {
+								government_has_flag = government_has_influence
+							}
+							change_influence = monumental_influence_gain
+						}
+						else = {
+							add_prestige = major_prestige_gain
+						}
+					}
+				}
+			}
+
+			ai_will_do = {
+				value = chinese_great_projects_contribution_ai_will_do_base_value
+				if = {
+					limit = {
+						faith = {
+							faith_hostility_level = {
+								target = root.top_liege.faith
+								value >= faith_hostile_level
+							}
+						}
+					}
+					add = -100
+				}
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 18
+				duchy = 12
+				kingdom = 6
+				empire = 3
+				hegemony = 3
+			}
+		}
+		promote_faithful_relocation = {
+			contributor_is_valid = {
+			}
+
+			cost = {
+				treasury_or_gold = {
+					value = great_project_base_contribution_cost
+					multiply = 0.25
+				}
+			}
+
+			contributor_cooldown = 0
+
+			is_required = no
+
+			on_contribution_funded = {
+				custom_tooltip = great_project_construction_time_is_reduced_desc
+				if = {
+					limit = {
+						this != scope:owner
+						this != scope:founder
+					}
+					scope:owner ?= {
+						send_interface_toast = {
+							type = msg_great_project_contributed
+							desc = great_project_contributed_msg_desc
+							left_icon = root
+							right_icon = scope:great_project.great_project_location.county
+						}
+					}
+				}
+			}
+
+			on_complete = {
+				if = {
+					limit = { is_alive = yes }
+					send_interface_toast = {
+						type = msg_great_project_reward
+						left_icon = root
+						right_icon = scope:great_project.great_project_location.duchy
+
+						if = {
+							limit = {
+								has_trait = governor
+							}
+							increase_governance_effect = { VALUE = 10 }
+						}
+						else_if = {
+							limit = {
+								government_has_flag = government_has_influence
+							}
+							change_influence = minister_influence_gain_value
+						}
+						else = {
+							add_prestige = major_prestige_gain
+						}
+					}
+				}
+			}
+
+			ai_will_do = {
+				value = chinese_great_projects_contribution_ai_will_do_base_value
+				if = {
+					limit = {
+						faith = {
+							faith_hostility_level = {
+								target = root.top_liege.faith
+								value >= faith_hostile_level
+							}
+						}
+					}
+					add = -100
+				}
+			}
+
+			ai_check_interval_by_tier = {
+				barony = 0
+				county = 18
+				duchy = 12
+				kingdom = 6
+				empire = 3
+				hegemony = 3
+			}
+		}
+	}
+
+	ai_will_do = {
+		value = 15
+		
+		if = {
+			limit = {
+				situation:dynastic_cycle ?= {
+					situation_current_phase = situation_dynastic_cycle_phase_stability_advancement
+				}
+			}
+			add = 10
+		}
+		if = {
+			limit = {
+				has_trait = zealous
+			}
+			add = 10
+		}
+		if = {
+			limit = {
+				has_trait = arrogant
+			}
+			add = 5
+		}
+		if = {
+			limit = {
+				has_trait = compassionate
+			}
+			add = -10
+		}
+		if = {
+			limit = {
+				has_trait = cynical
+			}
+			add = -10
+		}
+		if = {
+			limit = {
+				faith != root.top_liege.faith
+			}
+			multiply = 0
+		}
+		if = {
+			limit = {
+				is_at_war = yes
+			}
+			multiply = 0
+		}
+	}
+
+	ai_target_quick_trigger = {
+		adult = yes
+		rank = empire
+	}
+
+	ai_check_interval_by_tier = {
+		barony = 0
+		county = 0
+		duchy = 0
+		kingdom = 0
+		empire = 10
+		hegemony = 6
+	}
+
+	completion_sound_effect = @msg_completion_effect_generic
+}

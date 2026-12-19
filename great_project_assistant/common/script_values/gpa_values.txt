@@ -296,3 +296,61 @@ gpa_score_religion_county = {
     }
     add = gpa_rotation_penalty
 }
+
+# Scores bordering foreign/tributary counties belonging to de jure h_china for AI Grand Campaign reclamation.
+gpa_score_china_reclaim_county = {
+    value = 0
+    if = {
+        limit = { exists = kingdom }
+        kingdom = {
+            every_de_jure_county = {
+                limit = {
+                    any_this_title_or_de_jure_above = { this = title:h_china }
+                    holder.top_liege ?= { NOT = { this = scope:gpa_top_liege } }
+                }
+                add = 25
+            }
+        }
+    }
+    if = {
+        limit = {
+            any_neighboring_county = {
+                holder.top_liege ?= scope:gpa_top_liege
+            }
+        }
+        add = 100
+    }
+    if = {
+        limit = {
+            kingdom ?= {
+                any_this_title_or_de_jure_above = { this = title:h_china }
+            }
+        }
+        add = 40
+    }
+}
+
+# Combined ready military strength of China's Grand Marshal + peaceful military governors (>= 1500 troops).
+gpa_china_campaign_coalition_strength = {
+    value = 0
+    if = {
+        limit = {
+            title:e_minister_grand_marshal.holder ?= {
+                is_alive = yes
+                is_at_war = no
+            }
+        }
+        add = title:e_minister_grand_marshal.holder.current_military_strength
+    }
+    every_vassal_or_below = {
+        limit = {
+            is_alive = yes
+            is_at_war = no
+            vassal_contract_has_flag = celestial_military_appointment
+            current_military_strength >= 1500
+            current_military_strength >= { value = max_military_strength multiply = 0.6 }
+            NOT = { has_title = title:e_minister_grand_marshal }
+        }
+        add = current_military_strength
+    }
+}

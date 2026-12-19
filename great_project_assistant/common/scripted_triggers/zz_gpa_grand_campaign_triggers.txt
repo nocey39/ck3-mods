@@ -1,0 +1,36 @@
+# ==============================================================================
+# Great Project Assistant (GPA) v0.3.2 - Single-Key Override: grand_campaign_valid_contributor_trigger
+# Uses top_liege instead of top_overlord so tributaries are valid Grand Campaign targets.
+# ==============================================================================
+
+grand_campaign_valid_contributor_trigger = {
+	is_vassal_or_below_of = scope:owner
+	this != scope:owner
+	this != scope:founder
+	custom_description = {
+		text = grand_campaign_target_border_tt
+		object = scope:great_project.var:attack_$ID$.holder
+		scope:great_project.var:attack_$ID$ ?= {
+			any_de_jure_county = {
+				holder.top_liege != scope:owner
+			}
+			any_title_to_title_neighboring_county = {
+				holder.top_liege = scope:owner
+			}
+		}
+	}
+	custom_tooltip = {
+		text = grand_campaign_main_target_tt
+		scope:great_project = {
+			any_contribution = {
+				contribution_id = attack_1
+				contribution_is_funded = yes
+			}
+		}
+	}
+	# GPA v0.3.2: AI contributors must have real ready troops, be at peace, and within range (players unrestricted).
+	trigger_if = {
+		limit = { is_ai = yes }
+		gpa_grand_campaign_contributor_military_ready = yes
+	}
+}

@@ -1,0 +1,56 @@
+# ==============================================================================
+# Great Project Assistant (GPA) v0.3.2 - Single-Event Override: tgp_china_ministry.0002
+# Uses top_liege instead of top_overlord so tributary-held counties are not counted
+# as already conquered by China when checking early Grand Campaign completion.
+# ==============================================================================
+
+namespace = tgp_china_ministry
+
+tgp_china_ministry.0002 = {
+	type = character_event
+	title = tgp_china_ministry.0002.t
+	desc = tgp_china_ministry.0002.desc
+	theme = martial
+	left_portrait = {
+		character = root
+		animation = war_over_win
+	}
+	right_portrait = {
+		character = scope:attacker
+		animation = random_weapon_celebrate
+	}
+	lower_center_portrait = scope:defender
+
+	immediate = {
+		save_scope_as = owner
+		custom_tooltip = grand_campaign_kingdom_invasion_cb_victory_desc_attacker
+	}
+
+	option = {
+		name = tgp_china_ministry.0002.a
+		if = {
+			limit = {
+				scope:great_project = {
+					any_in_list = {
+						variable = grand_campaign_targets
+						count = all
+						any_in_de_jure_hierarchy = {
+							count = all
+							filter = {
+								tier = tier_county
+							}
+							holder.top_liege = scope:owner
+						}
+					}
+				}
+			}
+			scope:great_project = {
+				complete_great_project = scope:great_project
+			}
+		}
+
+		add_legitimacy = miniscule_legitimacy_gain
+		custom_tooltip = grand_campaign_won_tt
+		custom_tooltip = grand_campaign_lost_tt
+	}
+}

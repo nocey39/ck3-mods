@@ -530,7 +530,7 @@ gpa_gen_loc_valid_grand_campaign_project = {
         any_in_de_jure_hierarchy = {
             tier >= tier_county
             holder ?= {
-                top_overlord != root.top_overlord
+                top_liege != root.top_liege
             }
         }
     }
