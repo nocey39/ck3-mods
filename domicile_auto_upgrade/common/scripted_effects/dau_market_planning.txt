@@ -50,20 +50,20 @@ dau_market_register_effect = {
 
 # Root = 付款角色。开启本轮市场快照批次。
 dau_market_prepare_effect = {
+	# 首次实际扫描省份时登记对应市场，空批次和后续分片无需预扫全部直辖地产。
 	set_variable = dau_market_batch
-	every_directly_owned_province = {
-		limit = { exists = barony.trade_market.trade_market_owner }
-		dau_market_register_effect = yes
-	}
 }
 
 # Root = 付款角色。清理本轮所有临时市场快照。
 dau_market_finish_effect = {
-	every_in_list = {
-		variable = dau_market_anchors
-		dau_market_clear_anchor_effect = yes
+	if = {
+		limit = { has_variable_list = dau_market_anchors }
+		every_in_list = {
+			variable = dau_market_anchors
+			dau_market_clear_anchor_effect = yes
+		}
+		clear_variable_list = dau_market_anchors
 	}
-	clear_variable_list = dau_market_anchors
 	remove_variable = dau_market_batch
 }
 
@@ -81,8 +81,7 @@ dau_market_clear_candidate_effect = {
 #   dau_market_helps_need = 1 (缓解非粮紧缺品)
 #   dau_market_blocked        (存在本地盈余 <= 0 的无条件原料需求)
 dau_market_evaluate_effect = {
-	dau_market_clear_candidate_effect = yes
-	dau_market_bind_effect = yes
+	# 当前省份登记时已绑定市场。各候选只重新读取本建筑的供需。
 	if = {
 		limit = { exists = scope:dau_market_anchor }
 		scope:dau_native_building = { save_scope_as = dau_market_building }

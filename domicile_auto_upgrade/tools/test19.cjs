@@ -46,6 +46,7 @@ function run(code,s,vars={}){
    else if(key==='subtract')n-=a
    else if(key==='multiply')n*=a
    else if(key==='divide')n/=a
+   else if(key==='floor')n=Math.floor(n)
    else if(key==='min')n=Math.max(n,a)
    else if(key==='max')n=Math.min(n,a)
    else throw Error(key)
@@ -54,8 +55,11 @@ function run(code,s,vars={}){
   return n
  }
  if(x==='prev')return vars.prev
+ if(x.startsWith('local_var:'))return s[x]
  x=sub(x);if(x.startsWith('county.')||x.startsWith('province_size')||x.startsWith('define:')||x==='total_monthly_tax_income')return s[x];if(x.startsWith('scope:'))return s[x];if(x.startsWith('var:'))return s[x.slice(4)];return isNaN(x)?x:+x}
  function ok(nodes){return nodes.every(([k,o,v])=>{
+ if(s.conditions&&k in s.conditions)return s.conditions[k]===v
+ if(k==='exists'&&v==='scope:dau_up_ticket')return v in s
  // Scope transitions are mocked for the isolated single-market fixtures below.
  if(k==='dau_land_uses_treasury_trigger')return s.useTreasury
  if(k==='rite')return !!s.noMeat
@@ -87,13 +91,15 @@ function run(code,s,vars={}){
  if(k==='always')return sub(v)==='yes'
  if(k==='has_variable')return sub(v) in s
  if(k==='dau_native_domicile_affordable_trigger')return s.funds>=s.price
- assert(k.startsWith('var:')||k.startsWith('scope:')||k.startsWith('province_size'),k)
+ assert(k.startsWith('local_var:')||k.startsWith('var:')||k.startsWith('scope:')||k.startsWith('province_size'),k)
  return o==='>='?val(k)>=val(v):o==='<='?val(k)<=val(v):o==='='?val(k)===val(v):o==='<'?val(k)<val(v):val(k)>val(v)
  })}
  let hit=false
  for(let [k,o,v] of code){
  if(k==='if'||k==='else_if'){if(k==='if')hit=false;if(!hit&&ok(v[0][2])){hit=true;run(v.slice(1),s,vars)}}
  else if(k==='else'){if(!hit)run(v,s,vars)}
+ else if(s.effects&&k in s.effects)s.effects[k](v)
+ else if(k==='save_scope_value_as'||k==='set_local_variable')s[(k==='save_scope_value_as'?'scope:':'local_var:')+v[0][2]]=val(v[1][2])
  else if(k==='dau_local_food_effect'){
   if(localFood.includes('building_type:'+s.id+' = {'))run(parse(block(localFood,'building_type:'+s.id)),s)
  }
@@ -238,12 +244,86 @@ for(const queue of ['duchy','orphan']){
  console.log(queue,'transition and resume OK')
 }
 
+// Run the real quota, day-splitting and continuation scripts with mocked province work.
+const hooks=fs.readFileSync(root+'/common/on_action/dau_upgrade_hooks.txt','utf8')
+const cont=block(hooks,'dau_upgrade_continue_tick')
+const resume=parse('if = { limit = { '+block(cont,'trigger')+' } '+block(cont,'effect')+' }')
+const check=parse(block(land,'dau_upgrade_check_effect'))
+const finish=parse(block(land,'dau_upgrade_finish_pass_effect'))
+const vassal=parse(block(land,'dau_run_vassal_effect'))
+const limits=pool.slice(0,pool.findIndex(([key])=>key==='else')+1)
+const main=block(hooks,'dau_upgrade_tick')
+assert(main.includes('dau_upgrade_start_effect = yes')&&main.indexOf('dau_upgrade_start_effect = yes')<main.indexOf('dau_upgrade_check_effect = yes'))
+function cycle(batch,own,mode,manual=false,interrupt={}){
+ const caps=[],duchies=[]
+ const conditions={is_alive:'yes',is_landed:'yes',is_ai:'no',dau_upgrade_any_scope_enabled_trigger:'yes',dau_upgrade_budget_ready_trigger:'yes'}
+ const s={conditions,dau_up_enabled:1,dau_up_batch:batch,dau_up_interval:3,dau_up_cost_percent:0,
+  dau_up_group_1:1,dau_up_group_2:1,dau_up_group_3:1,dau_up_respect_market:1,
+  dau_up_pending:1,dau_up_generation:8,'scope:dau_up_ticket':8,dau_cursor_turn:0}
+ if(manual){s.dau_up_bypass_cd=1;delete s.dau_up_pending}
+ let queued=false,ownPasses=0
+ s.effects={
+  dau_upgrade_defaults_effect(){},dau_upgrade_sync_global_profile_effect(){},
+  dau_upgrade_clear_candidate_effect(){},dau_upgrade_clear_target_effect(){},save_scope_as(){},
+  dau_market_prepare_effect(){assert(!s.dau_market_batch);s.dau_market_batch=1},
+  dau_market_finish_effect(){delete s.dau_market_batch},
+  dau_run_own_lanes_effect(){
+   ownPasses++
+   const n=Math.min(own,s.dau_up_batch-s.dau_up_last_count)
+   own-=n;s.dau_up_last_count+=n
+  },
+  dau_upgrade_finish_pass_effect(){run(finish,s)},dau_run_vassal_effect(){run(vassal,s)},
+  dau_begin_slice_effect(){run(start,s,lane)},dau_end_slice_effect(){run(end,s,lane)},
+  dau_upgrade_scan_vassal_pool_effect(){
+   run(limits,s)
+   caps.push(s.dau_slice_limit);duchies.push(s['local_var:dau_duchy_limit'])
+   if(mode==='full')s.dau_up_last_count+=Math.min(s.dau_slice_limit,batch-s.dau_up_last_count)
+   if(mode==='empty')s.dau_up_pool_break=1
+  },
+  trigger_event(v){
+   assert(!queued);assert.deepStrictEqual(v,[['on_action','=','dau_upgrade_continue_tick'],['days','=','1']])
+   queued=true
+  }
+ }
+ run(check,s)
+ while(queued){
+  assert(caps.length<3);assert(!s.dau_market_batch)
+  queued=false
+  for(const k of Object.keys(s))if(k.startsWith('local_var:'))delete s[k]
+  Object.assign(s,interrupt)
+  run(resume,s)
+ }
+ assert(!s.dau_market_batch)
+ return {caps,duchies,count:s.dau_up_last_count,turn:s.dau_cursor_turn,ownPasses}
+}
+for(const batch of [3,5,10,20]){
+ const full=cycle(batch,0,'full'),idle=cycle(batch,0,'idle'),manual=cycle(batch,0,'idle',true)
+ assert.equal(full.count,batch)
+ assert.deepStrictEqual(idle.caps,batch===20?[7,7,6]:batch===10?[8,8]:[16])
+ assert.equal(idle.duchies.reduce((a,b)=>a+b),batch===20?12:batch===10?8:4)
+ assert.equal(idle.turn,1);assert.equal(idle.ownPasses,1)
+ assert.deepStrictEqual(manual.caps,[Math.max(16,batch)])
+ assert.equal(cycle(batch,0,'empty').caps.length,1)
+ for(let own=0;own<=batch;own++){
+  const a=cycle(batch,own,'full'),b=cycle(batch,own,'idle')
+  assert.equal(a.count,batch);assert.equal(b.count,own)
+  assert.equal(a.ownPasses,1);assert(b.ownPasses<=2)
+  assert.equal(a.turn,1);assert.equal(b.turn,1)
+ }
+}
+for(const stop of [{dau_up_enabled:0},{dau_up_generation:9},{dau_up_batch:5},{dau_up_group_3:0},
+ {dau_up_cost_percent:100},{conditions:{is_ai:'yes'}},{conditions:{is_ai:'no',is_alive:'yes',is_landed:'yes',dau_upgrade_budget_ready_trigger:'no'}}]){
+ const interrupted=cycle(20,0,'full',false,stop)
+ assert.deepStrictEqual(interrupted.caps,[7]);assert.equal(interrupted.turn,1)
+}
+console.log('Daily scan limits, shared quotas, manual pass and stale continuation guards OK')
+
 // Feed mocked market data through the snapshot, profile and T1 scoring code.
 const market=read('market_planning'),profiles=read('market_profiles')
 const snapshot=parse(block(profiles,'dau_market_food_snapshot_effect'))
 const triggers=fs.readFileSync(root+'/common/scripted_triggers/dau_upgrade_triggers.txt','utf8')
 const localFood=read('local_food')
-const t1=parse(rate.slice(rate.indexOf('# Food first'),rate.indexOf('# 清理全部临时画像')))
+const t1=parse(rate.slice(rate.indexOf('# Food first')))
 const visit=block(land,'dau_upgrade_province_effect')
 const signals=parse(visit.slice(visit.indexOf('# Re-evaluate'),visit.indexOf('dau_upgrade_scan_all_effect')))
 function rank(extra){return evaluate(extra).dau_up_cand_tier}

@@ -90,6 +90,8 @@ dau_upgrade_tick = {
 				}
 				save_scope_as = dau_up_payer
 				dau_upgrade_defaults_effect = yes
+				# 先排下一轮。后续分片共用这张票，暂停、手动执行和重启都会让旧票失效。
+				dau_upgrade_start_effect = yes
 				if = {
 					limit = {
 						var:dau_up_enabled = 1
@@ -97,7 +99,6 @@ dau_upgrade_tick = {
 					}
 					dau_upgrade_check_effect = yes
 				}
-				dau_upgrade_start_effect = yes
 			}
 		}
 		# Stale tickets must not clear a newer scheduled task.
@@ -112,5 +113,38 @@ dau_upgrade_tick = {
 			dau_upgrade_defaults_effect = yes
 			dau_upgrade_start_effect = yes
 		}
+	}
+}
+
+# 附加分片只续扫封臣，不重置本轮统计，不启动第二条定时链。
+dau_upgrade_continue_tick = {
+	trigger = {
+		is_ai = no
+		is_alive = yes
+		is_landed = yes
+		has_variable = dau_up_pending
+		exists = scope:dau_up_ticket
+		scope:dau_up_ticket = var:dau_up_generation
+		var:dau_up_enabled = 1
+		var:dau_up_group_3 = 1
+		has_variable = dau_cursor_turn
+		scope:dau_wave_batch = var:dau_up_batch
+		scope:dau_wave_price = var:dau_up_cost_percent
+		scope:dau_wave_left >= 1
+		scope:dau_wave_left <= 2
+		var:dau_up_last_count < var:dau_up_batch
+		NOT = { has_variable = dau_up_stop }
+		dau_upgrade_budget_ready_trigger = yes
+	}
+	effect = {
+		save_scope_as = dau_up_payer
+		save_scope_as = dau_land_payer
+		set_local_variable = { name = dau_own_capped value = scope:dau_wave_refill }
+		set_local_variable = { name = dau_parts_left value = scope:dau_wave_left }
+		if = {
+			limit = { var:dau_up_respect_market = 1 }
+			dau_market_prepare_effect = yes
+		}
+		dau_upgrade_finish_pass_effect = yes
 	}
 }
