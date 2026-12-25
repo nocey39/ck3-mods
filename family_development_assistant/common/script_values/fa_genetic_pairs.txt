@@ -1,7 +1,7 @@
 ﻿# ==============================================================================
-# Character Development Assistant v0.4.0 - Genetic Pair Scoring & Kin Breeding
+# Character Development Assistant v0.8.0 - Genetic Pair Scoring & Two-Stage Breeding
 # ==============================================================================
-# Pair estimates derived from vanilla CK3 inheritance chances.
+# Pair estimates derived from vanilla CK3 inheritance & reinforcement chances.
 
 fa_genetic_intellect_positive = {
     value = 0.008
@@ -102,6 +102,111 @@ fa_genetic_pure_blooded = {
     else_if = { limit = { OR = { has_trait = pure_blooded scope:fa_marriage_subject = { has_trait = pure_blooded } } } value = 0.15 }
 }
 
+# Explicit reward for matching tier-1/tier-2 traits to trigger CK3's 50% TRAIT_REINFORCEMENT_CHANCE upgrade.
+fa_genetic_reinforce_bonus = {
+    value = 0
+    if = { limit = { has_trait = intellect_good_2 scope:fa_marriage_subject = { has_trait = intellect_good_2 } } add = 3.5 }
+    else_if = { limit = { has_trait = intellect_good_1 scope:fa_marriage_subject = { has_trait = intellect_good_1 } } add = 2.0 }
+    if = { limit = { has_trait = physique_good_2 scope:fa_marriage_subject = { has_trait = physique_good_2 } } add = 3.0 }
+    else_if = { limit = { has_trait = physique_good_1 scope:fa_marriage_subject = { has_trait = physique_good_1 } } add = 1.8 }
+    if = { limit = { has_trait = beauty_good_2 scope:fa_marriage_subject = { has_trait = beauty_good_2 } } add = 3.0 }
+    else_if = { limit = { has_trait = beauty_good_1 scope:fa_marriage_subject = { has_trait = beauty_good_1 } } add = 1.8 }
+}
+
+# Gene complementarity: rewards importing top-tier genes that neither the subject nor any existing
+# consort (polygamy/concubine) already covers, with extra pull when the whole house lacks that Tier-3 gene.
+fa_genetic_complement_bonus = {
+    value = 0
+    if = {
+        limit = {
+            has_trait = intellect_good_3
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = intellect_good_3 }
+                NOT = { any_consort = { has_trait = intellect_good_3 } }
+            }
+        }
+        add = 4.0
+        if = { limit = { exists = scope:fa_pool_has_int3 scope:fa_pool_has_int3 = 0 } add = 3.5 }
+    }
+    else_if = {
+        limit = {
+            has_trait = intellect_good_2
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = intellect_good }
+                NOT = { any_consort = { has_trait = intellect_good } }
+            }
+        }
+        add = 1.8
+    }
+
+    if = {
+        limit = {
+            has_trait = physique_good_3
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = physique_good_3 }
+                NOT = { any_consort = { has_trait = physique_good_3 } }
+            }
+        }
+        add = 3.5
+        if = { limit = { exists = scope:fa_pool_has_phy3 scope:fa_pool_has_phy3 = 0 } add = 3.0 }
+    }
+    else_if = {
+        limit = {
+            has_trait = physique_good_2
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = physique_good }
+                NOT = { any_consort = { has_trait = physique_good } }
+            }
+        }
+        add = 1.6
+    }
+
+    if = {
+        limit = {
+            has_trait = beauty_good_3
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = beauty_good_3 }
+                NOT = { any_consort = { has_trait = beauty_good_3 } }
+            }
+        }
+        add = 3.5
+        if = { limit = { exists = scope:fa_pool_has_bea3 scope:fa_pool_has_bea3 = 0 } add = 3.0 }
+    }
+    else_if = {
+        limit = {
+            has_trait = beauty_good_2
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = beauty_good }
+                NOT = { any_consort = { has_trait = beauty_good } }
+            }
+        }
+        add = 1.6
+    }
+
+    if = {
+        limit = {
+            has_trait = pure_blooded
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = pure_blooded }
+                NOT = { any_consort = { has_trait = pure_blooded } }
+            }
+        }
+        add = 8.0
+        if = { limit = { exists = scope:fa_pool_has_pure scope:fa_pool_has_pure = 0 } add = 6.0 }
+    }
+
+    if = {
+        limit = {
+            has_trait = fecund
+            scope:fa_marriage_subject = {
+                NOT = { has_trait = fecund }
+                NOT = { any_consort = { has_trait = fecund } }
+            }
+        }
+        add = 2.0
+    }
+}
+
 fa_genetic_pair_score = {
     value = 0
     if = {
@@ -134,17 +239,25 @@ fa_genetic_pair_score = {
             multiply = 600
         }
     }
-    # Individual trait weighting ensures clean differentiation even before full combo.
+    # Individual trait weighting + tier reinforcement + multi-spouse/missing-gene complementarity.
     add = { value = fa_genetic_intellect_positive multiply = 2 }
     add = { value = fa_genetic_physique_positive multiply = 2 }
     add = { value = fa_genetic_beauty_positive multiply = 2 }
     add = { value = fa_genetic_intellect_top multiply = 2.5 }
     add = { value = fa_genetic_physique_top multiply = 2 }
     add = { value = fa_genetic_beauty_top multiply = 2 }
-    add = { value = fa_genetic_pure_blooded multiply = 5 }
+    add = { value = fa_genetic_pure_blooded multiply = 6 }
     add = { value = fa_genetic_fecund multiply = 2 }
+    add = fa_genetic_reinforce_bonus
+    add = fa_genetic_complement_bonus
 
-    # Fertility multiplier (safe for 0-15 children too).
+    # Lock dual Pure-Blooded pairs immediately (75% direct inheritance + inbred immunity).
+    if = {
+        limit = { has_trait = pure_blooded scope:fa_marriage_subject = { has_trait = pure_blooded } }
+        add = 35
+    }
+
+    # Fertility multiplier (safe for 14-15 cross-court betrothals too).
     multiply = {
         value = fa_genetic_fertility_estimate
         add = scope:fa_marriage_subject.fa_genetic_fertility_estimate
@@ -152,20 +265,38 @@ fa_genetic_pair_score = {
         min = 0.1
     }
 
-    # Mode 3 (House Breeding): favor high-trait kin/same-dynasty pairs to concentrate
-    # common ancestors for pure_blooded mutation while still letting Gen-1 import outsiders
-    # if no strong kin exist yet.
+    # Mode 3 (House Breeding): strong kin & common-ancestor concentration for rapid Pure-Blooded
+    # mutation and internal gene convergence, while allowing Gen-1 complementary imports when kin lack traits.
     if = {
         limit = { scope:fa_marriage_owner.var:fa_marriage_mode = 3 }
         if = {
             limit = {
                 OR = {
                     is_close_or_extended_family_of = scope:fa_marriage_subject
+                    any_ancestor = {
+                        count >= 4
+                        is_in_list = fa_marriage_ancestors
+                    }
+                }
+            }
+            multiply = 2.6
+        }
+        else_if = {
+            limit = {
+                OR = {
                     is_in_list = fa_marriage_ancestors
                     any_ancestor = { is_in_list = fa_marriage_ancestors }
                 }
             }
-            multiply = 1.65
+            multiply = 2.1
+        }
+        else_if = {
+            limit = {
+                exists = house
+                exists = scope:fa_marriage_subject.house
+                house = scope:fa_marriage_subject.house
+            }
+            multiply = 1.7
         }
         else_if = {
             limit = {
@@ -173,7 +304,17 @@ fa_genetic_pair_score = {
                 exists = scope:fa_marriage_subject.dynasty
                 dynasty = scope:fa_marriage_subject.dynasty
             }
-            multiply = 1.35
+            multiply = 1.45
+        }
+        # Spread Pure-Blooded across the whole house as soon as the first pure-blooded kin appears.
+        if = {
+            limit = {
+                has_trait = pure_blooded
+                exists = dynasty
+                exists = scope:fa_marriage_subject.dynasty
+                dynasty = scope:fa_marriage_subject.dynasty
+            }
+            multiply = 1.25
         }
     }
 

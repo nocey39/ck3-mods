@@ -1,6 +1,6 @@
 ﻿l_english:
  fa_settings_decision:0 "Character Development Assistant Settings"
- fa_settings_decision_desc:0 "Manage children's education and guardians, automatic lifestyle perks, and full-auto genetic matchmaking for yourself, direct line, and court dynasty."
+ fa_settings_decision_desc:0 "Manage children's education and guardians, automatic lifestyle perks, and full-auto genetic matchmaking for yourself, 4-gen realm direct line, house, and court dynasty."
  fa_settings_decision_tooltip:0 "Open Character Development Assistant settings"
  fa_settings_decision_confirm:0 "Open Settings"
  fa_panel_title:0 "Character Development Assistant"
@@ -52,14 +52,14 @@
 
  # --- Full-Auto Genetic Matchmaking ---
  fa_row_marriage:0 "Matchmaking"
- fa_marriage_help:0 "Covers Self, Direct Line (children/grandchildren), and Court Dynasty (max 3 slots/month, Heir first). Betroths from age 0 (child gap <=6 yrs); adults match prime fertile ages (female <=30, male <=40); auto-fills polygamy & concubines; matrilineal for female dynasts; excludes negative/giant/albino/scaly traits."
+ fa_marriage_help:0 "Covers Self, 4-gen realm direct line (even in vassal courts), realm House, and court Dynasty (up to 6 subjects/month, Heir first). No age-0 baby betrothals: own court matches at 16+ (F<=30, M<=40), while vassal-court relatives betroth at 14+ to beat AI random marriages; auto-fills polygamy & concubines with gene complementarity; preserves dynasty; excludes bad/giant/albino/scaly traits."
  fa_marriage_mode_0_help:0 "Disable automatic genetic matchmaking."
  fa_marriage_mode_1:0 "No Inbreeding"
  fa_marriage_mode_1_help:0 "Strictly blocks close/extended kin and common ancestors to avoid inbreeding."
  fa_marriage_mode_2:0 "Best Genes"
- fa_marriage_mode_2_help:0 "Follows faith consanguinity rules without extra blocks; ranks purely by offspring genetic expectation and rejects bad traits. Imports outsiders early, naturally refines within kin later."
+ fa_marriage_mode_2_help:0 "Follows faith consanguinity rules without extra blocks; scores by offspring inheritance, tier reinforcement, and consort complementarity while rejecting bad traits. Imports outsiders early and refines kin later."
  fa_marriage_mode_3:0 "House Breeding"
- fa_marriage_mode_3_help:0 "Eugenics breeding mode: rejects bad/inbred traits, imports outsiders when kin lack traits, then favors high-gene kin/common ancestors to roll Pure-Blooded and lock dual Pure-Blooded pairs."
+ fa_marriage_mode_3_help:0 "Two-stage breeding engine: scans realm house/dynasty kin first to pair high-gene close relatives and shared ancestors for fast Pure-Blooded rolls and dual Pure-Blooded locks; automatically imports complementary outsiders when Tier-3 lines are missing."
 
  fa_row_marriage_culture:0 "Culture"
  fa_marriage_culture_help:0 "Filter spouse and concubine candidates by culture or heritage to keep portrait appearance consistent. Same-dynasty kin are always allowed."
@@ -72,8 +72,8 @@
 
  # --- Status Bar ---
  fa_status_line:0 "Last Run: Edu [GetPlayer.MakeScope.Var('fa_stat_edu_count').GetValue|0] · Perks [GetPlayer.MakeScope.Var('fa_stat_perk_count').GetValue|0] · Matches [GetPlayer.MakeScope.Var('fa_stat_marriage_count').GetValue|0]"
- fa_summary_line:0 "Covers Self / Direct Line / Court Dynasty (polygamy & concubines), monthly"
- fa_summary_line_full:0 "#P Active lifestyle maxed!#! · Covers Self / Direct Line / Court Dynasty"
+ fa_summary_line:0 "Covers Self / 4-Gen Line / Realm House (cross-court & consorts), monthly"
+ fa_summary_line_full:0 "#P Active lifestyle maxed!#! · Covers Self / 4-Gen Line / Realm House"
 
  # --- Pre-Game Rules ---
  game_rule_category_fa_presets:0 "Character Development Assistant"
@@ -127,11 +127,11 @@
  setting_fa_rule_marriage_0:0 "Off"
  setting_fa_rule_marriage_0_desc:0 "Do not enable automatic genetic matchmaking at game start."
  setting_fa_rule_marriage_1:0 "No Inbreeding"
- setting_fa_rule_marriage_1_desc:0 "Covers Self, Direct Line, and Court Dynasty (incl. polygamy & concubines, betroth from age 0, matrilineal for female dynasts) while strictly avoiding kin."
+ setting_fa_rule_marriage_1_desc:0 "Covers Self, 4-gen realm line, and House (cross-court, polygamy & concubines; 16+ own court / 14+ vassal court) while strictly avoiding kin."
  setting_fa_rule_marriage_2:0 "Best Genes"
- setting_fa_rule_marriage_2_desc:0 "Follows faith consanguinity rules and ranks purely by genetic expectation, importing outsiders early and refining kin later."
+ setting_fa_rule_marriage_2_desc:0 "Follows faith consanguinity rules and scores by genetic expectation, reinforcement, and consort complementarity."
  setting_fa_rule_marriage_3:0 "House Breeding"
- setting_fa_rule_marriage_3_desc:0 "Rejects bad/inbred traits and favors high-gene kin/common ancestors to roll Pure-Blooded and maintain dual Pure-Blooded pairs."
+ setting_fa_rule_marriage_3_desc:0 "Two-stage breeding engine: prioritizes high-gene realm kin & shared ancestors for fast Pure-Blooded rolls, imports missing Tier-3 genes externally, and locks dual Pure-Blooded pairs."
 
  rule_fa_rule_marriage_culture:0 "Char Dev: Matchmaking Culture"
  setting_fa_rule_marriage_culture_0:0 "Any"

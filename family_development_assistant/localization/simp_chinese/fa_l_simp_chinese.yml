@@ -1,6 +1,6 @@
 ﻿l_simp_chinese:
  fa_settings_decision:0 "角色发展助手设置"
- fa_settings_decision_desc:0 "统一管理子女教育与监护、玩家自动加点，以及本人、直系血亲与本廷族人的全自动遗传婚配。"
+ fa_settings_decision_desc:0 "统一管理子女教育与监护、玩家自动加点，以及本人、领内直系4代、本家族与本廷族人的全自动遗传婚配。"
  fa_settings_decision_tooltip:0 "打开角色发展助手设置窗口"
  fa_settings_decision_confirm:0 "打开设置"
  fa_panel_title:0 "角色发展助手"
@@ -52,14 +52,14 @@
 
  # --- 全自动遗传婚配 ---
  fa_row_marriage:0 "遗传婚配"
- fa_marriage_help:0 "默认覆盖本人、直系血亲（子女/孙辈）与本廷同宗族人，按继承人优先每月限流撮合3个空位。0岁起抢订婚（儿童差<=6岁），成年仅配生育黄金期（女<=30岁/男<=40岁）；自动补满多配偶与侧室，本宗女性自动母系保姓氏，排除负面遗传及巨人/白化/鳞屑。"
+ fa_marriage_help:0 "覆盖本人、领内直系4代（子女/孙/曾孙/玄孙，含跨封臣宫廷）、领内本家族与本廷族人，按继承人优先每月最多撮合6人。取消0岁童婚：本廷16岁成年直婚（女<=30/男<=40），领内封臣宫廷14岁提前订婚防AI乱配；自动补满多配偶与侧室并兼顾基因互补，本宗女性保姓氏，排除负面遗传及巨人/白化/鳞屑。"
  fa_marriage_mode_0_help:0 "关闭自动遗传婚配。"
  fa_marriage_mode_1:0 "严防近亲"
  fa_marriage_mode_1_help:0 "严格避开近亲与任何共同祖先，杜绝近亲畸形，稳步冲刺「加强血脉」与五项顶级遗传。"
  fa_marriage_mode_2:0 "优生优先"
- fa_marriage_mode_2_help:0 "不人为拦截近亲（遵守宗教教义），纯按后代遗传期望打分并剔除负面畸形。前期自然外娶引种，家里基因强后自然近亲提纯。"
+ fa_marriage_mode_2_help:0 "不人为拦截近亲（遵守宗教教义），按后代遗传期望、同级强化与多配偶互补综合打分，剔除负面畸形。前期自然外娶引种，家里基因强后自然近亲提纯。"
  fa_marriage_mode_3:0 "家族配种"
- fa_marriage_mode_3_help:0 "配种流专用：剔除负面畸形，前期照常外娶引种，家里攒出高基因后主动偏好同宗/共同祖先冲刺「纯血」突变并锁死双纯血永动机。"
+ fa_marriage_mode_3_help:0 "两阶段配种流：优先扫描领内本家族/同宗高基因近亲与共同祖先直接合龙，加速冲刺「纯血」并锁死双纯血永动机；当家族尚缺三项顶级基因或无合适近亲时自动外部定向互补引种。"
 
  fa_row_marriage_culture:0 "配偶文化"
  fa_marriage_culture_help:0 "限定外娶配偶与纳妾候选的文化/传承，保证后代外貌画风一致。同宗族人始终放行。"
@@ -72,8 +72,8 @@
 
  # --- 底部状态简报 ---
  fa_status_line:0 "最近执行：教育 [GetPlayer.MakeScope.Var('fa_stat_edu_count').GetValue|0] 项 · 加点 [GetPlayer.MakeScope.Var('fa_stat_perk_count').GetValue|0] 项 · 婚配 [GetPlayer.MakeScope.Var('fa_stat_marriage_count').GetValue|0] 对"
- fa_summary_line:0 "覆盖本人/直系/本廷族人（含多配偶与侧室），每月复查"
- fa_summary_line_full:0 "#P 当前生活方式已点满#! · 婚配覆盖本人/直系/本廷族人"
+ fa_summary_line:0 "覆盖本人/直系4代/本家族（含跨宫廷/多配偶/侧室），每月复查"
+ fa_summary_line_full:0 "#P 当前生活方式已点满#! · 婚配覆盖本人/直系4代/本家族"
 
  # --- 开局游戏规则 ---
  game_rule_category_fa_presets:0 "角色发展助手"
@@ -127,11 +127,11 @@
  setting_fa_rule_marriage_0:0 "关闭"
  setting_fa_rule_marriage_0_desc:0 "开局不开启自动遗传婚配。"
  setting_fa_rule_marriage_1:0 "严防近亲"
- setting_fa_rule_marriage_1_desc:0 "覆盖本人、直系与本廷族人（含多配偶/侧室，0岁起订婚，女性母系），严格避开近亲与共同祖先。"
+ setting_fa_rule_marriage_1_desc:0 "覆盖本人、领内直系4代与本家族（含跨封臣宫廷及多配偶/侧室，本廷16岁直婚/封臣14岁订婚），严格避开近亲与共同祖先。"
  setting_fa_rule_marriage_2:0 "优生优先"
- setting_fa_rule_marriage_2_desc:0 "不人为拦截近亲（遵守宗教教义），纯按后代遗传期望打分，前期自然外娶、后期自然近亲提纯。"
+ setting_fa_rule_marriage_2_desc:0 "不人为拦截近亲（遵守宗教教义），综合遗传期望、同级强化与多配偶互补打分，前期自然外娶、后期自然近亲提纯。"
  setting_fa_rule_marriage_3:0 "家族配种"
- setting_fa_rule_marriage_3_desc:0 "剔除畸形次品，主动偏好高基因同宗/共同祖先冲刺纯血突变，并锁死双纯血永动机。"
+ setting_fa_rule_marriage_3_desc:0 "两阶段配种引擎：优先领内本家高基因近亲与共同祖先合龙冲刺纯血，缺顶级基因时自动外部互补引种，并锁死双纯血永动机。"
 
  rule_fa_rule_marriage_culture:0 "角色发展：配偶文化筛选"
  setting_fa_rule_marriage_culture_0:0 "不限"

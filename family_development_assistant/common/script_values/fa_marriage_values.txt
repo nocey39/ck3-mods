@@ -1,8 +1,8 @@
 ﻿# ==============================================================================
-# Character Development Assistant v0.4.0 - Marriage Values & Priority
+# Character Development Assistant v0.8.0 - Marriage Values & Priority
 # ==============================================================================
 
-# Safe fertility estimate for both adults and children (children <16 use genetic base).
+# Safe fertility estimate for both adults and 14-15 yr cross-court betrothals.
 fa_genetic_fertility_estimate = {
     if = {
         limit = { is_adult = yes }
@@ -19,18 +19,7 @@ fa_genetic_fertility_estimate = {
     }
 }
 
-fa_child_max_match_age = {
-    value = age
-    add = 6
-}
-
-fa_child_min_match_age = {
-    value = age
-    subtract = 6
-    min = 0
-}
-
-# Strict priority: Player Heir > Player Self > Direct Children > Grandchildren > Court Dynasty.
+# Strict priority: Player Heir > Player Self > Gen 1-4 Direct Line > Realm House > Court Dynasty.
 # Unmarried primary slots always precede polygamy secondary spouses or concubines.
 fa_marriage_turn_priority = {
     value = 0
@@ -44,11 +33,28 @@ fa_marriage_turn_priority = {
     }
     else_if = {
         limit = { is_child_of = scope:fa_marriage_owner }
+        add = 6000
+    }
+    else_if = {
+        limit = {
+            OR = {
+                mother ?= { is_child_of = scope:fa_marriage_owner }
+                father ?= { is_child_of = scope:fa_marriage_owner }
+            }
+        }
         add = 5000
     }
     else_if = {
-        limit = { any_parent = { is_child_of = scope:fa_marriage_owner } }
-        add = 3000
+        limit = { is_in_list = fa_marriage_direct_line }
+        add = 4000
+    }
+    else_if = {
+        limit = {
+            exists = house
+            exists = scope:fa_marriage_owner.house
+            house = scope:fa_marriage_owner.house
+        }
+        add = 2000
     }
     else = {
         add = 1000

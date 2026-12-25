@@ -261,6 +261,41 @@ if (fs.existsSync(VANILLA_DIR)) {
     ok(`Vanilla cross-check: ${traitChecks} trait refs & ${perkChecks} perk refs verified against CK3 1.21`);
 }
 
+// 7. Cross-court 4-gen & Two-Stage Breeding regression guards
+const effMarriage = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common', 'scripted_effects', 'fa_marriage.txt'), 'utf8'));
+const trgMarriage = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common', 'scripted_triggers', 'fa_marriage.txt'), 'utf8'));
+const valPairs = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common', 'script_values', 'fa_genetic_pairs.txt'), 'utf8'));
+const valMarriage = stripComments(fs.readFileSync(path.join(MOD_DIR, 'common', 'script_values', 'fa_marriage_values.txt'), 'utf8'));
+
+const deadBridgeCount = (effMarriage.match(/even_if_dead\s*=\s*yes/g) || []).length;
+if (deadBridgeCount < 3) fail(`Expected >=3 even_if_dead=yes for 4-gen scan, found ${deadBridgeCount}`);
+if (!effMarriage.includes('fa_marriage_direct_line')) fail('Missing fa_marriage_direct_line list in fa_marriage effect');
+if (!effMarriage.includes('fa_marriage_kin_pool') || !effMarriage.includes('remove_from_list = fa_marriage_kin_pool')) {
+    fail('Missing Stage-1 fa_marriage_kin_pool fast-path or cleanup');
+}
+if (!effMarriage.includes('remove_from_list = fa_concubine_pool')) fail('Missing fa_concubine_pool cleanup');
+if (!effMarriage.includes('max = 6')) fail('Expected monthly batch max = 6 in fa_marriage_check_effect');
+if (/fa_pool_has_(?:int3|phy3|bea3|pure)\s+value\s*=\s*(?:yes|no)/.test(effMarriage)) {
+    fail('fa_pool_has_* flags must use numeric 0/1 instead of yes/no');
+}
+if (!effMarriage.includes('name = fa_kin_score') || !effMarriage.includes('name = fa_ext_score')) {
+    fail('Expected explicit fa_kin_score / fa_ext_score comparison');
+}
+if (!trgMarriage.includes('fa_marriage_age_ready_trigger')) fail('Missing fa_marriage_age_ready_trigger');
+if (!trgMarriage.includes('fa_marriage_kin_candidate_trigger')) fail('Missing fa_marriage_kin_candidate_trigger');
+if (!trgMarriage.includes('scope:fa_marriage_subject.matchmaker')) fail('Missing cross-court subject.matchmaker acceptance check');
+if (trgMarriage.includes('fa_child_max_match_age') || valMarriage.includes('fa_child_max_match_age')) {
+    fail('Obsolete age-0 fa_child_max_match_age still present');
+}
+if (!valPairs.includes('fa_genetic_reinforce_bonus')) fail('Missing fa_genetic_reinforce_bonus');
+if (!valPairs.includes('fa_genetic_complement_bonus') || !valPairs.includes('any_consort')) {
+    fail('Missing fa_genetic_complement_bonus / any_consort synergy');
+}
+if (!valPairs.includes('multiply = 2.6') || !valPairs.includes('add = 35')) {
+    fail('Missing Mode-3 kin concentration (2.6) or dual pure-blooded lock (+35)');
+}
+ok('Cross-court 4-gen & Two-Stage Breeding regression guards passed');
+
 if (errors > 0) {
     console.error(`\nFAILED with ${errors} error(s).`);
     process.exit(1);

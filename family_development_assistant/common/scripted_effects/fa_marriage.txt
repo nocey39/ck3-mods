@@ -1,23 +1,69 @@
 ﻿# ==============================================================================
-# Character Development Assistant v0.4.0 - Full-Auto Genetic Matchmaking
+# Character Development Assistant v0.8.0 - Cross-Court Two-Stage Genetic Breeding
 # ==============================================================================
-# Default scope: Player Heir > Player Self > Children > Grandchildren > Court Dynasty.
-# Rate-limited to max 3 subjects per monthly check for zero late-game lag.
+# Covers Self + 4-Gen Direct Line (even across deceased intermediate parents & vassal courts)
+# + Realm House + Court Dynasty. No age-0 baby betrothals (16+ in own court, 14+ in vassal courts).
+# Mode 3 runs a fast Two-Stage engine: Local Kin Pool First -> Targeted External Gene Import Fallback.
 
 fa_marriage_check_effect = {
     save_scope_as = fa_marriage_owner
 
-    # 1. Build fixed-scope target pool (Self + Direct Line + Court Dynasty).
+    # 1. Build target pool: Self + Heir + 4-Generation Direct Line (even_if_dead bridges dead parents)
+    #    + Realm Same-House Members + Court Dynasty.
     add_to_temporary_list = fa_marriage_scan_targets
-    player_heir ?= { add_to_temporary_list = fa_marriage_scan_targets }
+    player_heir ?= {
+        if = {
+            limit = { is_alive = yes }
+            add_to_temporary_list = fa_marriage_scan_targets
+            add_to_temporary_list = fa_marriage_direct_line
+        }
+    }
     every_child = {
-        add_to_temporary_list = fa_marriage_scan_targets
+        even_if_dead = yes
+        if = {
+            limit = { is_alive = yes }
+            add_to_temporary_list = fa_marriage_scan_targets
+            add_to_temporary_list = fa_marriage_direct_line
+        }
         every_child = {
+            even_if_dead = yes
+            if = {
+                limit = { is_alive = yes }
+                add_to_temporary_list = fa_marriage_scan_targets
+                add_to_temporary_list = fa_marriage_direct_line
+            }
+            every_child = {
+                even_if_dead = yes
+                if = {
+                    limit = { is_alive = yes }
+                    add_to_temporary_list = fa_marriage_scan_targets
+                    add_to_temporary_list = fa_marriage_direct_line
+                }
+                every_child = {
+                    if = {
+                        limit = { is_alive = yes }
+                        add_to_temporary_list = fa_marriage_scan_targets
+                        add_to_temporary_list = fa_marriage_direct_line
+                    }
+                }
+            }
+        }
+    }
+    house ?= {
+        every_house_member = {
+            limit = {
+                is_alive = yes
+                is_ai = yes
+                exists = top_liege
+                exists = scope:fa_marriage_owner.top_liege
+                top_liege = scope:fa_marriage_owner.top_liege
+            }
             add_to_temporary_list = fa_marriage_scan_targets
         }
     }
     every_courtier = {
         limit = {
+            is_alive = yes
             exists = dynasty
             exists = scope:fa_marriage_owner.dynasty
             dynasty = scope:fa_marriage_owner.dynasty
@@ -25,15 +71,95 @@ fa_marriage_check_effect = {
         add_to_temporary_list = fa_marriage_scan_targets
     }
 
-    # 2. Process up to 3 highest-priority subjects needing marriage or concubine.
+    # 2. Snapshot current House/Realm Tier-3 gene pool maturity once (O(1) for complementarity scoring).
+    save_scope_value_as = { name = fa_pool_has_int3 value = 0 }
+    save_scope_value_as = { name = fa_pool_has_phy3 value = 0 }
+    save_scope_value_as = { name = fa_pool_has_bea3 value = 0 }
+    save_scope_value_as = { name = fa_pool_has_pure value = 0 }
+    if = {
+        limit = {
+            OR = {
+                has_trait = intellect_good_3
+                house ?= {
+                    any_house_member = {
+                        is_alive = yes
+                        exists = top_liege
+                        exists = scope:fa_marriage_owner.top_liege
+                        top_liege = scope:fa_marriage_owner.top_liege
+                        has_trait = intellect_good_3
+                    }
+                }
+            }
+        }
+        save_scope_value_as = { name = fa_pool_has_int3 value = 1 }
+    }
+    if = {
+        limit = {
+            OR = {
+                has_trait = physique_good_3
+                house ?= {
+                    any_house_member = {
+                        is_alive = yes
+                        exists = top_liege
+                        exists = scope:fa_marriage_owner.top_liege
+                        top_liege = scope:fa_marriage_owner.top_liege
+                        has_trait = physique_good_3
+                    }
+                }
+            }
+        }
+        save_scope_value_as = { name = fa_pool_has_phy3 value = 1 }
+    }
+    if = {
+        limit = {
+            OR = {
+                has_trait = beauty_good_3
+                house ?= {
+                    any_house_member = {
+                        is_alive = yes
+                        exists = top_liege
+                        exists = scope:fa_marriage_owner.top_liege
+                        top_liege = scope:fa_marriage_owner.top_liege
+                        has_trait = beauty_good_3
+                    }
+                }
+            }
+        }
+        save_scope_value_as = { name = fa_pool_has_bea3 value = 1 }
+    }
+    if = {
+        limit = {
+            OR = {
+                has_trait = pure_blooded
+                house ?= {
+                    any_house_member = {
+                        is_alive = yes
+                        exists = top_liege
+                        exists = scope:fa_marriage_owner.top_liege
+                        top_liege = scope:fa_marriage_owner.top_liege
+                        has_trait = pure_blooded
+                    }
+                }
+            }
+        }
+        save_scope_value_as = { name = fa_pool_has_pure value = 1 }
+    }
+
+    # 3. Process up to 6 highest-priority subjects needing marriage or concubine.
     ordered_in_list = {
         list = fa_marriage_scan_targets
         limit = { fa_marriage_subject_needs_action_trigger = yes }
         order_by = fa_marriage_turn_priority
-        max = 3
+        max = 6
         check_range_bounds = no
         fa_marriage_process_subject_effect = yes
     }
+
+    clear_saved_scope = fa_pool_has_int3
+    clear_saved_scope = fa_pool_has_phy3
+    clear_saved_scope = fa_pool_has_bea3
+    clear_saved_scope = fa_pool_has_pure
+    clear_saved_scope = fa_marriage_owner
 }
 
 fa_marriage_process_subject_effect = {
@@ -47,7 +173,7 @@ fa_marriage_process_subject_effect = {
     }
     set_variable = { name = fa_marriage_last_scan value = scope:fa_marriage_owner.var:fa_marriage_scan_sequence }
 
-    # Build ancestor set once for inbreeding checks and house-breeding bonus.
+    # Build ancestor set once for inbreeding checks and common-ancestor breeding bonus.
     add_to_list = fa_marriage_ancestors
     every_ancestor = { add_to_list = fa_marriage_ancestors }
 
@@ -75,17 +201,124 @@ fa_marriage_process_subject_effect = {
 
     remove_from_list = fa_marriage_ancestors
     every_ancestor = { remove_from_list = fa_marriage_ancestors }
+    clear_saved_scope = fa_marriage_subject
 }
 
 fa_marriage_find_spouse_effect = {
     clear_saved_scope = fa_marriage_best_match
-    ordered_opposite_sex_spouse_candidate = {
-        limit = { fa_marriage_candidate_trigger = yes }
-        order_by = fa_genetic_pair_score
-        max = 1
-        check_range_bounds = no
-        save_scope_as = fa_marriage_best_match
+    clear_saved_scope = fa_marriage_kin_best
+    clear_saved_scope = fa_marriage_ext_best
+
+    # Mode 3 (House Breeding): Two-Stage Engine
+    # Stage 1 scans our fast realm house/dynasty kin pool first.
+    if = {
+        limit = { scope:fa_marriage_owner.var:fa_marriage_mode = 3 }
+        scope:fa_marriage_owner = {
+            house ?= {
+                every_house_member = {
+                    limit = { fa_marriage_kin_candidate_trigger = yes }
+                    add_to_temporary_list = fa_marriage_kin_pool
+                }
+            }
+            dynasty ?= {
+                every_dynasty_member = {
+                    limit = { fa_marriage_kin_candidate_trigger = yes }
+                    add_to_temporary_list = fa_marriage_kin_pool
+                }
+            }
+        }
+        ordered_in_list = {
+            list = fa_marriage_kin_pool
+            limit = { fa_marriage_kin_candidate_trigger = yes }
+            order_by = fa_genetic_pair_score
+            max = 1
+            check_range_bounds = no
+            save_scope_as = fa_marriage_kin_best
+        }
+        every_in_list = {
+            list = fa_marriage_kin_pool
+            remove_from_list = fa_marriage_kin_pool
+        }
+        # Fast-path lock: when a strong high-gene kin match exists AND the house already holds
+        # all 3 core Tier-3 lines (or this is a primary marriage slot with multi-trait/pure-blooded kin),
+        # pair kin immediately without running the slow global spouse-candidate scan.
+        if = {
+            limit = {
+                exists = scope:fa_marriage_kin_best
+                scope:fa_marriage_kin_best = {
+                    OR = {
+                        has_trait = pure_blooded
+                        fa_has_multi_genetic_trait_trigger = yes
+                        AND = {
+                            fa_has_top_tier_genetic_trait_trigger = yes
+                            OR = {
+                                is_close_or_extended_family_of = scope:fa_marriage_subject
+                                any_ancestor = { is_in_list = fa_marriage_ancestors }
+                            }
+                        }
+                    }
+                }
+                OR = {
+                    AND = {
+                        scope:fa_pool_has_int3 = 1
+                        scope:fa_pool_has_phy3 = 1
+                        scope:fa_pool_has_bea3 = 1
+                    }
+                    AND = {
+                        is_married = no
+                        scope:fa_marriage_kin_best = {
+                            OR = {
+                                has_trait = pure_blooded
+                                fa_has_multi_genetic_trait_trigger = yes
+                            }
+                        }
+                    }
+                }
+            }
+            scope:fa_marriage_kin_best = { save_scope_as = fa_marriage_best_match }
+        }
     }
+
+    # Stage 2 (Mode 1/2, or Mode 3 when kin pool is empty/gen-1 importing missing Tier-3 genes):
+    # Scan global opposite-sex spouse candidates and pick the highest-scoring pair.
+    if = {
+        limit = { NOT = { exists = scope:fa_marriage_best_match } }
+        ordered_opposite_sex_spouse_candidate = {
+            limit = { fa_marriage_candidate_trigger = yes }
+            order_by = fa_genetic_pair_score
+            max = 1
+            check_range_bounds = no
+            save_scope_as = fa_marriage_ext_best
+        }
+        if = {
+            limit = {
+                exists = scope:fa_marriage_kin_best
+                exists = scope:fa_marriage_ext_best
+            }
+            scope:fa_marriage_kin_best = {
+                save_temporary_scope_value_as = { name = fa_kin_score value = fa_genetic_pair_score }
+            }
+            scope:fa_marriage_ext_best = {
+                save_temporary_scope_value_as = { name = fa_ext_score value = fa_genetic_pair_score }
+            }
+            if = {
+                limit = { scope:fa_kin_score >= scope:fa_ext_score }
+                scope:fa_marriage_kin_best = { save_scope_as = fa_marriage_best_match }
+            }
+            else = {
+                scope:fa_marriage_ext_best = { save_scope_as = fa_marriage_best_match }
+            }
+        }
+        else_if = {
+            limit = { exists = scope:fa_marriage_kin_best }
+            scope:fa_marriage_kin_best = { save_scope_as = fa_marriage_best_match }
+        }
+        else_if = {
+            limit = { exists = scope:fa_marriage_ext_best }
+            scope:fa_marriage_ext_best = { save_scope_as = fa_marriage_best_match }
+        }
+    }
+
     if = {
         limit = { exists = scope:fa_marriage_best_match }
         fa_marriage_execute_match_effect = yes
@@ -93,6 +326,10 @@ fa_marriage_find_spouse_effect = {
     else = {
         save_scope_value_as = { name = fa_continue_marry value = no }
     }
+
+    clear_saved_scope = fa_marriage_kin_best
+    clear_saved_scope = fa_marriage_ext_best
+    clear_saved_scope = fa_marriage_best_match
 }
 
 fa_marriage_execute_match_effect = {
@@ -102,7 +339,16 @@ fa_marriage_execute_match_effect = {
             scope:fa_marriage_best_match = { is_adult = yes }
         }
         if = {
-            limit = { is_female = yes }
+            limit = {
+                is_female = yes
+                NOT = {
+                    AND = {
+                        dynasty ?= scope:fa_marriage_best_match.dynasty
+                        is_ruler = no
+                        scope:fa_marriage_best_match = { is_ruler = yes }
+                    }
+                }
+            }
             marry_matrilineal = scope:fa_marriage_best_match
         }
         else = {
@@ -111,7 +357,16 @@ fa_marriage_execute_match_effect = {
     }
     else = {
         if = {
-            limit = { is_female = yes }
+            limit = {
+                is_female = yes
+                NOT = {
+                    AND = {
+                        dynasty ?= scope:fa_marriage_best_match.dynasty
+                        is_ruler = no
+                        scope:fa_marriage_best_match = { is_ruler = yes }
+                    }
+                }
+            }
             create_betrothal_matrilineal = scope:fa_marriage_best_match
         }
         else = {
@@ -126,7 +381,7 @@ fa_marriage_execute_match_effect = {
 fa_marriage_find_concubine_effect = {
     clear_saved_scope = fa_concubine_best_match
 
-    # 1. Own court & prisoners + owner's court.
+    # 1. Own court, prisoners, owner's court, and realm same-house kin (for Mode 3 breeding).
     every_courtier = {
         limit = { fa_concubine_candidate_base_trigger = yes }
         add_to_temporary_list = fa_concubine_pool
@@ -139,6 +394,17 @@ fa_marriage_find_concubine_effect = {
         every_courtier = {
             limit = { fa_concubine_candidate_base_trigger = yes }
             add_to_temporary_list = fa_concubine_pool
+        }
+        house ?= {
+            every_house_member = {
+                limit = {
+                    exists = top_liege
+                    exists = scope:fa_marriage_owner.top_liege
+                    top_liege = scope:fa_marriage_owner.top_liege
+                    fa_concubine_foreign_recruitable_trigger = yes
+                }
+                add_to_temporary_list = fa_concubine_pool
+            }
         }
     }
 
@@ -228,6 +494,7 @@ fa_marriage_find_concubine_effect = {
 
     ordered_in_list = {
         list = fa_concubine_pool
+        limit = { fa_concubine_candidate_base_trigger = yes }
         order_by = fa_genetic_pair_score
         max = 1
         check_range_bounds = no
@@ -262,4 +529,9 @@ fa_marriage_find_concubine_effect = {
     else = {
         save_scope_value_as = { name = fa_continue_concubine value = no }
     }
+    every_in_list = {
+        list = fa_concubine_pool
+        remove_from_list = fa_concubine_pool
+    }
+    clear_saved_scope = fa_concubine_best_match
 }
