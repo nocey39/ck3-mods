@@ -64,7 +64,14 @@ ama_acc_culture_trigger = {
     trigger_if = { limit = { $TYPE$ = flag:besieger_attribute } culture ?= { has_innovation = innovation_catapult } }
     trigger_if = { limit = { $TYPE$ = flag:camelry_attribute } culture ?= { has_innovation = innovation_war_camels } }
     trigger_if = { limit = { $TYPE$ = flag:elephantry_attribute } culture ?= { has_innovation = innovation_elephantry } }
-    trigger_if = { limit = { $TYPE$ = flag:horse_archer_attribute } culture ?= { OR = { has_cultural_parameter = unlock_maa_horse_archers has_cultural_parameter = unlock_maa_mangudai has_cultural_parameter = unlock_emishi_horse_archers_units has_cultural_parameter = unlock_mounted_samurai_units has_cultural_parameter = unlock_maa_cataphract_archers } } }
+    trigger_if = {
+        limit = { $TYPE$ = flag:horse_archer_attribute }
+        OR = {
+            culture ?= { OR = { has_cultural_parameter = unlock_maa_horse_archers has_cultural_parameter = unlock_maa_mangudai has_cultural_parameter = unlock_emishi_horse_archers_units has_cultural_parameter = unlock_mounted_samurai_units has_cultural_parameter = unlock_maa_cataphract_archers } }
+            government_has_flag = government_is_nomadic
+            has_trait = nomadic_philosophy
+        }
+    }
     trigger_if = { limit = { $TYPE$ = flag:gunpowder_attribute } culture ?= { OR = { has_innovation = innovation_gunpowder has_innovation = innovation_fire_medicine } } }
     trigger_if = { limit = { $TYPE$ = flag:huntsmaster_attribute } culture ?= { NOT = { has_cultural_tradition = tradition_vegetarianism } } }
     trigger_if = { limit = { $TYPE$ = flag:house_knight_attribute } exists = dynasty dynasty = { has_dynasty_perk = kin_legacy_4 } }
@@ -183,6 +190,7 @@ ama_clock_needed_trigger = {
         ama_active_trigger = yes
         AND = { var:ama_acc_auto_create ?= 1 ama_acc_available_trigger = yes }
         AND = { var:ama_acc_auto_successor ?= 1 ama_acc_available_trigger = yes }
+        AND = { var:ama_acc_unlock_all ?= 1 ama_acc_available_trigger = yes }
         AND = { var:ama_knight_enabled ?= 1 ama_player_trigger = yes }
     }
 }

@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Army Development Assistant v0.14.0 - Smart Script Values
 # Generated cleanly from verified 103-unit CK3 1.21 catalog
 # ==============================================================================
@@ -15,8 +15,8 @@ ama_count_pikemen_value = { value = 0 every_maa_regiment = { limit = { ama_regul
 ama_count_siege_weapon_value = { value = 0 every_maa_regiment = { limit = { ama_regular_trigger = yes is_unit_type = siege_weapon } add = 1 } }
 ama_count_skirmishers_value = { value = 0 every_maa_regiment = { limit = { ama_regular_trigger = yes is_unit_type = skirmishers } add = 1 } }
 
-ama_total_cat_1_value = {
-    value = ama_count_archer_cavalry_value
+ama_title_cat_1_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -25,8 +25,8 @@ ama_total_cat_1_value = {
         }
     }
 }
-ama_total_cat_2_value = {
-    value = ama_count_archers_value
+ama_title_cat_2_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -35,8 +35,8 @@ ama_total_cat_2_value = {
         }
     }
 }
-ama_total_cat_3_value = {
-    value = ama_count_camel_cavalry_value
+ama_title_cat_3_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -45,8 +45,8 @@ ama_total_cat_3_value = {
         }
     }
 }
-ama_total_cat_4_value = {
-    value = ama_count_elephant_cavalry_value
+ama_title_cat_4_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -55,8 +55,8 @@ ama_total_cat_4_value = {
         }
     }
 }
-ama_total_cat_5_value = {
-    value = ama_count_gunpowder_value
+ama_title_cat_5_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -65,8 +65,8 @@ ama_total_cat_5_value = {
         }
     }
 }
-ama_total_cat_6_value = {
-    value = ama_count_heavy_cavalry_value
+ama_title_cat_6_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -75,8 +75,8 @@ ama_total_cat_6_value = {
         }
     }
 }
-ama_total_cat_7_value = {
-    value = ama_count_heavy_infantry_value
+ama_title_cat_7_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -85,8 +85,8 @@ ama_total_cat_7_value = {
         }
     }
 }
-ama_total_cat_8_value = {
-    value = ama_count_light_cavalry_value
+ama_title_cat_8_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -95,8 +95,8 @@ ama_total_cat_8_value = {
         }
     }
 }
-ama_total_cat_9_value = {
-    value = ama_count_pikemen_value
+ama_title_cat_9_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -105,8 +105,8 @@ ama_total_cat_9_value = {
         }
     }
 }
-ama_total_cat_10_value = {
-    value = ama_count_siege_weapon_value
+ama_title_cat_10_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -115,8 +115,8 @@ ama_total_cat_10_value = {
         }
     }
 }
-ama_total_cat_11_value = {
-    value = ama_count_skirmishers_value
+ama_title_cat_11_value = {
+    value = 0
     every_held_title = {
         limit = { tier >= tier_county }
         every_owned_title_maa_regiment = {
@@ -126,60 +126,150 @@ ama_total_cat_11_value = {
     }
 }
 
+ama_total_cat_1_value = { value = ama_count_archer_cavalry_value add = ama_title_cat_1_value }
+ama_total_cat_2_value = { value = ama_count_archers_value add = ama_title_cat_2_value }
+ama_total_cat_3_value = { value = ama_count_camel_cavalry_value add = ama_title_cat_3_value }
+ama_total_cat_4_value = { value = ama_count_elephant_cavalry_value add = ama_title_cat_4_value }
+ama_total_cat_5_value = { value = ama_count_gunpowder_value add = ama_title_cat_5_value }
+ama_total_cat_6_value = { value = ama_count_heavy_cavalry_value add = ama_title_cat_6_value }
+ama_total_cat_7_value = { value = ama_count_heavy_infantry_value add = ama_title_cat_7_value }
+ama_total_cat_8_value = { value = ama_count_light_cavalry_value add = ama_title_cat_8_value }
+ama_total_cat_9_value = { value = ama_count_pikemen_value add = ama_title_cat_9_value }
+ama_total_cat_10_value = { value = ama_count_siege_weapon_value add = ama_title_cat_10_value }
+ama_total_cat_11_value = { value = ama_count_skirmishers_value add = ama_title_cat_11_value }
+
+# Per-pool diversity multipliers: personal pool (ama_quote_source = 0) and title pool (ama_quote_source = 1) are evaluated independently.
 ama_cat_mult_1_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_1 var:ama_cat_owned_1 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_1 var:ama_cat_owned_1 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_1 var:ama_t_cat_owned_1 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_1 var:ama_t_cat_owned_1 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_1 var:ama_p_cat_owned_1 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_1 var:ama_p_cat_owned_1 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_2_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_2 var:ama_cat_owned_2 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_2 var:ama_cat_owned_2 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_2 var:ama_t_cat_owned_2 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_2 var:ama_t_cat_owned_2 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_2 var:ama_p_cat_owned_2 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_2 var:ama_p_cat_owned_2 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_3_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_3 var:ama_cat_owned_3 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_3 var:ama_cat_owned_3 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_3 var:ama_t_cat_owned_3 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_3 var:ama_t_cat_owned_3 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_3 var:ama_p_cat_owned_3 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_3 var:ama_p_cat_owned_3 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_4_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_4 var:ama_cat_owned_4 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_4 var:ama_cat_owned_4 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_4 var:ama_t_cat_owned_4 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_4 var:ama_t_cat_owned_4 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_4 var:ama_p_cat_owned_4 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_4 var:ama_p_cat_owned_4 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_5_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_5 var:ama_cat_owned_5 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_5 var:ama_cat_owned_5 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_5 var:ama_t_cat_owned_5 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_5 var:ama_t_cat_owned_5 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_5 var:ama_p_cat_owned_5 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_5 var:ama_p_cat_owned_5 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_6_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_6 var:ama_cat_owned_6 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_6 var:ama_cat_owned_6 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_6 var:ama_t_cat_owned_6 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_6 var:ama_t_cat_owned_6 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_6 var:ama_p_cat_owned_6 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_6 var:ama_p_cat_owned_6 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_7_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_7 var:ama_cat_owned_7 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_7 var:ama_cat_owned_7 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_7 var:ama_t_cat_owned_7 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_7 var:ama_t_cat_owned_7 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_7 var:ama_p_cat_owned_7 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_7 var:ama_p_cat_owned_7 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_8_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_8 var:ama_cat_owned_8 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_8 var:ama_cat_owned_8 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_8 var:ama_t_cat_owned_8 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_8 var:ama_t_cat_owned_8 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_8 var:ama_p_cat_owned_8 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_8 var:ama_p_cat_owned_8 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_9_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_9 var:ama_cat_owned_9 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_9 var:ama_cat_owned_9 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_9 var:ama_t_cat_owned_9 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_9 var:ama_t_cat_owned_9 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_9 var:ama_p_cat_owned_9 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_9 var:ama_p_cat_owned_9 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_10_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_10 var:ama_cat_owned_10 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_10 var:ama_cat_owned_10 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_10 var:ama_t_cat_owned_10 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_10 var:ama_t_cat_owned_10 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_10 var:ama_p_cat_owned_10 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_10 var:ama_p_cat_owned_10 >= 2 } value = 0.80 }
+    }
 }
 ama_cat_mult_11_value = {
     value = 1
-    if = { limit = { has_variable = ama_cat_owned_11 var:ama_cat_owned_11 >= 4 } value = 0.70 }
-    else_if = { limit = { has_variable = ama_cat_owned_11 var:ama_cat_owned_11 >= 2 } value = 0.80 }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { has_variable = ama_t_cat_owned_11 var:ama_t_cat_owned_11 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_t_cat_owned_11 var:ama_t_cat_owned_11 >= 2 } value = 0.80 }
+    }
+    else = {
+        if = { limit = { has_variable = ama_p_cat_owned_11 var:ama_p_cat_owned_11 >= 4 } value = 0.70 }
+        else_if = { limit = { has_variable = ama_p_cat_owned_11 var:ama_p_cat_owned_11 >= 2 } value = 0.80 }
+    }
 }
 
 ama_rule_base_value = {
@@ -227,12 +317,20 @@ ama_title_total_cap_value = {
         add = ama_tc_cap_value
     }
 }
-ama_total_siege_count_value = { value = ama_total_cat_10_value }
-ama_total_slots_value = { value = maa_regiments_max_count add = ama_title_total_cap_value }
-ama_siege_target_value = {
-    value = 1
-    if = { limit = { OR = { maa_regiments_max_count >= 5 ama_total_slots_value >= 6 } } value = 2 }
+ama_personal_siege_count_value = { value = ama_count_siege_weapon_value }
+ama_personal_siege_target_value = {
+    value = 0
+    if = { limit = { maa_regiments_max_count >= 5 } value = 2 }
+    else_if = { limit = { maa_regiments_max_count >= 1 } value = 1 }
 }
+ama_title_siege_count_value = { value = ama_title_cat_10_value }
+ama_title_siege_target_value = {
+    value = 0
+    if = { limit = { ama_title_total_cap_value >= 5 } value = 2 }
+    else_if = { limit = { ama_title_total_cap_value >= 1 } value = 1 }
+}
+ama_total_siege_count_value = { value = ama_total_cat_10_value }
+ama_siege_target_value = { value = ama_personal_siege_target_value add = ama_title_siege_target_value }
 
 ama_effective_reserve_gold_value = {
     if = {

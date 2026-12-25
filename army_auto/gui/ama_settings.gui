@@ -38,28 +38,50 @@ widget = {
         datamodel = "[GetPlayer.MakeScope.GetList('ama_acc_requests_1')]"
         item = { ama_acc_request_widget = {} }
     }
-    # Watchdog (verbatim 6f01709): guarantees silent/auto accolade_view flags can never get stuck
+    # Global last-resort orphan watchdog (explicit idle state cancels countdown on clear)
     widget = {
         size = { 1 1 }
         alwaystransparent = yes
+        state = {
+            name = "ama_acc_failed_idle"
+            trigger_when = "[Not(GetVariableSystem.Exists('ama_acc_auto_view'))]"
+        }
         state = {
             name = "ama_acc_failed_to_open"
             trigger_when = "[GetVariableSystem.Exists('ama_acc_auto_view')]"
-            duration = 1.5
+            duration = 1.8
             on_finish = "[GetScriptedGui('ama_acc_abort_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
             on_finish = "[CloseGameView('accolade_view')]"
             on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
-            on_finish = "[GetVariableSystem.Clear('ama_acc_silent_view')]"
         }
     }
-    # Safety cleanup if create_accolade did not trigger an accolade_view popup
+    # Clear orphaned silent flag ONLY after accolade_view is closed and _hide fadeout has finished
     widget = {
         size = { 1 1 }
         alwaystransparent = yes
         state = {
+            name = "ama_acc_silent_orphan_idle"
+            trigger_when = "[Or(Not(GetVariableSystem.Exists('ama_acc_silent_view')), Or(GetVariableSystem.Exists('ama_acc_auto_view'), IsGameViewOpen('accolade_view')))]"
+        }
+        state = {
+            name = "ama_acc_silent_orphan_guard"
+            trigger_when = "[And3(GetVariableSystem.Exists('ama_acc_silent_view'), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(IsGameViewOpen('accolade_view')))]"
+            duration = 0.25
+            on_finish = "[GetVariableSystem.Clear('ama_acc_silent_view')]"
+        }
+    }
+    # Cleanup ama_acc_suppress_popup after _hide finishes (also cleans up if create_accolade popped no view)
+    widget = {
+        size = { 1 1 }
+        alwaystransparent = yes
+        state = {
+            name = "ama_acc_popup_idle"
+            trigger_when = "[Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet)]"
+        }
+        state = {
             name = "ama_acc_expire_popup_guard"
             trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(IsGameViewOpen('accolade_view')))]"
-            duration = 1.0
+            duration = 0.25
             on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         }
     }
@@ -75,9 +97,20 @@ types ama_types {
             state = {
                 name = "ama_acc_add_attribute"
                 trigger_when = "[And3(And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)1'), IsValidCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute')))))]"
-                duration = 0.06
+                duration = 0.03
                 on_finish = "[PostCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))))]"
                 on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)]"
+            }
+        }
+        # Per-request watchdogs: destroyed automatically the moment this request completes & swaps list
+        widget = {
+            size = { 1 1 }
+            alwaystransparent = yes
+            state = {
+                name = "ama_acc_add_attribute_timeout"
+                trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_request').IsSet, EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)1'))]"
+                duration = 0.45
+                on_finish = "[GetScriptedGui('ama_acc_skip_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
             }
         }
         widget = {
@@ -86,10 +119,22 @@ types ama_types {
             state = {
                 name = "ama_acc_open_view"
                 trigger_when = "[And3(And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'), And(Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetVariableSystem.Exists('ama_acc_silent_view'))))]"
-                duration = 0.06
+                duration = 0.04
                 on_finish = "[GetVariableSystem.Set('ama_acc_silent_view', 'true')]"
                 on_finish = "[GetVariableSystem.Set('ama_acc_auto_view', 'true')]"
                 on_finish = "[OpenGameViewData('accolade_view', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.GetID)]"
+            }
+        }
+        widget = {
+            size = { 1 1 }
+            alwaystransparent = yes
+            state = {
+                name = "ama_acc_open_timeout"
+                trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_request').IsSet, EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'))]"
+                duration = 1.2
+                on_finish = "[GetScriptedGui('ama_acc_abort_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                on_finish = "[CloseGameView('accolade_view')]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
             }
         }
     }
@@ -150,8 +195,8 @@ types ama_types {
     type ama_settings_panel = window {
         name = "ama_settings_panel"
         parentanchor = center
-        # 406 base + 98 MAA block + 42 title row + 94 knight block + 44 reserve row = 684 max.
-        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,684', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,98')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,94')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
+        # 446 base + 98 MAA block + 42 title row + 94 knight block + 44 reserve row = 724 max.
+        size = "[Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f(Subtract_CVector2f('(CVector2f)680,724', Select_CVector2f(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,98')), Select_CVector2f(And(GetScriptedGui('ama_show_maa_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), GetScriptedGui('ama_titles_available_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), '(CVector2f)0,0', '(CVector2f)0,42')), Select_CVector2f(GetScriptedGui('ama_knight_toggle_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,94')), Select_CVector2f(GetScriptedGui('ama_show_paid_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), '(CVector2f)0,0', '(CVector2f)0,44'))]"
         layer = middle
         movable = yes
         filter_mouse = all
@@ -232,6 +277,22 @@ types ama_types {
                             datacontext = "[GetScriptedGui('ama_acc_successor_toggle_gui')]"
                             tooltip = "ama_acc_successor_help"
                             blockoverride "text" { text = "ama_acc_successor_label" fontsize = 15 }
+                        }
+                        expand = {}
+                    }
+                    expand = {}
+                }
+
+                hbox = {
+                    layoutpolicy_horizontal = expanding
+                    spacing = 6
+                    widget = { size = { 100 30 } }
+                    hbox = {
+                        minimumsize = { 232 30 }
+                        ama_checkbox = {
+                            datacontext = "[GetScriptedGui('ama_acc_unlock_all_toggle_gui')]"
+                            tooltip = "ama_acc_unlock_all_help"
+                            blockoverride "text" { text = "ama_acc_unlock_all_label" fontsize = 15 }
                         }
                         expand = {}
                     }

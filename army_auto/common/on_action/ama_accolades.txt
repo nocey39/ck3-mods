@@ -19,10 +19,18 @@ ama_acc_on_rank_up = {
                     limit = {
                         ama_acc_available_trigger = yes
                         var:ama_acc_auto_create ?= 1
-                        NOT = { has_variable = ama_acc_request }
                     }
-                    clear_variable_list = ama_acc_recent_done
-                    ama_acc_plan_secondary_effect = yes
+                    if = {
+                        limit = { NOT = { has_variable = ama_acc_request } }
+                        clear_variable_list = ama_acc_recent_done
+                        clear_variable_list = ama_acc_sec_tried
+                        ama_acc_plan_secondary_effect = yes
+                    }
+                    else = {
+                        # Chain already busy: unmark this accolade so the active chain immediately re-visits it
+                        remove_list_variable = { name = ama_acc_recent_done target = prev }
+                        remove_list_variable = { name = ama_acc_sec_tried target = prev }
+                    }
                 }
             }
         }
@@ -51,6 +59,7 @@ ama_acc_load = {
 
 ama_acc_startup_check = {
     effect = {
+        ama_acc_sync_modifier_effect = yes
         if = {
             limit = {
                 ama_acc_available_trigger = yes
@@ -79,6 +88,7 @@ ama_acc_secondary_followup = {
                 NOT = { has_variable = ama_acc_request }
             }
             clear_variable_list = ama_acc_recent_done
+            clear_variable_list = ama_acc_sec_tried
             ama_acc_plan_secondary_effect = yes
         }
     }
@@ -101,7 +111,12 @@ ama_acc_inherit = {
                 set_variable = { name = ama_acc_auto_successor value = scope:previous_player_character.var:ama_acc_auto_successor }
             }
             if = {
-                limit = { OR = { var:ama_acc_auto_create ?= 1 var:ama_acc_auto_successor ?= 1 } }
+                limit = { scope:previous_player_character = { has_variable = ama_acc_unlock_all } }
+                set_variable = { name = ama_acc_unlock_all value = scope:previous_player_character.var:ama_acc_unlock_all }
+            }
+            ama_acc_sync_modifier_effect = yes
+            if = {
+                limit = { OR = { var:ama_acc_auto_create ?= 1 var:ama_acc_auto_successor ?= 1 var:ama_acc_unlock_all ?= 1 } }
                 ama_initialize_effect = yes
                 ama_acc_check_effect = yes
                 ama_schedule_effect = yes

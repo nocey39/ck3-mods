@@ -104,11 +104,14 @@ ama_apply_rules_effect = {
         else_if = { limit = { has_game_rule = ama_preset_knight_prowess_16 } set_variable = { name = ama_knight_min_prowess value = 16 } }
         else_if = { limit = { has_game_rule = ama_preset_knight_prowess_20 } set_variable = { name = ama_knight_min_prowess value = 20 } }
         else = { set_variable = { name = ama_knight_min_prowess value = 12 } }
-        # 8. Accolade auto-creation & successor auto-maintenance
+        # 8. Accolade auto-creation, successor auto-maintenance & unlock-all mode
         if = { limit = { has_game_rule = ama_preset_acc_create_1 } set_variable = { name = ama_acc_auto_create value = 1 } }
         else = { set_variable = { name = ama_acc_auto_create value = 0 } }
         if = { limit = { has_game_rule = ama_preset_acc_successor_1 } set_variable = { name = ama_acc_auto_successor value = 1 } }
         else = { set_variable = { name = ama_acc_auto_successor value = 0 } }
+        if = { limit = { has_game_rule = ama_preset_acc_unlock_all_1 } set_variable = { name = ama_acc_unlock_all value = 1 } }
+        else = { set_variable = { name = ama_acc_unlock_all value = 0 } }
+        ama_acc_sync_modifier_effect = yes
 
         ama_refresh_modes_effect = yes
         ama_recalculate_plan_effect = yes

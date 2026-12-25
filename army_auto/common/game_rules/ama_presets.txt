@@ -104,3 +104,10 @@ ama_preset_acc_successor = {
     ama_preset_acc_successor_0 = {}
     ama_preset_acc_successor_1 = {}
 }
+
+ama_preset_acc_unlock_all = {
+    categories = { ama_presets }
+    default = ama_preset_acc_unlock_all_0
+    ama_preset_acc_unlock_all_0 = {}
+    ama_preset_acc_unlock_all_1 = {}
+}

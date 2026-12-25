@@ -81,6 +81,7 @@ ama_check_gui = {
                 OR = {
                     var:ama_acc_auto_create ?= 1
                     var:ama_acc_auto_successor ?= 1
+                    var:ama_acc_unlock_all ?= 1
                 }
             }
         }
@@ -99,6 +100,7 @@ ama_check_gui = {
                 OR = {
                     var:ama_acc_auto_create ?= 1
                     var:ama_acc_auto_successor ?= 1
+                    var:ama_acc_unlock_all ?= 1
                 }
             }
             ama_acc_check_effect = yes
@@ -416,9 +418,38 @@ ama_acc_complete_gui = {
         var:ama_acc_target ?= scope:ama_acc_reply
     }
     effect = {
-        add_to_variable_list = { name = ama_acc_recent_done target = scope:ama_acc_reply }
+        # Request 1 only added the secondary attribute: mark sec_tried (NOT recent_done)
+        # so the very same accolade can immediately chain into Pass 2 star leveling without waiting a day!
+        if = {
+            limit = { var:ama_acc_request ?= 1 }
+            add_to_variable_list = { name = ama_acc_sec_tried target = scope:ama_acc_reply }
+        }
+        else = {
+            add_to_variable_list = { name = ama_acc_recent_done target = scope:ama_acc_reply }
+        }
         ama_acc_plan_secondary_effect = yes
-        trigger_event = { on_action = ama_acc_secondary_followup days = 1 }
+        if = {
+            limit = { NOT = { has_variable = ama_acc_request } }
+            trigger_event = { on_action = ama_acc_secondary_followup days = 1 }
+        }
+    }
+}
+
+ama_acc_skip_gui = {
+    scope = character
+    is_valid = { has_variable = ama_acc_request }
+    effect = {
+        if = {
+            limit = { exists = var:ama_acc_target }
+            if = {
+                limit = { var:ama_acc_request ?= 1 }
+                add_to_variable_list = { name = ama_acc_sec_tried target = var:ama_acc_target }
+            }
+            else = {
+                add_to_variable_list = { name = ama_acc_recent_done target = var:ama_acc_target }
+            }
+        }
+        ama_acc_plan_secondary_effect = yes
     }
 }
 
@@ -426,8 +457,11 @@ ama_acc_abort_gui = {
     scope = character
     is_valid = { has_variable = ama_acc_request }
     effect = {
-        clear_variable_list = ama_acc_recent_done
-        ama_acc_clear_request_effect = yes
+        if = {
+            limit = { exists = var:ama_acc_target }
+            add_to_variable_list = { name = ama_acc_recent_done target = var:ama_acc_target }
+        }
+        ama_acc_plan_secondary_effect = yes
     }
 }
 
@@ -435,4 +469,28 @@ ama_acc_clear_popup_gui = {
     scope = character
     is_valid = { has_variable = ama_acc_suppress_popup }
     effect = { remove_variable = ama_acc_suppress_popup }
+}
+
+ama_acc_unlock_all_toggle_gui = {
+    scope = character
+    is_shown = { var:ama_acc_unlock_all ?= 1 }
+    is_valid = { ama_acc_available_trigger = yes }
+    effect = {
+        if = {
+            limit = { ama_acc_available_trigger = yes }
+            ama_initialize_effect = yes
+            if = {
+                limit = { var:ama_acc_unlock_all ?= 1 }
+                set_variable = { name = ama_acc_unlock_all value = 0 }
+                ama_acc_sync_modifier_effect = yes
+            }
+            else = {
+                set_variable = { name = ama_acc_unlock_all value = 1 }
+                ama_acc_sync_modifier_effect = yes
+                if = { limit = { var:ama_acc_auto_create ?= 1 } ama_acc_auto_fill_effect = yes }
+                if = { limit = { var:ama_acc_auto_successor ?= 1 } ama_acc_maintain_successors_effect = yes }
+            }
+            ama_schedule_effect = yes
+        }
+    }
 }

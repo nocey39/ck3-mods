@@ -6,11 +6,13 @@
 ama_knight_initialize_effect = {
     if = { limit = { NOT = { has_variable = ama_acc_auto_create } } set_variable = { name = ama_acc_auto_create value = 0 } }
     if = { limit = { NOT = { has_variable = ama_acc_auto_successor } } set_variable = { name = ama_acc_auto_successor value = 0 } }
+    if = { limit = { NOT = { has_variable = ama_acc_unlock_all } } set_variable = { name = ama_acc_unlock_all value = 0 } }
     if = { limit = { NOT = { has_variable = ama_knight_enabled } } set_variable = { name = ama_knight_enabled value = 0 } }
     if = { limit = { NOT = { has_variable = ama_knight_protect_heir } } set_variable = { name = ama_knight_protect_heir value = 1 } }
     if = { limit = { NOT = { has_variable = ama_knight_protect_family } } set_variable = { name = ama_knight_protect_family value = 1 } }
     if = { limit = { NOT = { has_variable = ama_knight_min_prowess } } set_variable = { name = ama_knight_min_prowess value = 12 } }
     if = { limit = { NOT = { has_variable = ama_knight_force_elite } } set_variable = { name = ama_knight_force_elite value = 0 } }
+    ama_acc_sync_modifier_effect = yes
 }
 
 ama_knight_inherit_effect = {
@@ -23,6 +25,10 @@ ama_knight_inherit_effect = {
         if = {
             limit = { scope:previous_player_character = { has_variable = ama_acc_auto_successor } }
             set_variable = { name = ama_acc_auto_successor value = scope:previous_player_character.var:ama_acc_auto_successor }
+        }
+        if = {
+            limit = { scope:previous_player_character = { has_variable = ama_acc_unlock_all } }
+            set_variable = { name = ama_acc_unlock_all value = scope:previous_player_character.var:ama_acc_unlock_all }
         }
         if = {
             limit = { scope:previous_player_character = { has_variable = ama_knight_enabled } }
@@ -48,8 +54,9 @@ ama_knight_inherit_effect = {
             limit = { var:ama_knight_enabled ?= 1 }
             ama_knight_manage_effect = yes
         }
+        ama_acc_sync_modifier_effect = yes
         if = {
-            limit = { OR = { var:ama_acc_auto_create ?= 1 var:ama_acc_auto_successor ?= 1 } }
+            limit = { OR = { var:ama_acc_auto_create ?= 1 var:ama_acc_auto_successor ?= 1 var:ama_acc_unlock_all ?= 1 } }
             ama_acc_check_effect = yes
         }
     }
@@ -65,7 +72,7 @@ ama_knight_evaluate_one_effect = {
             OR = {
                 is_acclaimed = yes
                 is_accolade_successor = yes
-                scope:ama_k_owner = { var:ama_acc_pending_knight ?= prev }
+                has_variable = ama_acc_want_attr
             }
         }
         set_knight_status = force

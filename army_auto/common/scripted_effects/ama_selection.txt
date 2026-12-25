@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Army Development Assistant v0.14.0 - Smart Selection, Expansion & Swap
 # ==============================================================================
 
@@ -876,16 +876,19 @@ ama_pick_all_combat_title_effect = {
 
 ama_find_create_effect = {
     if = {
-        limit = { maa_regiments_count < maa_regiments_max_count }
+        limit = {
+            maa_regiments_count < maa_regiments_max_count
+            ama_personal_upkeep_ok_trigger = yes
+        }
         ama_recalculate_plan_effect = yes
         set_variable = { name = ama_quote_source value = 0 }
         set_variable = { name = ama_pick_tight value = 0 }
         if = { limit = { ama_smart_economy_tight_trigger = yes } set_variable = { name = ama_pick_tight value = 1 } }
         set_variable = { name = ama_hold_for_siege value = 0 }
-        # Step 1: Guarantee siege quota (1 early, 2 when cap >= 5 or total slots >= 6)
+        # Step 1: Independent Personal siege quota (1 when personal cap 1..4, 2 when cap >= 5)
         if = {
-            limit = { var:ama_plan_siege < var:ama_plan_siege_target }
-            if = { limit = { var:ama_plan_siege = 0 } set_variable = { name = ama_pick_require_affordable value = 0 } }
+            limit = { var:ama_plan_siege_personal < var:ama_plan_siege_personal_target }
+            if = { limit = { var:ama_plan_siege_personal = 0 } set_variable = { name = ama_pick_require_affordable value = 0 } }
             else = { set_variable = { name = ama_pick_require_affordable value = 1 } }
             ama_pick_all_siege_personal_effect = yes
             if = {
@@ -896,12 +899,12 @@ ama_find_create_effect = {
                 set_variable = { name = ama_candidate_source value = 0 }
             }
             else_if = {
-                limit = { var:ama_plan_siege = 0 var:ama_pick_best_type > 0 }
-                # Wait briefly for first unlocked siege regiment instead of burning the slot
+                limit = { var:ama_plan_siege_personal = 0 var:ama_pick_best_type > 0 }
+                # Wait briefly for first unlocked personal siege regiment instead of burning the slot
                 set_variable = { name = ama_hold_for_siege value = 1 }
             }
         }
-        # Step 2: Best adaptive combat regiment across all 10 combat categories
+        # Step 2: Best adaptive combat regiment across all 10 combat categories (Personal pool diversity)
         if = {
             limit = { NOT = { has_variable = ama_candidate } var:ama_hold_for_siege = 0 }
             set_variable = { name = ama_pick_mode value = 0 }
@@ -919,50 +922,58 @@ ama_find_create_effect = {
 }
 
 ama_find_title_create_effect = {
-    save_scope_as = ama_owner
-    ama_recalculate_plan_effect = yes
-    set_variable = { name = ama_title_best_free value = 0 }
-    every_held_title = {
-        limit = { ama_title_capacity_safe_trigger = yes ama_rule_title_candidate_trigger = yes }
-        save_scope_as = ama_scanned_title
-        save_scope_value_as = { name = ama_scanned_free value = ama_title_free_slots_value }
-        scope:ama_owner = {
-            if = {
-                limit = { scope:ama_scanned_free > var:ama_title_best_free }
-                set_variable = { name = ama_quote_source value = 1 }
-                set_variable = { name = ama_pick_tight value = 0 }
-                if = { limit = { ama_smart_economy_tight_trigger = yes } set_variable = { name = ama_pick_tight value = 1 } }
-                # Only recruit siege on a title if empire has 0 siege AND personal create cannot provide it.
-                if = {
-                    limit = {
-                        var:ama_plan_siege = 0
-                        OR = { var:ama_create_enabled = 0 maa_regiments_count >= maa_regiments_max_count }
-                    }
-                    set_variable = { name = ama_pick_require_affordable value = 1 }
-                    ama_pick_all_siege_title_effect = yes
-                    if = {
-                        limit = { var:ama_pick_best_type > 0 var:ama_pick_best_affordable = 1 }
-                        set_variable = { name = ama_title_best_free value = scope:ama_scanned_free }
-                        set_variable = { name = ama_candidate value = var:ama_pick_best_type }
-                        set_variable = { name = ama_candidate_mode value = 1 }
-                        set_variable = { name = ama_candidate_category value = 10 }
-                        set_variable = { name = ama_candidate_source value = 1 }
-                        set_variable = { name = ama_candidate_title value = scope:ama_scanned_title }
-                    }
-                }
+    if = {
+        limit = { ama_title_upkeep_ok_trigger = yes }
+        save_scope_as = ama_owner
+        ama_recalculate_plan_effect = yes
+        set_variable = { name = ama_title_best_free value = 0 }
+        every_held_title = {
+            limit = { ama_title_capacity_safe_trigger = yes ama_rule_title_candidate_trigger = yes }
+            save_scope_as = ama_scanned_title
+            save_scope_value_as = { name = ama_scanned_free value = ama_title_free_slots_value }
+            scope:ama_owner = {
                 if = {
                     limit = { scope:ama_scanned_free > var:ama_title_best_free }
-                    set_variable = { name = ama_pick_mode value = 0 }
-                    set_variable = { name = ama_pick_require_affordable value = 0 }
-                    ama_pick_all_combat_title_effect = yes
+                    set_variable = { name = ama_quote_source value = 1 }
+                    set_variable = { name = ama_pick_tight value = 0 }
+                    if = { limit = { ama_smart_economy_tight_trigger = yes } set_variable = { name = ama_pick_tight value = 1 } }
+                    set_variable = { name = ama_hold_for_siege value = 0 }
+                    # Step 1: Independent Title/Provincial siege quota (1 when total title cap 1..4, 2 when cap >= 5)
                     if = {
-                        limit = { var:ama_pick_best_type > 0 var:ama_pick_best_affordable = 1 }
-                        set_variable = { name = ama_title_best_free value = scope:ama_scanned_free }
-                        set_variable = { name = ama_candidate value = var:ama_pick_best_type }
-                        set_variable = { name = ama_candidate_mode value = 1 }
-                        set_variable = { name = ama_candidate_category value = var:ama_pick_best_cat }
-                        set_variable = { name = ama_candidate_source value = 1 }
-                        set_variable = { name = ama_candidate_title value = scope:ama_scanned_title }
+                        limit = { var:ama_plan_siege_title < var:ama_plan_siege_title_target }
+                        if = { limit = { var:ama_plan_siege_title = 0 } set_variable = { name = ama_pick_require_affordable value = 0 } }
+                        else = { set_variable = { name = ama_pick_require_affordable value = 1 } }
+                        ama_pick_all_siege_title_effect = yes
+                        if = {
+                            limit = { var:ama_pick_best_type > 0 var:ama_pick_best_affordable = 1 }
+                            set_variable = { name = ama_title_best_free value = scope:ama_scanned_free }
+                            set_variable = { name = ama_candidate value = var:ama_pick_best_type }
+                            set_variable = { name = ama_candidate_mode value = 1 }
+                            set_variable = { name = ama_candidate_category value = 10 }
+                            set_variable = { name = ama_candidate_source value = 1 }
+                            set_variable = { name = ama_candidate_title value = scope:ama_scanned_title }
+                        }
+                        else_if = {
+                            limit = { var:ama_plan_siege_title = 0 var:ama_pick_best_type > 0 }
+                            # Wait briefly for first unlocked title siege regiment instead of burning the slot
+                            set_variable = { name = ama_hold_for_siege value = 1 }
+                        }
+                    }
+                    # Step 2: Best adaptive combat regiment (Title/Provincial pool diversity)
+                    if = {
+                        limit = { scope:ama_scanned_free > var:ama_title_best_free var:ama_hold_for_siege = 0 }
+                        set_variable = { name = ama_pick_mode value = 0 }
+                        set_variable = { name = ama_pick_require_affordable value = 0 }
+                        ama_pick_all_combat_title_effect = yes
+                        if = {
+                            limit = { var:ama_pick_best_type > 0 var:ama_pick_best_affordable = 1 }
+                            set_variable = { name = ama_title_best_free value = scope:ama_scanned_free }
+                            set_variable = { name = ama_candidate value = var:ama_pick_best_type }
+                            set_variable = { name = ama_candidate_mode value = 1 }
+                            set_variable = { name = ama_candidate_category value = var:ama_pick_best_cat }
+                            set_variable = { name = ama_candidate_source value = 1 }
+                            set_variable = { name = ama_candidate_title value = scope:ama_scanned_title }
+                        }
                     }
                 }
             }
@@ -971,44 +982,18 @@ ama_find_title_create_effect = {
 }
 
 ama_find_expand_effect = {
-    set_variable = { name = ama_quote_source value = 0 }
-    save_scope_as = ama_owner
-    every_maa_regiment = {
-        limit = { ama_regular_trigger = yes ama_size_not_blocked_trigger = yes can_upgrade_maa = yes is_raised = no is_maa_in_combat = no }
-        save_scope_as = ama_id_reg
-        save_scope_value_as = { name = ama_scanned_rank value = ama_expand_rank_value }
-        scope:ama_owner = {
-            if = {
-                limit = { scope:ama_scanned_rank < var:ama_best_rank }
-                set_variable = { name = ama_quote_source value = 0 }
-                ama_identify_and_quote_regiment_effect = yes
-                if = {
-                    limit = { var:ama_id_type > 0 ama_affordable_trigger = yes }
-                    set_variable = { name = ama_best_rank value = scope:ama_scanned_rank }
-                    set_variable = { name = ama_candidate value = var:ama_id_type }
-                    set_variable = { name = ama_candidate_mode value = 2 }
-                    set_variable = { name = ama_candidate_category value = var:ama_id_cat }
-                    set_variable = { name = ama_candidate_source value = 0 }
-                    set_variable = { name = ama_candidate_regiment value = scope:ama_id_reg }
-                }
-            }
-        }
-    }
-}
-
-ama_find_title_expand_effect = {
-    save_scope_as = ama_owner
-    every_held_title = {
-        limit = { ama_title_owned_trigger = yes }
-        save_scope_as = ama_scanned_title
-        every_owned_title_maa_regiment = {
-            limit = { ama_title_expandable_trigger = yes }
+    if = {
+        limit = { ama_personal_upkeep_ok_trigger = yes }
+        set_variable = { name = ama_quote_source value = 0 }
+        save_scope_as = ama_owner
+        every_maa_regiment = {
+            limit = { ama_regular_trigger = yes ama_size_not_blocked_trigger = yes can_upgrade_maa = yes is_raised = no is_maa_in_combat = no }
             save_scope_as = ama_id_reg
             save_scope_value_as = { name = ama_scanned_rank value = ama_expand_rank_value }
             scope:ama_owner = {
                 if = {
                     limit = { scope:ama_scanned_rank < var:ama_best_rank }
-                    set_variable = { name = ama_quote_source value = 1 }
+                    set_variable = { name = ama_quote_source value = 0 }
                     ama_identify_and_quote_regiment_effect = yes
                     if = {
                         limit = { var:ama_id_type > 0 ama_affordable_trigger = yes }
@@ -1016,8 +1001,7 @@ ama_find_title_expand_effect = {
                         set_variable = { name = ama_candidate value = var:ama_id_type }
                         set_variable = { name = ama_candidate_mode value = 2 }
                         set_variable = { name = ama_candidate_category value = var:ama_id_cat }
-                        set_variable = { name = ama_candidate_source value = 1 }
-                        set_variable = { name = ama_candidate_title value = scope:ama_scanned_title }
+                        set_variable = { name = ama_candidate_source value = 0 }
                         set_variable = { name = ama_candidate_regiment value = scope:ama_id_reg }
                     }
                 }
@@ -1026,18 +1010,67 @@ ama_find_title_expand_effect = {
     }
 }
 
+ama_find_title_expand_effect = {
+    if = {
+        limit = { ama_title_upkeep_ok_trigger = yes }
+        save_scope_as = ama_owner
+        every_held_title = {
+            limit = { ama_title_owned_trigger = yes }
+            save_scope_as = ama_scanned_title
+            every_owned_title_maa_regiment = {
+                limit = { ama_title_expandable_trigger = yes }
+                save_scope_as = ama_id_reg
+                save_scope_value_as = { name = ama_scanned_rank value = ama_expand_rank_value }
+                scope:ama_owner = {
+                    if = {
+                        limit = { scope:ama_scanned_rank < var:ama_best_rank }
+                        set_variable = { name = ama_quote_source value = 1 }
+                        ama_identify_and_quote_regiment_effect = yes
+                        if = {
+                            limit = { var:ama_id_type > 0 ama_affordable_trigger = yes }
+                            set_variable = { name = ama_best_rank value = scope:ama_scanned_rank }
+                            set_variable = { name = ama_candidate value = var:ama_id_type }
+                            set_variable = { name = ama_candidate_mode value = 2 }
+                            set_variable = { name = ama_candidate_category value = var:ama_id_cat }
+                            set_variable = { name = ama_candidate_source value = 1 }
+                            set_variable = { name = ama_candidate_title value = scope:ama_scanned_title }
+                            set_variable = { name = ama_candidate_regiment value = scope:ama_id_reg }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 ama_cat_owned_adjust_effect = {
-    if = { limit = { $CAT_VAR$ = 1 has_variable = ama_cat_owned_1 } change_variable = { name = ama_cat_owned_1 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 2 has_variable = ama_cat_owned_2 } change_variable = { name = ama_cat_owned_2 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 3 has_variable = ama_cat_owned_3 } change_variable = { name = ama_cat_owned_3 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 4 has_variable = ama_cat_owned_4 } change_variable = { name = ama_cat_owned_4 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 5 has_variable = ama_cat_owned_5 } change_variable = { name = ama_cat_owned_5 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 6 has_variable = ama_cat_owned_6 } change_variable = { name = ama_cat_owned_6 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 7 has_variable = ama_cat_owned_7 } change_variable = { name = ama_cat_owned_7 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 8 has_variable = ama_cat_owned_8 } change_variable = { name = ama_cat_owned_8 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 9 has_variable = ama_cat_owned_9 } change_variable = { name = ama_cat_owned_9 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 10 has_variable = ama_cat_owned_10 } change_variable = { name = ama_cat_owned_10 add = $DELTA$ } }
-    else_if = { limit = { $CAT_VAR$ = 11 has_variable = ama_cat_owned_11 } change_variable = { name = ama_cat_owned_11 add = $DELTA$ } }
+    if = {
+        limit = { var:ama_quote_source ?= 1 }
+        if = { limit = { $CAT_VAR$ = 1 has_variable = ama_t_cat_owned_1 } change_variable = { name = ama_t_cat_owned_1 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 2 has_variable = ama_t_cat_owned_2 } change_variable = { name = ama_t_cat_owned_2 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 3 has_variable = ama_t_cat_owned_3 } change_variable = { name = ama_t_cat_owned_3 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 4 has_variable = ama_t_cat_owned_4 } change_variable = { name = ama_t_cat_owned_4 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 5 has_variable = ama_t_cat_owned_5 } change_variable = { name = ama_t_cat_owned_5 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 6 has_variable = ama_t_cat_owned_6 } change_variable = { name = ama_t_cat_owned_6 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 7 has_variable = ama_t_cat_owned_7 } change_variable = { name = ama_t_cat_owned_7 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 8 has_variable = ama_t_cat_owned_8 } change_variable = { name = ama_t_cat_owned_8 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 9 has_variable = ama_t_cat_owned_9 } change_variable = { name = ama_t_cat_owned_9 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 10 has_variable = ama_t_cat_owned_10 } change_variable = { name = ama_t_cat_owned_10 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 11 has_variable = ama_t_cat_owned_11 } change_variable = { name = ama_t_cat_owned_11 add = $DELTA$ } }
+    }
+    else = {
+        if = { limit = { $CAT_VAR$ = 1 has_variable = ama_p_cat_owned_1 } change_variable = { name = ama_p_cat_owned_1 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 2 has_variable = ama_p_cat_owned_2 } change_variable = { name = ama_p_cat_owned_2 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 3 has_variable = ama_p_cat_owned_3 } change_variable = { name = ama_p_cat_owned_3 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 4 has_variable = ama_p_cat_owned_4 } change_variable = { name = ama_p_cat_owned_4 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 5 has_variable = ama_p_cat_owned_5 } change_variable = { name = ama_p_cat_owned_5 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 6 has_variable = ama_p_cat_owned_6 } change_variable = { name = ama_p_cat_owned_6 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 7 has_variable = ama_p_cat_owned_7 } change_variable = { name = ama_p_cat_owned_7 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 8 has_variable = ama_p_cat_owned_8 } change_variable = { name = ama_p_cat_owned_8 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 9 has_variable = ama_p_cat_owned_9 } change_variable = { name = ama_p_cat_owned_9 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 10 has_variable = ama_p_cat_owned_10 } change_variable = { name = ama_p_cat_owned_10 add = $DELTA$ } }
+        else_if = { limit = { $CAT_VAR$ = 11 has_variable = ama_p_cat_owned_11 } change_variable = { name = ama_p_cat_owned_11 add = $DELTA$ } }
+    }
 }
 
 ama_swap_compute_old_score_effect = {
@@ -1137,7 +1170,7 @@ ama_smart_swap_find_effect = {
         save_scope_as = ama_owner
         ama_recalculate_plan_effect = yes
         if = {
-            limit = { var:ama_create_enabled = 1 }
+            limit = { var:ama_create_enabled = 1 ama_personal_swap_headroom_trigger = yes }
             every_maa_regiment = {
                 limit = {
                     ama_regular_trigger = yes is_raised = no is_maa_in_combat = no maa_size > 0
@@ -1151,7 +1184,7 @@ ama_smart_swap_find_effect = {
             }
         }
         if = {
-            limit = { var:ama_title_create_enabled = 1 var:ama_swap_found = 0 }
+            limit = { var:ama_title_create_enabled = 1 var:ama_swap_found = 0 ama_title_swap_headroom_trigger = yes }
             every_held_title = {
                 limit = { ama_title_owned_trigger = yes tier >= tier_county }
                 save_scope_as = ama_scanned_title

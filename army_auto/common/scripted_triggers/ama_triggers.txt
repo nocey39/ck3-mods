@@ -23,25 +23,73 @@ ama_regular_trigger = {
     is_title_maa_regiment = no
 }
 
-# Gold and treasury compare monthly absolute expense with monthly income
-# to avoid CK3 1.20+ unsupported cost category log on title treasury upkeep.
-ama_upkeep_ok_trigger = {
+# Independent per-pool upkeep gates:
+# - Personal pool checks gold / prestige upkeep (or treasury if legacy wallet=2).
+# - Title/Provincial pool checks treasury upkeep when government replaces gold cost by treasury, else gold / prestige.
+ama_personal_upkeep_ok_trigger = {
     OR = {
         NOT = { government_allows = use_maa_maintenance }
         var:ama_upkeep_percent = 0
         AND = {
-            OR = {
-                monthly_character_men_at_arms_expense_gold <= 0
-                monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_value
+            trigger_if = {
+                limit = { var:ama_wallet ?= 2 }
+                OR = {
+                    monthly_character_men_at_arms_expense_treasury <= 0
+                    monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_value
+                }
+            }
+            trigger_else = {
+                OR = {
+                    monthly_character_men_at_arms_expense_gold <= 0
+                    monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_value
+                }
             }
             OR = {
                 monthly_character_men_at_arms_expense_prestige <= 0
                 character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_value
             }
-            OR = {
-                monthly_character_men_at_arms_expense_treasury <= 0
-                monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_value
+        }
+    }
+}
+
+ama_title_upkeep_ok_trigger = {
+    OR = {
+        NOT = { government_allows = use_maa_maintenance }
+        var:ama_upkeep_percent = 0
+        AND = {
+            trigger_if = {
+                limit = { OR = { var:ama_wallet ?= 2 government_allows = replace_gold_cost_by_treasury } }
+                OR = {
+                    monthly_character_men_at_arms_expense_treasury <= 0
+                    monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_value
+                }
             }
+            trigger_else = {
+                OR = {
+                    monthly_character_men_at_arms_expense_gold <= 0
+                    monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_value
+                }
+            }
+            OR = {
+                monthly_character_men_at_arms_expense_prestige <= 0
+                character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_value
+            }
+        }
+    }
+}
+
+# Overall batch gate passes as long as at least one enabled pool (Personal or Title) still has upkeep headroom.
+ama_upkeep_ok_trigger = {
+    OR = {
+        NOT = { government_allows = use_maa_maintenance }
+        var:ama_upkeep_percent = 0
+        AND = {
+            OR = { var:ama_create_enabled = 1 var:ama_expand_enabled = 1 }
+            ama_personal_upkeep_ok_trigger = yes
+        }
+        AND = {
+            OR = { var:ama_title_create_enabled = 1 var:ama_title_expand_enabled = 1 }
+            ama_title_upkeep_ok_trigger = yes
         }
     }
 }
@@ -73,10 +121,23 @@ ama_smart_economy_tight_trigger = {
             var:ama_upkeep_percent > 0
             OR = {
                 AND = {
+                    var:ama_quote_source = 0
+                    NOT = { var:ama_wallet ?= 2 }
                     monthly_character_men_at_arms_expense_gold > 0
                     monthly_character_men_at_arms_expense_gold >= ama_upkeep_budget_gold_tight_value
                 }
                 AND = {
+                    var:ama_quote_source = 1
+                    NOT = { government_allows = replace_gold_cost_by_treasury }
+                    NOT = { var:ama_wallet ?= 2 }
+                    monthly_character_men_at_arms_expense_gold > 0
+                    monthly_character_men_at_arms_expense_gold >= ama_upkeep_budget_gold_tight_value
+                }
+                AND = {
+                    OR = {
+                        var:ama_wallet ?= 2
+                        AND = { var:ama_quote_source = 1 government_allows = replace_gold_cost_by_treasury }
+                    }
                     monthly_character_men_at_arms_expense_treasury > 0
                     monthly_character_men_at_arms_expense_treasury >= ama_upkeep_budget_treasury_tight_value
                 }
@@ -149,25 +210,65 @@ ama_smart_pick_better_trigger = {
     }
 }
 
-# Swap upkeep headroom: require upkeep < 85% of stop-line so swapping doesn't instantly trip ceiling
-ama_swap_upkeep_headroom_trigger = {
+# Swap upkeep headroom per pool: require upkeep < 85% of stop-line so swapping doesn't instantly trip ceiling
+ama_personal_swap_headroom_trigger = {
     OR = {
         NOT = { government_allows = use_maa_maintenance }
         var:ama_upkeep_percent = 0
         AND = {
-            OR = {
-                monthly_character_men_at_arms_expense_gold <= 0
-                monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_high_value
+            trigger_if = {
+                limit = { var:ama_wallet ?= 2 }
+                OR = {
+                    monthly_character_men_at_arms_expense_treasury <= 0
+                    monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_high_value
+                }
             }
-            OR = {
-                monthly_character_men_at_arms_expense_treasury <= 0
-                monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_high_value
+            trigger_else = {
+                OR = {
+                    monthly_character_men_at_arms_expense_gold <= 0
+                    monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_high_value
+                }
             }
             OR = {
                 monthly_character_men_at_arms_expense_prestige <= 0
                 character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_high_value
             }
         }
+    }
+}
+
+ama_title_swap_headroom_trigger = {
+    OR = {
+        NOT = { government_allows = use_maa_maintenance }
+        var:ama_upkeep_percent = 0
+        AND = {
+            trigger_if = {
+                limit = { OR = { var:ama_wallet ?= 2 government_allows = replace_gold_cost_by_treasury } }
+                OR = {
+                    monthly_character_men_at_arms_expense_treasury <= 0
+                    monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_high_value
+                }
+            }
+            trigger_else = {
+                OR = {
+                    monthly_character_men_at_arms_expense_gold <= 0
+                    monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_high_value
+                }
+            }
+            OR = {
+                monthly_character_men_at_arms_expense_prestige <= 0
+                character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_high_value
+            }
+        }
+    }
+}
+
+ama_swap_upkeep_headroom_trigger = {
+    OR = {
+        NOT = { government_allows = use_maa_maintenance }
+        var:ama_upkeep_percent = 0
+        AND = { var:ama_create_enabled = 1 ama_personal_swap_headroom_trigger = yes }
+        AND = { var:ama_title_create_enabled = 1 ama_title_swap_headroom_trigger = yes }
     }
 }
 

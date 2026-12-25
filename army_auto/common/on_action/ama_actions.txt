@@ -18,6 +18,13 @@ ama_player_change = {
         if = {
             limit = {
                 exists = scope:previous_player_character
+                scope:previous_player_character = { is_alive = yes NOT = { this = root } }
+            }
+            scope:previous_player_character = { ama_acc_remove_modifiers_effect = yes }
+        }
+        if = {
+            limit = {
+                exists = scope:previous_player_character
                 scope:previous_player_character = { is_alive = no has_variable = ama_configured }
             }
             # 自然继承：完整继承前任君主局内调好的设置
@@ -60,7 +67,7 @@ ama_monthly_check = {
             if = { limit = { ama_active_trigger = yes } ama_begin_effect = yes }
             ama_acc_check_effect = yes
             ama_knight_manage_effect = yes
-            set_variable = { name = ama_knight_cd value = yes days = 7 }
+            set_variable = { name = ama_knight_cd value = yes days = 3 }
         }
     }
 }
@@ -117,7 +124,7 @@ ama_weekly_review = {
                 limit = { NOT = { has_variable = ama_knight_cd } }
                 ama_knight_manage_effect = yes
                 ama_acc_check_effect = yes
-                set_variable = { name = ama_knight_cd value = yes days = 7 }
+                set_variable = { name = ama_knight_cd value = yes days = 3 }
             }
             ama_schedule_review_effect = yes
         }

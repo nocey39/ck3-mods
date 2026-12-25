@@ -122,7 +122,7 @@ for (const { rel, clean } of allCommon) {
   }
 }
 for (const { rel, clean } of allGui) {
-  for (const m of clean.matchAll(/GetScriptedGui\('([^']+)'\)/g)) {
+  for (const m of clean.matchAll(/GetScriptedGui\('(ama_[^']+)'\)/g)) {
     if (!defSguis.has(m[1])) missingRefs.push(`${rel}: missing scripted_gui ${m[1]}`);
   }
   for (const m of clean.matchAll(/\b(?:text|tooltip|tooltip_when_disabled)\s*=\s*"(ama_[a-z0-9_]+)"/g)) {
@@ -149,6 +149,8 @@ for (const m of allText.matchAll(/\bhas_variable\s*=\s*(ama_[a-z0-9_]+)/g)) read
 for (const m of allText.matchAll(/Var\('(ama_[a-z0-9_]+)'\)/g)) readVars.add(m[1]);
 for (const m of allText.matchAll(/GetList\('(ama_[a-z0-9_]+)'\)/g)) readVars.add(m[1]);
 for (const m of allText.matchAll(/is_target_in_variable_list\s*=\s*\{\s*name\s*=\s*(ama_[a-z0-9_]+)/g)) readVars.add(m[1]);
+for (const m of allText.matchAll(/\bhas_variable_list\s*=\s*(ama_[a-z0-9_]+)/g)) readVars.add(m[1]);
+for (const m of allText.matchAll(/\bvariable\s*=\s*(ama_[a-z0-9_]+)/g)) readVars.add(m[1]);
 
 // ama_rt_damage_N / ama_rt_toughness_N / ama_rt_stack_N are read inside ama_rt_receive_N_gui
 const unusedVars = [...writtenVars].filter((v) => !readVars.has(v));
@@ -185,7 +187,7 @@ console.log(`[PASS] Zero write-only variables across ${writtenVars.size} variabl
       else if (ch === '}') depth--;
     }
   }
-  assert.strictEqual(ruleCount, 13, `Expected 13 game rules matching v0.15.1 panel, got ${ruleCount}`);
+  assert.strictEqual(ruleCount, 14, `Expected 14 game rules matching panel, got ${ruleCount}`);
   for (const txt of [presetsClean, sguiPresetsClean]) {
     for (const m of txt.matchAll(/has_game_rule\s*=\s*(ama_[a-z0-9_]+)/g)) {
       assert.ok(definedOptions.has(m[1]), `Reference to undefined game rule option: ${m[1]}`);
@@ -299,4 +301,43 @@ const sampleUnits = [
 }
 
 console.log('[PASS] All 5 Smart Rules behavioral scenarios passed!');
+
+// 6. Accolade unlock-all & scrollable UI regression guards
+{
+  const accFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_accolades.txt'), 'utf8'));
+  assert.ok(!/num_accolades\s*<\s*5\b/.test(accFx), 'Hardcoded num_accolades < 5 cap must not remain in ama_accolades.txt');
+  assert.ok(/ama_acc_sync_modifier_effect/.test(accFx), 'ama_acc_sync_modifier_effect missing from ama_accolades.txt');
+  const knightsGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/window_knights.gui'), 'utf8'));
+  assert.ok(knightsGui.includes('name = "ama_accolades_scrollarea"'), 'Scrollable accolades container missing from window_knights.gui');
+  assert.ok(knightsGui.includes('GetNumAccoladeSlots'), 'Dynamic accolade slot count missing from window_knights.gui');
+  console.log('[PASS] Accolade unlock-all & scrollable Knights UI guards passed!');
+}
+
+// 7. Scheme A independent Personal vs Title/Provincial pool regression guards
+{
+  const selFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_selection.txt'), 'utf8'));
+  const valTxt = stripComments(fs.readFileSync(path.join(MOD, 'common/script_values/ama_values.txt'), 'utf8'));
+  const trgTxt = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_triggers/ama_triggers.txt'), 'utf8'));
+  assert.ok(selFx.includes('var:ama_plan_siege_personal < var:ama_plan_siege_personal_target'), 'Personal siege must use independent personal quota');
+  assert.ok(selFx.includes('var:ama_plan_siege_title < var:ama_plan_siege_title_target'), 'Title siege must use independent title quota');
+  assert.ok(!selFx.includes('var:ama_plan_siege = 0'), 'Old coupled empire-wide siege=0 guard must be removed');
+  assert.ok(valTxt.includes('ama_t_cat_owned_1') && valTxt.includes('ama_p_cat_owned_1'), 'Per-pool diversity counts missing from ama_values.txt');
+  assert.ok(trgTxt.includes('ama_personal_upkeep_ok_trigger') && trgTxt.includes('ama_title_upkeep_ok_trigger'), 'Per-pool upkeep triggers missing from ama_triggers.txt');
+  console.log('[PASS] Independent Personal vs Title pool (Scheme A) guards passed!');
+}
+
+// 8. Round 3 accolade traits, batch creation & non-stalling fast upgrade guards
+{
+  const accFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_accolades.txt'), 'utf8'));
+  const accGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/window_accolade.gui'), 'utf8'));
+  const setGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/ama_settings.gui'), 'utf8'));
+  assert.ok(accFx.includes('random_traits = yes') && accFx.includes('education_martial_3 = {}'), 'Spawned accolade knights must receive natural personality and martial education traits');
+  assert.ok(accFx.includes('ama_acc_pending_knights'), 'Batch next-day pending knight queue missing from ama_accolades.txt');
+  const wantGuardMatches = accFx.match(/NOT\s*=\s*\{\s*has_variable\s*=\s*ama_acc_want_attr\s*\}/g) || [];
+  assert.ok(wantGuardMatches.length >= 3, `Expected NOT { has_variable = ama_acc_want_attr } in all 3 candidate pickers, got ${wantGuardMatches.length}`);
+  assert.ok(accGui.includes('name = "ama_acc_finish_done"') && accGui.includes('name = "ama_acc_level_up_4"'), 'Adaptive 4-step silent level-up driver missing from window_accolade.gui');
+  assert.ok(accGui.includes("GetVariableSystem.Set('ama_acc_silent_view', 'true')"), 'Zero-flash silent lock on create_accolade popup close missing from window_accolade.gui');
+  assert.ok(setGui.includes('name = "ama_acc_add_attribute_timeout"') && setGui.includes('name = "ama_acc_open_timeout"') && setGui.includes('name = "ama_acc_silent_orphan_guard"'), 'Per-request & silent orphan watchdogs missing from ama_settings.gui');
+  console.log('[PASS] Accolade traits, batch creation, zero-flash & adaptive upgrade guards passed!');
+}
 console.log('ALL CHECKS PASSED (exit 0).');

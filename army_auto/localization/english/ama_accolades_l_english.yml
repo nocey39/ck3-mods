@@ -1,6 +1,12 @@
 ﻿l_english:
  ama_acc_create_label:0 "Auto-Create Accolades"
- ama_acc_create_help:0 "Automatically fills empty accolade slots (up to 5 max, supports Landless Noble Families) when Prestige allows, matching your personal & title Men-at-Arms by count and filling extra slots with top military attributes. Strictly caps each accolade at 2 attributes (1 Primary + 1 Secondary) and silently levels both up to 3 stars with zero popups (clean 3+3 max at Rank 6). Prefers existing active knights. Requires Tours & Tournaments DLC and an available accolade slot."
+ ama_acc_create_help:0 "Automatically fills empty accolade slots up to your live max accolades (supports Landless Noble Families and third-party slot mods) when Prestige allows: prioritizes your current Men-at-Arms, then top military attributes. When paired with 'Unlock All Accolades', collects every MAA (even unrecruited) and universal attribute legally unlocked by your current era, innovations, culture, and dynasty perks. Caps each accolade at 2 attributes (1 Primary + 1 Secondary) and silently levels both to 3 stars with zero popups. Prefers existing knights and courtiers/barons before recruiting. Requires Tours & Tournaments DLC and an available accolade slot."
+ ama_acc_unlock_all_label:0 "Unlock All Accolades"
+ ama_acc_unlock_all_help:0 "Grants +20 accolade slots and matching Knight Limit (+20 alone, or +40 with Auto Accolade Successors) with a horizontal scrollbar in the Knights window. When paired with 'Auto-Create Accolades', strictly respects native era, innovation, culture, and dynasty perk prerequisites while automatically collecting all currently unlocked MAA (including unrecruited types) and universal accolades. Turning this off removes the extra slot modifier without deleting existing accolades."
+ ama_acc_unlock_all_modifier:0 "All Accolades Unlocked"
+ ama_acc_unlock_all_modifier_desc:0 "Army Development Assistant has expanded your accolade slots and active knight capacity to hold all unlocked accolades."
+ ama_acc_unlock_all_with_succ_modifier:0 "All Accolades Unlocked (With Successors)"
+ ama_acc_unlock_all_with_succ_modifier_desc:0 "Army Development Assistant has expanded your accolade slots and knight capacity for both acclaimed knights and their successors."
  ama_acc_successor_label:0 "Auto Accolade Successors"
  ama_acc_successor_help:0 "Immediately fills any vacant accolade successor from your highest-prowess qualifying courtier or barony vassal, or recruits a qualified knight as fallback. Requires Tours & Tournaments DLC and Duke+ tier."
  ama_knight_enable_label:0 "Auto Knights"

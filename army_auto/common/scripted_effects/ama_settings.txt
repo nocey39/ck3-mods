@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Army Development Assistant v0.14.0 - Core Lifecycle, Summary & Smart Picker
 # ==============================================================================
 
@@ -209,18 +209,23 @@ ama_inherit_effect = {
     ama_restart_effect = yes
 }
 
-# Refresh UI summary stats and per-category owned counts for smart diversity.
+# Refresh UI summary stats and independent per-pool (Personal vs Title) category counts & siege targets.
 ama_recalculate_plan_effect = {
     set_variable = { name = ama_plan_limit value = maa_regiments_max_count }
     set_variable = { name = ama_plan_used value = maa_regiments_count }
     set_variable = { name = ama_plan_title_used value = ama_title_total_used_value }
     set_variable = { name = ama_plan_title_limit value = ama_title_total_cap_value }
+    set_variable = { name = ama_plan_siege_personal value = ama_personal_siege_count_value }
+    set_variable = { name = ama_plan_siege_personal_target value = ama_personal_siege_target_value }
+    set_variable = { name = ama_plan_siege_title value = ama_title_siege_count_value }
+    set_variable = { name = ama_plan_siege_title_target value = ama_title_siege_target_value }
     set_variable = { name = ama_plan_siege value = ama_total_siege_count_value }
     set_variable = { name = ama_plan_siege_target value = ama_siege_target_value }
     set_variable = { name = ama_plan_upkeep_pct value = ama_upkeep_pct_display_value }
     set_variable = { name = ama_quote_source value = 0 }
     if = { limit = { ama_smart_economy_tight_trigger = yes } set_variable = { name = ama_plan_econ_mode value = 1 } }
     else = { set_variable = { name = ama_plan_econ_mode value = 0 } }
+    # Total (Personal + Title) counts kept for accolade army-matching
     set_variable = { name = ama_cat_owned_1 value = ama_total_cat_1_value }
     set_variable = { name = ama_cat_owned_2 value = ama_total_cat_2_value }
     set_variable = { name = ama_cat_owned_3 value = ama_total_cat_3_value }
@@ -232,6 +237,30 @@ ama_recalculate_plan_effect = {
     set_variable = { name = ama_cat_owned_9 value = ama_total_cat_9_value }
     set_variable = { name = ama_cat_owned_10 value = ama_total_cat_10_value }
     set_variable = { name = ama_cat_owned_11 value = ama_total_cat_11_value }
+    # Independent Personal pool category counts
+    set_variable = { name = ama_p_cat_owned_1 value = ama_count_archer_cavalry_value }
+    set_variable = { name = ama_p_cat_owned_2 value = ama_count_archers_value }
+    set_variable = { name = ama_p_cat_owned_3 value = ama_count_camel_cavalry_value }
+    set_variable = { name = ama_p_cat_owned_4 value = ama_count_elephant_cavalry_value }
+    set_variable = { name = ama_p_cat_owned_5 value = ama_count_gunpowder_value }
+    set_variable = { name = ama_p_cat_owned_6 value = ama_count_heavy_cavalry_value }
+    set_variable = { name = ama_p_cat_owned_7 value = ama_count_heavy_infantry_value }
+    set_variable = { name = ama_p_cat_owned_8 value = ama_count_light_cavalry_value }
+    set_variable = { name = ama_p_cat_owned_9 value = ama_count_pikemen_value }
+    set_variable = { name = ama_p_cat_owned_10 value = ama_count_siege_weapon_value }
+    set_variable = { name = ama_p_cat_owned_11 value = ama_count_skirmishers_value }
+    # Independent Title/Provincial pool category counts
+    set_variable = { name = ama_t_cat_owned_1 value = ama_title_cat_1_value }
+    set_variable = { name = ama_t_cat_owned_2 value = ama_title_cat_2_value }
+    set_variable = { name = ama_t_cat_owned_3 value = ama_title_cat_3_value }
+    set_variable = { name = ama_t_cat_owned_4 value = ama_title_cat_4_value }
+    set_variable = { name = ama_t_cat_owned_5 value = ama_title_cat_5_value }
+    set_variable = { name = ama_t_cat_owned_6 value = ama_title_cat_6_value }
+    set_variable = { name = ama_t_cat_owned_7 value = ama_title_cat_7_value }
+    set_variable = { name = ama_t_cat_owned_8 value = ama_title_cat_8_value }
+    set_variable = { name = ama_t_cat_owned_9 value = ama_title_cat_9_value }
+    set_variable = { name = ama_t_cat_owned_10 value = ama_title_cat_10_value }
+    set_variable = { name = ama_t_cat_owned_11 value = ama_title_cat_11_value }
 }
 
 ama_pick_reset_effect = {
