@@ -239,6 +239,7 @@ ama_swap_1_gui = {
         if = { limit = { ama_player_trigger = yes }
             ama_initialize_effect = yes
             set_variable = { name = ama_replace_enabled value = 1 }
+            if = { limit = { has_variable = ama_rt_ready } remove_variable = ama_rt_ready }
             set_variable = ama_config_dirty
         }
     }
@@ -251,6 +252,7 @@ ama_swap_2_gui = {
         if = { limit = { ama_player_trigger = yes }
             ama_initialize_effect = yes
             set_variable = { name = ama_replace_enabled value = 2 }
+            if = { limit = { has_variable = ama_rt_ready } remove_variable = ama_rt_ready }
             set_variable = ama_config_dirty
         }
     }

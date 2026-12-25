@@ -3,19 +3,19 @@
 # ==============================================================================
 
 # Active when Unlock-All Accolades is enabled without auto-successors:
-# +20 accolade slots (covers all 31 vanilla attributes in 1P+1S pairs across eras)
-# +20 knight limit (1 dedicated active knight slot per extra accolade).
+# +15 accolade slots (base 1-5 + 15 = 16-20, covering all 31 vanilla attributes in 1P+1S pairs)
+# +15 knight limit (1 dedicated active knight slot per extra accolade).
 ama_acc_unlock_all_modifier = {
     icon = prowess_positive
-    accolades = 20
-    knight_limit = 20
+    accolades = 15
+    knight_limit = 15
 }
 
 # Active when Unlock-All Accolades AND Auto Accolade Successors are both enabled:
-# +20 accolade slots and +40 knight limit (1 acclaimed + 1 forced successor per slot)
-# so full-collection accolades never stall on max_number_of_knights.
+# +15 accolade slots and +30 knight limit (1 acclaimed + 1 forced successor per slot)
+# so full-collection paired accolades never stall on max_number_of_knights.
 ama_acc_unlock_all_with_succ_modifier = {
     icon = prowess_positive
-    accolades = 20
-    knight_limit = 40
+    accolades = 15
+    knight_limit = 30
 }

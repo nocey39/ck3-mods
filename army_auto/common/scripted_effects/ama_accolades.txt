@@ -377,7 +377,7 @@ ama_acc_create_one_effect = {
             scope:ama_acc_candidate = { set_knight_status = force }
             if = {
                 limit = { scope:ama_acc_candidate = { is_knight_of = scope:owner } }
-                set_variable = { name = ama_acc_suppress_popup value = yes days = 14 }
+                set_variable = { name = ama_acc_suppress_popup value = yes days = 5 }
                 ama_acc_do_create_effect = yes
                 if = {
                     limit = { scope:ama_acc_candidate = { exists = accolade } }
@@ -448,7 +448,7 @@ ama_acc_finalize_pending_effect = {
                     }
                 }
                 scope:owner = {
-                    set_variable = { name = ama_acc_suppress_popup value = yes days = 14 }
+                    set_variable = { name = ama_acc_suppress_popup value = yes days = 5 }
                     set_variable = { name = ama_acc_pick_attr value = scope:ama_acc_candidate.var:ama_acc_want_attr }
                     ama_acc_do_create_effect = yes
                     remove_variable = ama_acc_pick_attr
@@ -691,6 +691,129 @@ ama_acc_pretrain_secondary_effect = {
     }
 }
 
+ama_acc_count_unowned_maa_effect = {
+    if = {
+        limit = {
+            ama_acc_culture_trigger = { TYPE = $ATTR$ }
+            NOT = { any_accolade = { ama_acc_has_type_trigger = { TYPE = $ATTR$ } } }
+            NOT = { is_target_in_variable_list = { name = ama_acc_pending_attrs target = $ATTR$ } }
+        }
+        change_variable = { name = ama_acc_pair_maa_rem add = 1 }
+    }
+}
+
+ama_acc_count_unowned_uni_effect = {
+    if = {
+        limit = {
+            ama_acc_culture_trigger = { TYPE = $ATTR$ }
+            NOT = { any_accolade = { ama_acc_has_type_trigger = { TYPE = $ATTR$ } } }
+            NOT = { is_target_in_variable_list = { name = ama_acc_pending_attrs target = $ATTR$ } }
+        }
+        change_variable = { name = ama_acc_pair_uni_rem add = 1 }
+    }
+}
+
+# Optimal 2-attribute pairing cap (Scheme A):
+# Reserves half of available universal attributes for Rank 2+ secondary slots so Unlock-All
+# (or high-slot mods) builds ceil(N/2) paired accolades (~12-16) instead of 20+ single-attribute knights.
+# Exact formula: needed_new = max(R_maa - C_open_uni, ceil((R_maa + R_uni - C_open_all) / 2), 0).
+# Fixed-point (x / 2) with loop guard (> 0) and subtract 1 executes exactly ceil(x / 2) times.
+ama_acc_calc_pair_cap_effect = {
+    ama_recalculate_plan_effect = yes
+    set_variable = { name = ama_acc_pair_maa_rem value = 0 }
+    set_variable = { name = ama_acc_pair_uni_rem value = 0 }
+    set_variable = { name = ama_acc_pair_open_all value = 0 }
+    set_variable = { name = ama_acc_pair_open_uni value = 0 }
+
+    if = {
+        limit = { var:ama_acc_unlock_all ?= 1 }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:lancer_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:vanguard_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:besieger_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:crossbowmen_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:archer_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:horse_archer_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:gunpowder_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:elephantry_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:pike_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:outrider_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:camelry_attribute }
+        ama_acc_count_unowned_maa_effect = { ATTR = flag:skirmisher_attribute }
+    }
+    else = {
+        if = { limit = { var:ama_cat_owned_6 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:lancer_attribute } }
+        if = { limit = { var:ama_cat_owned_7 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:vanguard_attribute } }
+        if = { limit = { var:ama_cat_owned_10 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:besieger_attribute } }
+        if = {
+            limit = { NOT = { var:ama_cat_owned_2 ?= 0 } }
+            if = {
+                limit = { ama_acc_owner_has_crossbow_trigger = yes }
+                ama_acc_count_unowned_maa_effect = { ATTR = flag:crossbowmen_attribute }
+            }
+            ama_acc_count_unowned_maa_effect = { ATTR = flag:archer_attribute }
+        }
+        if = { limit = { var:ama_cat_owned_1 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:horse_archer_attribute } }
+        if = { limit = { var:ama_cat_owned_5 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:gunpowder_attribute } }
+        if = { limit = { var:ama_cat_owned_4 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:elephantry_attribute } }
+        if = { limit = { var:ama_cat_owned_9 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:pike_attribute } }
+        if = { limit = { var:ama_cat_owned_8 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:outrider_attribute } }
+        if = { limit = { var:ama_cat_owned_3 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:camelry_attribute } }
+        if = { limit = { var:ama_cat_owned_11 ?= 0 } } else = { ama_acc_count_unowned_maa_effect = { ATTR = flag:skirmisher_attribute } }
+    }
+
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:blademaster_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:valiant_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:stalwart_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:tactician_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:disciplinarian_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:contender_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:house_knight_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:fanatic_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:marauder_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:thug_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:huntsmaster_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:mentor_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:reeve_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:politicker_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:idealist_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:master_of_revels_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:scoundrel_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:manipulator_attribute }
+    ama_acc_count_unowned_uni_effect = { ATTR = flag:charmer_attribute }
+
+    every_accolade = {
+        limit = { ama_acc_has_secondary_trigger = no }
+        scope:owner = {
+            change_variable = { name = ama_acc_pair_open_all add = 1 }
+            if = {
+                limit = { prev = { ama_acc_initial_is_maa_trigger = no } }
+                change_variable = { name = ama_acc_pair_open_uni add = 1 }
+            }
+        }
+    }
+
+    set_variable = { name = ama_acc_pair_maa_need value = var:ama_acc_pair_maa_rem }
+    change_variable = { name = ama_acc_pair_maa_need subtract = var:ama_acc_pair_open_uni }
+    if = { limit = { var:ama_acc_pair_maa_need < 0 } set_variable = { name = ama_acc_pair_maa_need value = 0 } }
+
+    set_variable = { name = ama_acc_pair_needed value = var:ama_acc_pair_maa_rem }
+    change_variable = { name = ama_acc_pair_needed add = var:ama_acc_pair_uni_rem }
+    change_variable = { name = ama_acc_pair_needed subtract = var:ama_acc_pair_open_all }
+    if = { limit = { var:ama_acc_pair_needed < 0 } set_variable = { name = ama_acc_pair_needed value = 0 } }
+    change_variable = { name = ama_acc_pair_needed divide = 2 }
+
+    if = {
+        limit = { var:ama_acc_pair_maa_need > var:ama_acc_pair_needed }
+        set_variable = { name = ama_acc_pair_needed value = var:ama_acc_pair_maa_need }
+    }
+
+    remove_variable = ama_acc_pair_maa_rem
+    remove_variable = ama_acc_pair_uni_rem
+    remove_variable = ama_acc_pair_open_all
+    remove_variable = ama_acc_pair_open_uni
+    remove_variable = ama_acc_pair_maa_need
+}
+
 ama_acc_auto_fill_effect = {
     ama_acc_sync_modifier_effect = yes
     if = {
@@ -707,8 +830,14 @@ ama_acc_auto_fill_effect = {
         if = {
             limit = { NOT = { has_variable_list = ama_acc_pending_knights } }
             clear_variable_list = ama_acc_pending_attrs
+            ama_acc_calc_pair_cap_effect = yes
             set_variable = { name = ama_acc_batch_slots value = max_accolades }
             change_variable = { name = ama_acc_batch_slots subtract = num_accolades }
+            if = {
+                limit = { var:ama_acc_pair_needed < var:ama_acc_batch_slots }
+                set_variable = { name = ama_acc_batch_slots value = var:ama_acc_pair_needed }
+            }
+            remove_variable = ama_acc_pair_needed
             set_variable = { name = ama_acc_batch_prestige value = prestige }
             while = {
                 count = 25

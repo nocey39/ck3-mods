@@ -6,6 +6,8 @@ ama_clear_candidate_effect = {
     remove_variable = ama_candidate
     remove_variable = ama_candidate_regiment
     remove_variable = ama_candidate_title
+    remove_variable = ama_swap_bypass_reserve
+    remove_variable = ama_swap_in_progress
     set_variable = { name = ama_candidate_source value = 0 }
     set_variable = { name = ama_quote_source value = 0 }
     set_variable = { name = ama_best_rank value = 999999 }
@@ -1094,13 +1096,14 @@ ama_smart_swap_eval_one_effect = {
     ama_identify_and_quote_regiment_effect = yes
     if = {
         limit = { var:ama_id_type > 0 }
+        if = { limit = { var:ama_replace_enabled = 2 } set_variable = ama_swap_bypass_reserve }
         set_variable = { name = ama_swap_old_type value = var:ama_id_type }
         set_variable = { name = ama_swap_old_cat value = var:ama_id_cat }
         set_variable = { name = ama_swap_old_power value = var:ama_id_power }
         set_variable = { name = ama_swap_old_siege value = var:ama_id_siege }
         if = {
             limit = { var:ama_swap_old_cat = 10 }
-            # Siege swap: always upgrade to strictly higher siege value when affordable
+            # Siege swap: always upgrade to strictly higher siege value regardless of upkeep stop-line.
             set_variable = { name = ama_pick_require_affordable value = 1 }
             set_variable = { name = ama_pick_tight value = 0 }
             if = { limit = { var:ama_swap_cand_source = 0 } ama_pick_all_siege_personal_effect = yes }
@@ -1122,7 +1125,13 @@ ama_smart_swap_eval_one_effect = {
         }
         else_if = {
             limit = {
-                ama_smart_economy_tight_trigger = no
+                OR = {
+                    # Full Swap (2): decisive pure-stat upgrade, ignores upkeep stop-line, economy-tight & reserve floor.
+                    var:ama_replace_enabled = 2
+                    # Safe Swap (1): respects player's actual stop-line for that pool (no hidden 70%/85% deadlocks).
+                    AND = { var:ama_swap_cand_source = 0 ama_personal_upkeep_ok_trigger = yes }
+                    AND = { var:ama_swap_cand_source = 1 ama_title_upkeep_ok_trigger = yes }
+                }
             }
             # Both Safe (1: >=25% power leap) and Full (2: >1% slot-score gain, mixed-arms preserved) ignore stationed status.
             ama_cat_owned_adjust_effect = { CAT_VAR = var:ama_swap_old_cat DELTA = -1 }
@@ -1158,6 +1167,7 @@ ama_smart_swap_eval_one_effect = {
                 if = { limit = { var:ama_swap_cand_source = 1 } set_variable = { name = ama_swap_title value = scope:ama_scanned_title } }
             }
         }
+        remove_variable = ama_swap_bypass_reserve
     }
 }
 
@@ -1166,14 +1176,16 @@ ama_smart_swap_find_effect = {
     remove_variable = ama_swap_old_reg
     remove_variable = ama_swap_title
     if = {
-        limit = { ama_swap_allowed_trigger = yes var:ama_repl_done = 0 }
+        limit = { ama_swap_allowed_trigger = yes var:ama_repl_done < ama_swap_cycle_limit_value }
         save_scope_as = ama_owner
         ama_recalculate_plan_effect = yes
+        # Pass 1: Prioritize Siege Weapons (Personal, then Title/Provincial)
         if = {
-            limit = { var:ama_create_enabled = 1 ama_personal_swap_headroom_trigger = yes }
+            limit = { var:ama_create_enabled = 1 maa_regiments_count <= maa_regiments_max_count }
             every_maa_regiment = {
                 limit = {
-                    ama_regular_trigger = yes is_raised = no is_maa_in_combat = no maa_size > 0
+                    ama_regular_trigger = yes is_unit_type = siege_weapon
+                    is_raised = no is_maa_in_combat = no maa_size > 0
                     scope:ama_owner = { var:ama_swap_found = 0 }
                 }
                 save_scope_as = ama_id_reg
@@ -1184,13 +1196,59 @@ ama_smart_swap_find_effect = {
             }
         }
         if = {
-            limit = { var:ama_title_create_enabled = 1 var:ama_swap_found = 0 ama_title_swap_headroom_trigger = yes }
+            limit = { var:ama_title_create_enabled = 1 var:ama_swap_found = 0 }
             every_held_title = {
-                limit = { ama_title_owned_trigger = yes tier >= tier_county }
+                limit = {
+                    ama_title_owned_trigger = yes tier >= tier_county
+                    ama_title_maa_blocked_trigger = no ama_tc_cap_value > 0
+                    ama_rule_owned_count_value <= ama_tc_cap_value
+                }
                 save_scope_as = ama_scanned_title
                 every_owned_title_maa_regiment = {
                     limit = {
-                        ama_title_regular_trigger = yes is_regular_maa_regiment = yes
+                        ama_title_regular_trigger = yes is_unit_type = siege_weapon
+                        exists = regiment_owning_title exists = regiment_controlling_title
+                        regiment_owning_title = regiment_controlling_title
+                        regiment_owning_title = scope:ama_scanned_title
+                        is_raised = no is_maa_in_combat = no maa_size > 0
+                        scope:ama_owner = { var:ama_swap_found = 0 }
+                    }
+                    save_scope_as = ama_id_reg
+                    scope:ama_owner = {
+                        set_variable = { name = ama_swap_cand_source value = 1 }
+                        ama_smart_swap_eval_one_effect = yes
+                    }
+                }
+            }
+        }
+        # Pass 2: Combat Regiments (Personal, then Title/Provincial)
+        if = {
+            limit = { var:ama_create_enabled = 1 var:ama_swap_found = 0 maa_regiments_count <= maa_regiments_max_count }
+            every_maa_regiment = {
+                limit = {
+                    ama_regular_trigger = yes NOT = { is_unit_type = siege_weapon }
+                    is_raised = no is_maa_in_combat = no maa_size > 0
+                    scope:ama_owner = { var:ama_swap_found = 0 }
+                }
+                save_scope_as = ama_id_reg
+                scope:ama_owner = {
+                    set_variable = { name = ama_swap_cand_source value = 0 }
+                    ama_smart_swap_eval_one_effect = yes
+                }
+            }
+        }
+        if = {
+            limit = { var:ama_title_create_enabled = 1 var:ama_swap_found = 0 }
+            every_held_title = {
+                limit = {
+                    ama_title_owned_trigger = yes tier >= tier_county
+                    ama_title_maa_blocked_trigger = no ama_tc_cap_value > 0
+                    ama_rule_owned_count_value <= ama_tc_cap_value
+                }
+                save_scope_as = ama_scanned_title
+                every_owned_title_maa_regiment = {
+                    limit = {
+                        ama_title_regular_trigger = yes NOT = { is_unit_type = siege_weapon }
                         exists = regiment_owning_title exists = regiment_controlling_title
                         regiment_owning_title = regiment_controlling_title
                         regiment_owning_title = scope:ama_scanned_title
@@ -1208,11 +1266,35 @@ ama_smart_swap_find_effect = {
     }
 }
 
+ama_swap_resume_pending_effect = {
+    if = {
+        limit = { has_variable = ama_swap_pending_type }
+        set_variable = { name = ama_candidate value = var:ama_swap_pending_type }
+        set_variable = { name = ama_candidate_mode value = 1 }
+        set_variable = { name = ama_candidate_category value = var:ama_swap_pending_cat }
+        set_variable = { name = ama_candidate_source value = var:ama_swap_pending_source }
+        remove_variable = ama_candidate_title
+        if = { limit = { var:ama_swap_pending_source = 1 exists = var:ama_swap_pending_title }
+            set_variable = { name = ama_candidate_title value = var:ama_swap_pending_title }
+        }
+        remove_variable = ama_swap_pending_type
+        remove_variable = ama_swap_pending_cat
+        remove_variable = ama_swap_pending_source
+        remove_variable = ama_swap_pending_title
+        set_variable = ama_swap_in_progress
+        if = { limit = { var:ama_replace_enabled = 2 } set_variable = ama_swap_bypass_reserve }
+        ama_commit_effect = yes
+        remove_variable = ama_swap_bypass_reserve
+        remove_variable = ama_swap_in_progress
+        if = { limit = { has_variable = ama_sync_ok } set_variable = { name = ama_last_mode value = 3 } }
+    }
+}
+
 ama_smart_swap_commit_effect = {
     if = {
         limit = { var:ama_swap_found = 1 exists = var:ama_swap_old_reg }
         save_scope_as = ama_owner
-        set_variable = { name = ama_repl_done value = 1 }
+        change_variable = { name = ama_repl_done add = 1 }
         var:ama_swap_old_reg = { destroy_maa_regiment = yes }
         if = {
             limit = { ama_swap_old_retired_trigger = yes }
@@ -1224,11 +1306,34 @@ ama_smart_swap_commit_effect = {
             if = { limit = { var:ama_swap_source = 1 exists = var:ama_swap_title }
                 set_variable = { name = ama_candidate_title value = var:ama_swap_title }
             }
+            set_variable = ama_swap_in_progress
+            if = { limit = { var:ama_replace_enabled = 2 } set_variable = ama_swap_bypass_reserve }
             ama_commit_effect = yes
+            remove_variable = ama_swap_bypass_reserve
+            remove_variable = ama_swap_in_progress
             if = { limit = { has_variable = ama_sync_ok } set_variable = { name = ama_last_mode value = 3 } }
+            else_if = {
+                limit = { NOT = { has_variable = ama_tx_pending } }
+                # Cap counter may refresh next tick; save pending replacement and continue tomorrow.
+                set_variable = { name = ama_swap_pending_type value = var:ama_swap_new_type }
+                set_variable = { name = ama_swap_pending_cat value = var:ama_swap_new_cat }
+                set_variable = { name = ama_swap_pending_source value = var:ama_swap_source }
+                remove_variable = ama_swap_pending_title
+                if = { limit = { var:ama_swap_source = 1 exists = var:ama_swap_title }
+                    set_variable = { name = ama_swap_pending_title value = var:ama_swap_title }
+                }
+                ama_queue_continue_effect = yes
+            }
         }
         else = {
-            # Slot will free next tick; continue tomorrow without charging.
+            # Slot will free next tick; save pending replacement and continue tomorrow without charging.
+            set_variable = { name = ama_swap_pending_type value = var:ama_swap_new_type }
+            set_variable = { name = ama_swap_pending_cat value = var:ama_swap_new_cat }
+            set_variable = { name = ama_swap_pending_source value = var:ama_swap_source }
+            remove_variable = ama_swap_pending_title
+            if = { limit = { var:ama_swap_source = 1 exists = var:ama_swap_title }
+                set_variable = { name = ama_swap_pending_title value = var:ama_swap_title }
+            }
             ama_queue_continue_effect = yes
         }
         remove_variable = ama_swap_old_reg

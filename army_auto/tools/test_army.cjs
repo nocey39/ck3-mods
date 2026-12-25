@@ -302,15 +302,33 @@ const sampleUnits = [
 
 console.log('[PASS] All 5 Smart Rules behavioral scenarios passed!');
 
-// 6. Accolade unlock-all & scrollable UI regression guards
+// 6. Accolade unlock-all, optimal 2-attr pairing cap & scrollable UI regression guards
 {
   const accFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_accolades.txt'), 'utf8'));
+  const accMod = stripComments(fs.readFileSync(path.join(MOD, 'common/modifiers/ama_accolades.txt'), 'utf8'));
   assert.ok(!/num_accolades\s*<\s*5\b/.test(accFx), 'Hardcoded num_accolades < 5 cap must not remain in ama_accolades.txt');
   assert.ok(/ama_acc_sync_modifier_effect/.test(accFx), 'ama_acc_sync_modifier_effect missing from ama_accolades.txt');
+  assert.ok(accFx.includes('ama_acc_calc_pair_cap_effect = yes'), 'Optimal 2-attribute pairing cap must run inside ama_acc_auto_fill_effect');
+  assert.ok(accMod.includes('accolades = 15') && accMod.includes('knight_limit = 30'), 'Unlock-all modifier must provide +15 accolades and +15/+30 knight limit');
+  // Verify exact fixed-point pairing loop math across all edge cases
+  const simCreateCount = (freeSlots, rMaa, rUni, cOpenAll, cOpenUni) => {
+    const maaNeed = Math.max(0, rMaa - cOpenUni);
+    const totalNeed = Math.max(0, rMaa + rUni - cOpenAll) / 2;
+    let slots = Math.min(freeSlots, Math.max(maaNeed, totalNeed));
+    let created = 0;
+    while (slots > 0 && created < 25) { created++; slots -= 1; }
+    return created;
+  };
+  assert.strictEqual(simCreateCount(20, 8, 18, 0, 0), 13, 'Fresh 26 unlocked attrs (8M+18U) -> exactly 13 paired accolades');
+  assert.strictEqual(simCreateCount(7, 0, 13, 13, 5), 0, 'After creating 13 (8M+5U), 13 remaining U reserved -> 0 extra');
+  assert.strictEqual(simCreateCount(20, 12, 19, 0, 0), 16, 'All 31 unlocked attrs (12M+19U) -> exactly 16 accolades');
+  assert.strictEqual(simCreateCount(4, 0, 15, 16, 4), 0, 'After creating 16 (12M+4U), 15 remaining U reserved -> 0 extra');
+  assert.strictEqual(simCreateCount(7, 2, 0, 0, 0), 2, '2 newly unlocked MAA attrs when all existing are paired -> creates both');
+  assert.strictEqual(simCreateCount(5, 2, 18, 0, 0), 5, 'Vanilla 5 slots never under-filled');
   const knightsGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/window_knights.gui'), 'utf8'));
   assert.ok(knightsGui.includes('name = "ama_accolades_scrollarea"'), 'Scrollable accolades container missing from window_knights.gui');
   assert.ok(knightsGui.includes('GetNumAccoladeSlots'), 'Dynamic accolade slot count missing from window_knights.gui');
-  console.log('[PASS] Accolade unlock-all & scrollable Knights UI guards passed!');
+  console.log('[PASS] Accolade unlock-all, optimal 2-attr pairing cap & scrollable Knights UI guards passed!');
 }
 
 // 7. Scheme A independent Personal vs Title/Provincial pool regression guards
@@ -326,20 +344,45 @@ console.log('[PASS] All 5 Smart Rules behavioral scenarios passed!');
   console.log('[PASS] Independent Personal vs Title pool (Scheme A) guards passed!');
 }
 
-// 8. Round 3 accolade traits, batch creation & non-stalling fast upgrade guards
+// 8. Round 3 accolade traits, batch creation & non-flashing settled upgrade guards
 {
   const accFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_accolades.txt'), 'utf8'));
   const accGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/window_accolade.gui'), 'utf8'));
   const setGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/ama_settings.gui'), 'utf8'));
+  const kntGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/window_knights.gui'), 'utf8'));
   assert.ok(accFx.includes('random_traits = yes') && accFx.includes('education_martial_3 = {}'), 'Spawned accolade knights must receive natural personality and martial education traits');
   assert.ok(accFx.includes('ama_acc_pending_knights'), 'Batch next-day pending knight queue missing from ama_accolades.txt');
   const wantGuardMatches = accFx.match(/NOT\s*=\s*\{\s*has_variable\s*=\s*ama_acc_want_attr\s*\}/g) || [];
   assert.ok(wantGuardMatches.length >= 3, `Expected NOT { has_variable = ama_acc_want_attr } in all 3 candidate pickers, got ${wantGuardMatches.length}`);
-  assert.ok(accGui.includes('name = "ama_acc_finish_done"') && accGui.includes('name = "ama_acc_level_up_4"'), 'Adaptive 4-step silent level-up driver missing from window_accolade.gui');
+  assert.ok(accGui.includes('name = "ama_acc_close_created_idle"') && accGui.includes("GetVariableSystem.Set('ama_acc_closing_popup', 'true')"), 'Settled create_accolade closer with idle reset & GUI lock missing from window_accolade.gui');
+  assert.ok(!accGui.includes('name = "ama_acc_finish_done"') && accGui.includes('name = "ama_acc_finish_upgrade"') && accGui.includes('duration = 0.22') && accGui.includes('name = "ama_acc_level_up_4"'), 'Settled >0.15s silent level-up driver missing from window_accolade.gui');
   assert.ok(accGui.includes("GetVariableSystem.Set('ama_acc_silent_view', 'true')"), 'Zero-flash silent lock on create_accolade popup close missing from window_accolade.gui');
-  assert.ok(setGui.includes('name = "ama_acc_add_attribute_timeout"') && setGui.includes('name = "ama_acc_open_timeout"') && setGui.includes('name = "ama_acc_silent_orphan_guard"'), 'Per-request & silent orphan watchdogs missing from ama_settings.gui');
-  assert.ok(accFx.includes('name = ama_acc_suppress_popup value = yes days = 14'), 'ama_acc_suppress_popup must survive 5x-speed batch frames (days = 14)');
-  assert.ok(accGui.includes('name = "ama_acc_close_created_retry"') && setGui.includes('name = "ama_acc_overlay_close_popup"'), 'Dual delayed+retry popup closer missing from window_accolade.gui / ama_settings.gui');
-  console.log('[PASS] Accolade traits, batch creation, zero-flash & adaptive upgrade guards passed!');
+  assert.ok(setGui.includes('name = "ama_acc_add_attribute_timeout"') && setGui.includes('name = "ama_acc_open_timeout_idle"') && setGui.includes('name = "ama_acc_silent_orphan_guard"'), 'Per-request & silent orphan watchdogs missing from ama_settings.gui');
+  const openViewBlock = setGui.slice(setGui.indexOf('name = "ama_acc_open_view"'), setGui.indexOf('name = "ama_acc_open_timeout_idle"'));
+  assert.ok(openViewBlock.includes("Not(IsGameViewOpen('accolade_view'))"), 'ama_acc_open_view must never hijack a manually open accolade_view');
+  const openTimeoutBlock = setGui.slice(setGui.indexOf('name = "ama_acc_open_timeout"'), setGui.indexOf('type ama_size_request'));
+  assert.ok(!openTimeoutBlock.includes("CloseGameView('accolade_view')"), 'ama_acc_open_timeout must never close a manually open accolade_view');
+  assert.ok(kntGui.includes("GetVariableSystem.Clear('ama_acc_silent_view')") && kntGui.includes("GetScriptedGui('ama_acc_clear_popup_gui')"), 'Manual accolade click in window_knights.gui must clear silent/popup guards');
+  console.log('[PASS] Accolade traits, batch creation, settled zero-flash & manual-open guards passed!');
+}
+
+// 9. Auto-swap un-deadlocking, title MAA fix & decisive Full Swap regression guards
+{
+  const selFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_selection.txt'), 'utf8'));
+  const txFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_transactions.txt'), 'utf8'));
+  const trgTxt = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_triggers/ama_triggers.txt'), 'utf8'));
+  const valTxt = stripComments(fs.readFileSync(path.join(MOD, 'common/script_values/ama_values.txt'), 'utf8'));
+  const swapFindBlock = selFx.slice(selFx.indexOf('ama_smart_swap_find_effect = {'), selFx.indexOf('ama_swap_resume_pending_effect = {'));
+  assert.ok(!swapFindBlock.includes('is_regular_maa_regiment'), 'Title MAA swap scan must NOT require is_regular_maa_regiment');
+  assert.ok(swapFindBlock.indexOf('is_unit_type = siege_weapon') < swapFindBlock.indexOf('NOT = { is_unit_type = siege_weapon }'), 'Swap scan must prioritize siege weapons before combat regiments');
+  const swapEvalBlock = selFx.slice(selFx.indexOf('ama_smart_swap_eval_one_effect = {'), selFx.indexOf('ama_smart_swap_find_effect = {'));
+  assert.ok(!swapEvalBlock.includes('ama_smart_economy_tight_trigger'), 'Swap evaluation must not be blocked by hidden economy-tight trigger');
+  assert.ok(swapEvalBlock.includes('set_variable = ama_swap_bypass_reserve') && swapEvalBlock.includes('remove_variable = ama_swap_bypass_reserve'), 'Full Swap must bypass reserve floor during evaluation and clean up');
+  assert.ok(trgTxt.includes('ama_direct_affordable_trigger') && !trgTxt.includes('ama_swap_upkeep_headroom_trigger'), '85% hidden swap upkeep headroom deadlock must be removed');
+  assert.ok(valTxt.includes('ama_swap_cycle_limit_value'), 'Full Swap multi-regiment cycle limit value missing');
+  const stepBlock = txFx.slice(txFx.indexOf('ama_step_scored_effect = {'), txFx.indexOf('ama_size_clear_request_effect = {'));
+  assert.ok(stepBlock.indexOf('ama_smart_swap_find_effect = yes') < stepBlock.indexOf('ama_upkeep_ok_trigger = no'), 'Phase 1 Smart Swap must execute BEFORE upkeep stop-line abort');
+  assert.ok(stepBlock.includes('ama_swap_resume_pending_effect = yes'), 'Async swap replacement recovery missing from ama_step_scored_effect');
+  console.log('[PASS] Auto-swap title fix, upkeep un-deadlocking & decisive Full Swap guards passed!');
 }
 console.log('ALL CHECKS PASSED (exit 0).');

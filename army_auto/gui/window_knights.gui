@@ -750,8 +750,10 @@ types Knights {
 
 							blockoverride "portrait_button"
 							{
-								onclick = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 								onclick = "[GetVariableSystem.Clear('ama_acc_silent_view')]"
+								onclick = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
+								onclick = "[GetVariableSystem.Clear('ama_acc_closing_popup')]"
+								onclick = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 								onclick = "[OpenGameViewData( 'accolade_view', Accolade.GetID )]"
 								onclick = "[KnightsView.Close]"
 							}

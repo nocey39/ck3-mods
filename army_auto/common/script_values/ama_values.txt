@@ -442,6 +442,10 @@ ama_expand_rank_value = {
 }
 ama_swap_power_threshold_value = { value = var:ama_swap_old_power multiply = 1.25 }
 ama_swap_full_threshold_value = { value = var:ama_swap_old_score multiply = 1.01 }
+ama_swap_cycle_limit_value = {
+    value = 1
+    if = { limit = { var:ama_replace_enabled ?= 2 } value = 16 }
+}
 
 ama_count_type_abudrar_value = { value = 0 every_maa_regiment = { limit = { ama_regular_trigger = yes is_maa_type = abudrar } add = 1 } }
 ama_title_count_type_abudrar_value = { value = 0 every_owned_title_maa_regiment = { limit = { ama_title_regular_trigger = yes is_maa_type = abudrar } add = 1 } }

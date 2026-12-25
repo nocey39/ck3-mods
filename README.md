@@ -9,7 +9,7 @@
 | 文件夹 | 版本 | 创意工坊 ID |
 |---|---|---|
 | all_dynasty_legacies | 1.2.1 | — |
-| army_auto | 0.16.1 | 3826772854 |
+| army_auto | 0.16.2 | 3826772854 |
 | auto_construction_estate_architect_patch | 0.3.0 | 3814660223 |
 | court_auto | 1.8.2 | 3821363548 |
 | court_pro | 1.21.0.3-update.1 | 3698328105 |

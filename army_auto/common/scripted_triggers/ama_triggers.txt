@@ -94,12 +94,26 @@ ama_upkeep_ok_trigger = {
     }
 }
 
+ama_direct_affordable_trigger = {
+    OR = { var:ama_pay_gold <= 0 gold >= var:ama_pay_gold }
+    OR = { var:ama_pay_treasury <= 0 treasury >= var:ama_pay_treasury }
+    OR = { var:ama_pay_prestige <= 0 prestige >= var:ama_pay_prestige }
+    OR = { var:ama_pay_piety <= 0 piety >= var:ama_pay_piety }
+    OR = { var:ama_pay_barter_goods <= 0 barter_goods >= var:ama_pay_barter_goods }
+}
+
 ama_affordable_trigger = {
-    OR = { var:ama_pay_gold <= 0 gold >= ama_needed_gold_value }
-    OR = { var:ama_pay_treasury <= 0 treasury >= ama_needed_treasury_value }
-    OR = { var:ama_pay_prestige <= 0 prestige >= ama_needed_prestige_value }
-    OR = { var:ama_pay_piety <= 0 piety >= ama_needed_piety_value }
-    OR = { var:ama_pay_barter_goods <= 0 barter_goods >= ama_needed_barter_goods_value }
+    trigger_if = {
+        limit = { has_variable = ama_swap_bypass_reserve }
+        ama_direct_affordable_trigger = yes
+    }
+    trigger_else = {
+        OR = { var:ama_pay_gold <= 0 gold >= ama_needed_gold_value }
+        OR = { var:ama_pay_treasury <= 0 treasury >= ama_needed_treasury_value }
+        OR = { var:ama_pay_prestige <= 0 prestige >= ama_needed_prestige_value }
+        OR = { var:ama_pay_piety <= 0 piety >= ama_needed_piety_value }
+        OR = { var:ama_pay_barter_goods <= 0 barter_goods >= ama_needed_barter_goods_value }
+    }
 }
 
 ama_can_check_trigger = {
@@ -210,73 +224,12 @@ ama_smart_pick_better_trigger = {
     }
 }
 
-# Swap upkeep headroom per pool: require upkeep < 85% of stop-line so swapping doesn't instantly trip ceiling
-ama_personal_swap_headroom_trigger = {
-    OR = {
-        NOT = { government_allows = use_maa_maintenance }
-        var:ama_upkeep_percent = 0
-        AND = {
-            trigger_if = {
-                limit = { var:ama_wallet ?= 2 }
-                OR = {
-                    monthly_character_men_at_arms_expense_treasury <= 0
-                    monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_high_value
-                }
-            }
-            trigger_else = {
-                OR = {
-                    monthly_character_men_at_arms_expense_gold <= 0
-                    monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_high_value
-                }
-            }
-            OR = {
-                monthly_character_men_at_arms_expense_prestige <= 0
-                character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_high_value
-            }
-        }
-    }
-}
-
-ama_title_swap_headroom_trigger = {
-    OR = {
-        NOT = { government_allows = use_maa_maintenance }
-        var:ama_upkeep_percent = 0
-        AND = {
-            trigger_if = {
-                limit = { OR = { var:ama_wallet ?= 2 government_allows = replace_gold_cost_by_treasury } }
-                OR = {
-                    monthly_character_men_at_arms_expense_treasury <= 0
-                    monthly_character_men_at_arms_expense_treasury < ama_upkeep_budget_treasury_high_value
-                }
-            }
-            trigger_else = {
-                OR = {
-                    monthly_character_men_at_arms_expense_gold <= 0
-                    monthly_character_men_at_arms_expense_gold < ama_upkeep_budget_gold_high_value
-                }
-            }
-            OR = {
-                monthly_character_men_at_arms_expense_prestige <= 0
-                character_men_at_arms_expense_prestige_relative < ama_upkeep_limit_high_value
-            }
-        }
-    }
-}
-
-ama_swap_upkeep_headroom_trigger = {
-    OR = {
-        NOT = { government_allows = use_maa_maintenance }
-        var:ama_upkeep_percent = 0
-        AND = { var:ama_create_enabled = 1 ama_personal_swap_headroom_trigger = yes }
-        AND = { var:ama_title_create_enabled = 1 ama_title_swap_headroom_trigger = yes }
-    }
-}
-
+# Auto-swap runs in peacetime before upkeep stop-line checks; replacing an old regiment
+# frees its upkeep immediately and never deadlocks a built-up army.
 ama_swap_allowed_trigger = {
     ama_player_trigger = yes
     var:ama_replace_enabled >= 1
     is_at_war = no
-    ama_swap_upkeep_headroom_trigger = yes
     NOT = { has_variable = ama_tx_pending }
     NOT = { has_variable = ama_size_pending }
 }

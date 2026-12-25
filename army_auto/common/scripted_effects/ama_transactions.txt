@@ -55,7 +55,7 @@ ama_commit_selected_effect = {
             set_variable = { name = ama_last_mode value = var:ama_tx_mode }
             set_variable = { name = ama_origin_cursor value = var:ama_tx_source }
             set_variable = { name = ama_status value = 2 }
-            change_variable = { name = ama_upkeep_ops_done add = 1 }
+            if = { limit = { NOT = { has_variable = ama_swap_in_progress } } change_variable = { name = ama_upkeep_ops_done add = 1 } }
             change_variable = { name = ama_month_done add = 1 }
             set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
             ama_recalculate_plan_effect = yes
@@ -82,7 +82,7 @@ ama_commit_selected_effect = {
             set_variable = { name = ama_last_mode value = var:ama_tx_mode }
             set_variable = { name = ama_origin_cursor value = var:ama_tx_source }
             set_variable = { name = ama_status value = 2 }
-            change_variable = { name = ama_upkeep_ops_done add = 1 }
+            if = { limit = { NOT = { has_variable = ama_swap_in_progress } } change_variable = { name = ama_upkeep_ops_done add = 1 } }
             change_variable = { name = ama_month_done add = 1 }
             set_variable = { name = ama_remaining value = ama_monthly_remaining_value }
             set_variable = ama_sync_ok
@@ -5204,25 +5204,29 @@ ama_step_scored_effect = {
             var:ama_remaining > 0
         }
         if = { limit = { has_variable = ama_sync_ok } remove_variable = ama_sync_ok }
+        ama_clear_candidate_effect = yes
+        # Phase 1: Smart Swap runs BEFORE upkeep stop-line so built-up armies never deadlock on upgrades.
         if = {
-            limit = { ama_upkeep_ok_trigger = no }
-            set_variable = { name = ama_remaining value = 0 }
-            set_variable = { name = ama_status value = 4 }
-            set_variable = ama_batch_stop
-        }
-        else_if = {
-            limit = { var:ama_upkeep_ops_done >= ama_sync_day_limit_value }
-            set_variable = { name = ama_remaining value = 0 }
-            ama_queue_continue_effect = yes
-            set_variable = ama_batch_stop
+            limit = { has_variable = ama_swap_pending_type }
+            ama_swap_resume_pending_effect = yes
         }
         else = {
-            ama_clear_candidate_effect = yes
-            # Phase 1: Smart Swap (max 1 per cycle, peace only, siege or >=25% power leap)
             ama_smart_swap_find_effect = yes
             if = {
                 limit = { var:ama_swap_found = 1 }
                 ama_smart_swap_commit_effect = yes
+            }
+            else_if = {
+                limit = { ama_upkeep_ok_trigger = no }
+                set_variable = { name = ama_remaining value = 0 }
+                set_variable = { name = ama_status value = 4 }
+                set_variable = ama_batch_stop
+            }
+            else_if = {
+                limit = { var:ama_upkeep_ops_done >= ama_sync_day_limit_value }
+                set_variable = { name = ama_remaining value = 0 }
+                ama_queue_continue_effect = yes
+                set_variable = ama_batch_stop
             }
             else = {
                 # Phase 2: Smart Create (siege quota -> adaptive elite/value combat)
@@ -5253,6 +5257,9 @@ ama_step_scored_effect = {
                 }
                 if = { limit = { has_variable = ama_candidate } ama_request_effect = yes }
             }
+        }
+        if = {
+            limit = { NOT = { has_variable = ama_batch_stop } }
             if = {
                 limit = { has_variable = ama_sync_ok }
                 remove_variable = ama_sync_ok
