@@ -1,5 +1,5 @@
 # [test] 纯追加式 on_action 挂钩，不覆盖任何原版 on_action 文件：
-# 及时锁定未过殿试族人的任官冷静期，并在通过殿试后第一时间放行出仕。
+# 暂缓出仕功能已移除；仅用于自动解除旧档中遗留的 test_exam_hold_appointment 任官冷静期。
 
 on_merit_level_gain = {
 	on_actions = {
@@ -22,10 +22,7 @@ dynastic_cycle_monthly_pulse = {
 test_exam_sync_character_appointment = {
 	trigger = {
 		is_alive = yes
-		OR = {
-			has_character_flag = test_exam_hold_appointment
-			house ?= { has_house_modifier = test_house_exam_mastery_modifier }
-		}
+		has_character_flag = test_exam_hold_appointment
 	}
 	effect = {
 		test_sync_exam_appointment_hold_effect = yes
@@ -73,6 +70,7 @@ test_exam_monthly_appointment_sync = {
 			every_house_member = {
 				limit = {
 					is_alive = yes
+					has_character_flag = test_exam_hold_appointment
 				}
 				test_sync_exam_appointment_hold_effect = yes
 			}
