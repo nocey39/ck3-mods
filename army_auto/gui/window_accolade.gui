@@ -28,16 +28,30 @@ window = {
 		position_x = -570
 	}
 
-	# Army Development Assistant: close create_accolade auto-popup natively via AccoladeView.Close
-	# Lock ama_acc_silent_view BEFORE closing so the 0.15s _hide fadeout stays 100% invisible (zero flash)
+	# Army Development Assistant: reliably close create_accolade auto-popup after _show settles,
+	# with ping-pong retry for multi-accolade batches and explicit idle cancellation.
 	widget = {
 		size = { 1 1 }
 		alwaystransparent = yes
 		state = {
+			name = "ama_acc_close_created_idle"
+			trigger_when = "[Or(Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), GetVariableSystem.Exists('ama_acc_auto_view'))]"
+		}
+		state = {
 			name = "ama_acc_close_created_popup"
 			trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(GetVariableSystem.Exists('ama_acc_auto_view')))]"
 			on_start = "[GetVariableSystem.Set('ama_acc_silent_view', 'true')]"
-			on_start = "[AccoladeView.Close]"
+			duration = 0.02
+			on_finish = "[AccoladeView.Close]"
+			on_finish = "[CloseGameView('accolade_view')]"
+			next = "ama_acc_close_created_retry"
+		}
+		state = {
+			name = "ama_acc_close_created_retry"
+			duration = 0.06
+			on_finish = "[AccoladeView.Close]"
+			on_finish = "[CloseGameView('accolade_view')]"
+			next = "ama_acc_close_created_popup"
 		}
 	}
 
@@ -56,6 +70,7 @@ window = {
 			duration = 0.02
 			on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', Accolade.MakeScope).End)]"
 			on_finish = "[AccoladeView.Close]"
+			on_finish = "[CloseGameView('accolade_view')]"
 			on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
 		}
 		state = {
@@ -64,6 +79,7 @@ window = {
 			duration = 0.25
 			on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', Accolade.MakeScope).End)]"
 			on_finish = "[AccoladeView.Close]"
+			on_finish = "[CloseGameView('accolade_view')]"
 			on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
 		}
 		state = {
@@ -72,6 +88,7 @@ window = {
 			duration = 0.45
 			on_finish = "[GetScriptedGui('ama_acc_abort_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 			on_finish = "[AccoladeView.Close]"
+			on_finish = "[CloseGameView('accolade_view')]"
 			on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
 		}
 	}

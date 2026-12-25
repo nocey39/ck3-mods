@@ -338,6 +338,8 @@ console.log('[PASS] All 5 Smart Rules behavioral scenarios passed!');
   assert.ok(accGui.includes('name = "ama_acc_finish_done"') && accGui.includes('name = "ama_acc_level_up_4"'), 'Adaptive 4-step silent level-up driver missing from window_accolade.gui');
   assert.ok(accGui.includes("GetVariableSystem.Set('ama_acc_silent_view', 'true')"), 'Zero-flash silent lock on create_accolade popup close missing from window_accolade.gui');
   assert.ok(setGui.includes('name = "ama_acc_add_attribute_timeout"') && setGui.includes('name = "ama_acc_open_timeout"') && setGui.includes('name = "ama_acc_silent_orphan_guard"'), 'Per-request & silent orphan watchdogs missing from ama_settings.gui');
+  assert.ok(accFx.includes('name = ama_acc_suppress_popup value = yes days = 14'), 'ama_acc_suppress_popup must survive 5x-speed batch frames (days = 14)');
+  assert.ok(accGui.includes('name = "ama_acc_close_created_retry"') && setGui.includes('name = "ama_acc_overlay_close_popup"'), 'Dual delayed+retry popup closer missing from window_accolade.gui / ama_settings.gui');
   console.log('[PASS] Accolade traits, batch creation, zero-flash & adaptive upgrade guards passed!');
 }
 console.log('ALL CHECKS PASSED (exit 0).');

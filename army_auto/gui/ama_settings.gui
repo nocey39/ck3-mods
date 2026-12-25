@@ -70,18 +70,41 @@ widget = {
             on_finish = "[GetVariableSystem.Clear('ama_acc_silent_view')]"
         }
     }
-    # Cleanup ama_acc_suppress_popup after _hide finishes (also cleans up if create_accolade popped no view)
+    # Overlay-level backup closer: catches reused/delayed create_accolade popups even if window_accolade wasn't recreated
+    widget = {
+        size = { 1 1 }
+        alwaystransparent = yes
+        state = {
+            name = "ama_acc_overlay_close_idle"
+            trigger_when = "[Or(Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Or(GetVariableSystem.Exists('ama_acc_auto_view'), Not(IsGameViewOpen('accolade_view'))))]"
+        }
+        state = {
+            name = "ama_acc_overlay_close_popup"
+            trigger_when = "[And3(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(GetVariableSystem.Exists('ama_acc_auto_view')), IsGameViewOpen('accolade_view'))]"
+            on_start = "[GetVariableSystem.Set('ama_acc_silent_view', 'true')]"
+            duration = 0.02
+            on_finish = "[CloseGameView('accolade_view')]"
+            next = "ama_acc_overlay_close_retry"
+        }
+        state = {
+            name = "ama_acc_overlay_close_retry"
+            duration = 0.06
+            on_finish = "[CloseGameView('accolade_view')]"
+            next = "ama_acc_overlay_close_popup"
+        }
+    }
+    # Cleanup ama_acc_suppress_popup ONLY after accolade_view has stayed closed for 0.85s continuously
     widget = {
         size = { 1 1 }
         alwaystransparent = yes
         state = {
             name = "ama_acc_popup_idle"
-            trigger_when = "[Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet)]"
+            trigger_when = "[Or(Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), IsGameViewOpen('accolade_view'))]"
         }
         state = {
             name = "ama_acc_expire_popup_guard"
             trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(IsGameViewOpen('accolade_view')))]"
-            duration = 0.25
+            duration = 0.85
             on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         }
     }

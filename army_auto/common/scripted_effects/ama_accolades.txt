@@ -377,7 +377,7 @@ ama_acc_create_one_effect = {
             scope:ama_acc_candidate = { set_knight_status = force }
             if = {
                 limit = { scope:ama_acc_candidate = { is_knight_of = scope:owner } }
-                set_variable = { name = ama_acc_suppress_popup value = yes days = 1 }
+                set_variable = { name = ama_acc_suppress_popup value = yes days = 14 }
                 ama_acc_do_create_effect = yes
                 if = {
                     limit = { scope:ama_acc_candidate = { exists = accolade } }
@@ -448,7 +448,7 @@ ama_acc_finalize_pending_effect = {
                     }
                 }
                 scope:owner = {
-                    set_variable = { name = ama_acc_suppress_popup value = yes days = 1 }
+                    set_variable = { name = ama_acc_suppress_popup value = yes days = 14 }
                     set_variable = { name = ama_acc_pick_attr value = scope:ama_acc_candidate.var:ama_acc_want_attr }
                     ama_acc_do_create_effect = yes
                     remove_variable = ama_acc_pick_attr
