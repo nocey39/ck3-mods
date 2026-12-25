@@ -784,30 +784,6 @@ window = {
 						expand = {}
 						text_single = { text = "teq_prev_def_val" using = Font_Size_Small align = right|nobaseline tooltip = "teq_aid_breakdown_tooltip" using = tooltip_se }
 					}
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						min_height = 24
-						margin_left = 16
-						text_single = { text = "teq_aid_deficit_label" using = Font_Size_Small align = left|nobaseline }
-						expand = {}
-						text_single = { raw_text = "[treasury_i] [Title.MakeScope.Var('teq_prev_sub_def').GetValue|1]" using = Font_Size_Small align = right|nobaseline }
-					}
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						min_height = 24
-						margin_left = 16
-						text_single = { text = "teq_aid_debt_label" using = Font_Size_Small align = left|nobaseline }
-						expand = {}
-						text_single = { raw_text = "[treasury_i] [Title.MakeScope.Var('teq_prev_sub_debt').GetValue|1]" using = Font_Size_Small align = right|nobaseline }
-					}
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						min_height = 24
-						margin_left = 16
-						text_single = { text = "teq_aid_reserve_label" using = Font_Size_Small align = left|nobaseline }
-						expand = {}
-						text_single = { raw_text = "[treasury_i] [Title.MakeScope.Var('teq_prev_sub_floor').GetValue|1]" using = Font_Size_Small align = right|nobaseline }
-					}
 					divider_light = { layoutpolicy_horizontal = expanding }
 					hbox = {
 						layoutpolicy_horizontal = expanding
@@ -865,30 +841,6 @@ window = {
 							using = tooltip_sw
 							tooltipwidget = { teq_audit_aid_tooltip = {} }
 						}
-					}
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						min_height = 24
-						margin_left = 16
-						text_single = { text = "teq_aid_deficit_label" using = Font_Size_Small align = left|nobaseline }
-						expand = {}
-						text_single = { raw_text = "[treasury_i] [Title.MakeScope.Var('teq_stat_sub_def').GetValue|1]" using = Font_Size_Small align = right|nobaseline }
-					}
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						min_height = 24
-						margin_left = 16
-						text_single = { text = "teq_aid_debt_label" using = Font_Size_Small align = left|nobaseline }
-						expand = {}
-						text_single = { raw_text = "[treasury_i] [Title.MakeScope.Var('teq_stat_sub_debt').GetValue|1]" using = Font_Size_Small align = right|nobaseline }
-					}
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						min_height = 24
-						margin_left = 16
-						text_single = { text = "teq_aid_reserve_label" using = Font_Size_Small align = left|nobaseline }
-						expand = {}
-						text_single = { raw_text = "[treasury_i] [Title.MakeScope.Var('teq_stat_sub_floor').GetValue|1]" using = Font_Size_Small align = right|nobaseline }
 					}
 					divider_light = { layoutpolicy_horizontal = expanding }
 					hbox = {

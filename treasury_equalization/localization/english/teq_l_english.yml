@@ -99,7 +99,7 @@
  teq_aid_deficit_label:0 "Cover Deficits"
  teq_aid_debt_label:0 "Repay Debt"
  teq_aid_reserve_label:0 "Rebuild Reserves"
- teq_aid_breakdown_tooltip:0 "#high Monthly Grant Priorities#!\n• Cover Deficits: Help vassals below the threshold or in debt first.\n• Repay Debt: Cover 10% of remaining debt each month.\n• Rebuild Reserves: Below 20% of the threshold, cover 2% of the gap each month.\nIf funds run short, grants of the same type are shared by need."
+ teq_aid_breakdown_tooltip:0 "Redirected surplus first supports landed vassals running deficits, in debt, or low on treasury; any remainder stays with the central treasury."
 
  # Current ledger details
  teq_audit_collect_title:0 "Surplus Contributions"

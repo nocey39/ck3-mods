@@ -100,7 +100,7 @@ teq_rate_prog_gui = {
 		exists = top_liege
 		top_liege = {
 			exists = primary_title
-			primary_title = { OR = { NOT = { has_variable = teq_skim_rate } var:teq_skim_rate < 0 } }
+			primary_title.teq_title_skim_pct < 0
 		}
 	}
 	is_valid = { teq_can_edit_policy = yes }
@@ -118,7 +118,7 @@ teq_rate_50_gui = {
 	scope = character
 	is_shown = {
 		exists = top_liege
-		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 50 } }
+		top_liege = { exists = primary_title primary_title.teq_title_skim_pct = 50 }
 	}
 	is_valid = { teq_can_edit_policy = yes }
 	effect = {
@@ -135,7 +135,7 @@ teq_rate_75_gui = {
 	scope = character
 	is_shown = {
 		exists = top_liege
-		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 75 } }
+		top_liege = { exists = primary_title primary_title.teq_title_skim_pct = 75 }
 	}
 	is_valid = { teq_can_edit_policy = yes }
 	effect = {
@@ -152,7 +152,7 @@ teq_rate_90_gui = {
 	scope = character
 	is_shown = {
 		exists = top_liege
-		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 90 } }
+		top_liege = { exists = primary_title primary_title.teq_title_skim_pct = 90 }
 	}
 	is_valid = { teq_can_edit_policy = yes }
 	effect = {
@@ -169,7 +169,7 @@ teq_rate_100_gui = {
 	scope = character
 	is_shown = {
 		exists = top_liege
-		top_liege = { exists = primary_title primary_title = { var:teq_skim_rate ?= 100 } }
+		top_liege = { exists = primary_title primary_title.teq_title_skim_pct = 100 }
 	}
 	is_valid = { teq_can_edit_policy = yes }
 	effect = {

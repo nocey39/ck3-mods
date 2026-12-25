@@ -99,7 +99,7 @@
  teq_aid_deficit_label:0 "填补赤字"
  teq_aid_debt_label:0 "偿还债务"
  teq_aid_reserve_label:0 "补充储备"
- teq_aid_breakdown_tooltip:0 "#high 月度津贴顺序#!\n• 填补赤字：优先补助低于门槛或已负债的封臣。\n• 偿还债务：每月补助剩余债务的10%。\n• 补充储备：低于门槛的20%时，每月补助缺口的2%。\n资金不足时，同类津贴按需分配。"
+ teq_aid_breakdown_tooltip:0 "抽调出的盈余优先按月补助亏钱、负债或国库紧张的有地封臣，余款自动留归中央。"
 
  # 当前账单明细
  teq_audit_collect_title:0 "抽调明细"

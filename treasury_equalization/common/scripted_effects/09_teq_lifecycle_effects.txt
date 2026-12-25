@@ -1,0 +1,97 @@
+﻿# Targeted Treasury Equalization lifecycle hooks. No changes to scheduled world/quarterly scans.
+
+# Unlink the moved character's old incoming grant without debiting the new parent.
+# The old/new parent sums are rebuilt from their actual direct-vassal lists below.
+teq_lifecycle_detach_incoming = {
+	hidden_effect = {
+		if = { limit = { has_character_modifier = teq_need_grant } remove_character_modifier = teq_need_grant }
+		if = { limit = { has_variable = teq_last_grant } remove_variable = teq_last_grant }
+		if = { limit = { has_variable = teq_grant_add_val } remove_variable = teq_grant_add_val }
+	}
+}
+
+teq_lifecycle_rebase_parent = {
+	if = {
+		limit = {
+			is_alive = yes
+			OR = { teq_government_valid = yes has_variable = teq_last_payout_sum }
+		}
+		teq_sync_live_payout_sum = yes
+	}
+}
+
+# One pending refresh per affected independent ruler, regardless of the number of transfers.
+teq_lifecycle_queue_top = {
+	if = {
+		limit = {
+			teq_realm_eligible = yes
+			teq_realm_enabled = yes
+			NOT = { has_variable = teq_lifecycle_settle_pending }
+		}
+		set_variable = teq_lifecycle_settle_pending
+		trigger_event = { on_action = teq_lifecycle_settle_next_day days = 1 }
+	}
+}
+
+# Accepts an old/new direct parent or the character that changed.
+teq_lifecycle_queue_parent_top = {
+	if = {
+		limit = { is_independent_ruler = yes }
+		teq_lifecycle_queue_top = yes
+	}
+	else = {
+		top_liege ?= { teq_lifecycle_queue_top = yes }
+	}
+}
+
+# on_vassal_change: ROOT is the mover; old_liege is supplied by the engine.
+teq_lifecycle_on_transfer = {
+	hidden_effect = {
+		save_scope_as = teq_lifecycle_mover
+		teq_lifecycle_detach_incoming = yes
+		if = {
+			limit = {
+				exists = liege
+				exists = top_liege
+				scope:old_liege ?= {
+					OR = {
+						this = scope:teq_lifecycle_mover.top_liege
+						top_liege ?= scope:teq_lifecycle_mover.top_liege
+					}
+				}
+			}
+			# Same realm: retain valid throttles; clear any now-ineligible branch members.
+			teq_reconcile_subtree = yes
+		}
+		else = {
+			# New policy owner (including independence): clear only the moved branch.
+			teq_clear_character_state = yes
+			every_vassal_or_below = {
+				limit = { is_alive = yes teq_character_relevant = yes }
+				teq_clear_character_state = yes
+			}
+		}
+		scope:old_liege ?= {
+			teq_lifecycle_rebase_parent = yes
+			teq_lifecycle_queue_parent_top = yes
+		}
+		liege ?= { teq_lifecycle_rebase_parent = yes }
+		teq_lifecycle_queue_parent_top = yes
+	}
+}
+
+teq_lifecycle_on_government = {
+	hidden_effect = {
+		if = { limit = { has_variable = teq_cal_title } remove_variable = teq_cal_title }
+		if = {
+			limit = { is_independent_ruler = yes teq_government_valid = no }
+			# The old fiscal realm can have no active modifier on ROOT itself.
+			teq_clear_realm_state = yes
+		}
+		else = {
+			teq_reconcile_subtree = yes
+			teq_lifecycle_rebase_parent = yes
+			teq_lifecycle_queue_parent_top = yes
+		}
+	}
+}

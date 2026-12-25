@@ -1,5 +1,5 @@
-﻿# Treasury Equalization (TEQ) v3.0.0 - Game Rules
-# 仅保留 1 项生效范围规则；所有收入门槛均可在游戏内国库面板实时手动调整。
+﻿# Treasury Equalization (TEQ) v3.1.0 - Game Rules
+# 与局内国库预算面板 1:1 对齐的 4 项开局规则；局内仍可按本国随时覆盖调整。
 
 teq_scope_rule = {
 	categories = {
@@ -11,4 +11,41 @@ teq_scope_rule = {
 	teq_scope_all = {}
 	teq_scope_major = {}
 	teq_scope_player_only = {}
+}
+
+teq_default_enabled_rule = {
+	categories = {
+		teq_rules tweaks
+	}
+
+	default = teq_default_enabled_on
+
+	teq_default_enabled_on = {}
+	teq_default_enabled_off = {}
+}
+
+teq_default_preset_rule = {
+	categories = {
+		teq_rules tweaks
+	}
+
+	default = teq_default_preset_standard
+
+	teq_default_preset_loose = {}
+	teq_default_preset_standard = {}
+	teq_default_preset_strict = {}
+}
+
+teq_default_rate_rule = {
+	categories = {
+		teq_rules tweaks
+	}
+
+	default = teq_default_rate_prog
+
+	teq_default_rate_prog = {}
+	teq_default_rate_50 = {}
+	teq_default_rate_75 = {}
+	teq_default_rate_90 = {}
+	teq_default_rate_100 = {}
 }

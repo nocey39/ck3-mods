@@ -2,13 +2,41 @@
 # 100% 原版税制 · 国库存量门槛 · 原生月度现金流修正（悬停可见，绝不倒扣历史旧存款）。
 # 不分有地/无地，统一按最高头衔等级设 4 档；-1 表示该档位不限（免抽调）。
 
-teq_default_cap_c = { value = 1000 }
-teq_default_cap_d = { value = 3000 }
-teq_default_cap_k = { value = 8000 }
-teq_default_cap_e = { value = 22000 } # 保留原版天朝大型工程 20,000 积极触发线
+# 默认启用状态：1 = 开局自动启用；0 = 开局关闭（在局内国库预算面板手动开启）
+teq_default_enabled = {
+	value = 1
+	if = { limit = { has_game_rule = teq_default_enabled_off } value = 0 }
+}
+
+teq_default_cap_c = {
+	value = 1000
+	if = { limit = { has_game_rule = teq_default_preset_loose } value = 2000 }
+	else_if = { limit = { has_game_rule = teq_default_preset_strict } value = 600 }
+}
+teq_default_cap_d = {
+	value = 3000
+	if = { limit = { has_game_rule = teq_default_preset_loose } value = 6000 }
+	else_if = { limit = { has_game_rule = teq_default_preset_strict } value = 2000 }
+}
+teq_default_cap_k = {
+	value = 8000
+	if = { limit = { has_game_rule = teq_default_preset_loose } value = 16000 }
+	else_if = { limit = { has_game_rule = teq_default_preset_strict } value = 5000 }
+}
+teq_default_cap_e = {
+	value = 22000 # 保留原版天朝大型工程 20,000 积极触发线
+	if = { limit = { has_game_rule = teq_default_preset_loose } value = 25000 }
+	else_if = { limit = { has_game_rule = teq_default_preset_strict } value = 6000 }
+}
 
 # 默认超额新增盈余征收比例：-1 = 平滑累进（超多少抽多少，上限 95%）；其余为固定百分比（50 / 75 / 90 / 100）
-teq_default_skim_rate = { value = -1 }
+teq_default_skim_rate = {
+	value = -1
+	if = { limit = { has_game_rule = teq_default_rate_50 } value = 50 }
+	else_if = { limit = { has_game_rule = teq_default_rate_75 } value = 75 }
+	else_if = { limit = { has_game_rule = teq_default_rate_90 } value = 90 }
+	else_if = { limit = { has_game_rule = teq_default_rate_100 } value = 100 }
+}
 
 # 平滑累进模式最高抽调系数（0.95 = 95% 封顶，永留 5% 尾差以保留封臣契约与种田收益）
 teq_prog_max_factor = { value = 0.95 }

@@ -225,7 +225,7 @@ teq_purge_legacy_realm = {
 
 teq_init_title_config = {
 	hidden_effect = {
-		if = { limit = { NOT = { has_variable = teq_enabled } } set_variable = { name = teq_enabled value = 1 } }
+		if = { limit = { NOT = { has_variable = teq_enabled } } set_variable = { name = teq_enabled value = teq_default_enabled } }
 		if = { limit = { NOT = { has_variable = teq_skim_rate } } set_variable = { name = teq_skim_rate value = teq_default_skim_rate } }
 		if = { limit = { NOT = { has_variable = teq_cap_c } } set_variable = { name = teq_cap_c value = teq_default_cap_c } }
 		if = { limit = { NOT = { has_variable = teq_cap_d } } set_variable = { name = teq_cap_d value = teq_default_cap_d } }

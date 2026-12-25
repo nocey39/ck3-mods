@@ -99,11 +99,17 @@ teq_realm_eligible = {
 	teq_scope_rule_allows = yes
 }
 
-# 本国是否已启用统筹（默认开启；primary_title 上 teq_enabled = 0 时暂停并清空所有修正）。
+# 本国是否已启用统筹（未初始化时按开局规则默认值；primary_title 上 teq_enabled = 0 时暂停并清空所有修正）。
 teq_realm_enabled = {
 	exists = primary_title
 	primary_title = {
-		NOT = { var:teq_enabled ?= 0 }
+		OR = {
+			var:teq_enabled ?= 1
+			AND = {
+				NOT = { has_variable = teq_enabled }
+				NOT = { has_game_rule = teq_default_enabled_off }
+			}
+		}
 	}
 }
 

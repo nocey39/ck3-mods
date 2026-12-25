@@ -224,11 +224,8 @@ teq_title_skim_pct = {
 teq_title_skim_factor = {
 	value = -1
 	if = {
-		limit = {
-			has_variable = teq_skim_rate
-			var:teq_skim_rate >= 0
-		}
-		value = var:teq_skim_rate
+		limit = { teq_title_skim_pct >= 0 }
+		value = teq_title_skim_pct
 		min = 0
 		max = 100
 		divide = 100
@@ -279,10 +276,7 @@ teq_subject_live_skim_rate = {
 		}
 		if = {
 			limit = {
-				scope:teq_cfg_title = {
-					has_variable = teq_skim_rate
-					var:teq_skim_rate >= 0
-				}
+				scope:teq_cfg_title.teq_title_skim_pct >= 0
 			}
 			value = scope:teq_cfg_title.teq_title_skim_factor
 		}

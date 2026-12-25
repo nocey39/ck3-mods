@@ -177,18 +177,42 @@ teq_on_character_change = {
 }
 
 teq_on_subtree_change = {
-	trigger = { teq_character_relevant = yes }
-	effect = {
-		teq_reconcile_subtree = yes
+	trigger = {
+		OR = {
+			teq_character_relevant = yes
+			scope:old_liege ?= { has_variable = teq_last_payout_sum }
+			liege ?= { has_variable = teq_last_payout_sum }
+		}
 	}
+	effect = { teq_lifecycle_on_transfer = yes }
 }
 
 teq_on_government_refresh = {
-	trigger = { teq_character_relevant = yes }
+	trigger = {
+		OR = {
+			teq_character_relevant = yes
+			primary_title ?= { has_variable = teq_policy_version }
+			scope:old_government ?= government_type:celestial_government
+			scope:old_government ?= government_type:administrative_government
+			scope:old_government ?= government_type:meritocratic_government
+			scope:old_government ?= government_type:steppe_admin_government
+		}
+	}
+	effect = { teq_lifecycle_on_government = yes }
+}
+
+teq_lifecycle_settle_next_day = {
+	trigger = { has_variable = teq_lifecycle_settle_pending }
 	effect = {
-		hidden_effect = {
-			if = { limit = { has_variable = teq_cal_title } remove_variable = teq_cal_title }
-			teq_reconcile_subtree = yes
+		remove_variable = teq_lifecycle_settle_pending
+		if = {
+			limit = { teq_realm_eligible = yes teq_realm_enabled = yes }
+			if = {
+				limit = { is_ai = no }
+				teq_settle_realm = { PERIOD = 1 }
+				teq_ensure_player_clock = yes
+			}
+			else = { teq_settle_realm = { PERIOD = 3 } }
 		}
 	}
 }
