@@ -79,9 +79,11 @@ dejure_auto_check_effect = {
         set_variable = { name = dejure_auto_last_player_counties value = 0 }
         set_variable = { name = dejure_auto_unassigned value = 0 }
         set_variable = { name = dejure_auto_conflicts value = 0 }
+        set_variable = { name = dejure_auto_force_used value = 0 }
         dejure_auto_reset_report_effect = yes
-        dejure_auto_titles_pass_effect = yes
+        # Unify vassals first so newly conquered local vassals immediately qualify for local promotion.
         dejure_auto_unify_pass_effect = yes
+        dejure_auto_titles_pass_effect = yes
         if = {
             limit = { var:dejure_auto_dejure_enabled ?= 1 }
             every_vassal = {
@@ -99,6 +101,7 @@ dejure_auto_check_effect = {
         }
         dejure_auto_feedback_finalize_effect = yes
         set_variable = dejure_auto_checked
+        remove_variable = dejure_auto_force_used
         remove_variable = dejure_auto_running
         clear_saved_scope = dejure_auto_owner
     }

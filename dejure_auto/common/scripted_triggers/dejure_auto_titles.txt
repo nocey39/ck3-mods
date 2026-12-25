@@ -745,8 +745,18 @@ dejure_auto_local_person_trigger = {
     is_vassal_or_below_of = scope:dejure_auto_owner
     highest_held_title_tier < scope:dejure_auto_title_target.tier
     dejure_auto_force_player_branch_trigger = no
-    any_held_title = {
-        dejure_auto_map_county_trigger = yes
+    trigger_if = {
+        limit = {
+            scope:dejure_auto_owner = {
+                var:dejure_auto_people_mode ?= 1
+            }
+        }
+        exists = dynasty
+        exists = scope:dejure_auto_owner.dynasty
+        dynasty = scope:dejure_auto_owner.dynasty
+    }
+    primary_title = {
+        dejure_auto_map_title_trigger = yes
         any_this_title_or_de_jure_above = {
             this = scope:dejure_auto_title_target
         }

@@ -960,9 +960,12 @@ dejure_auto_preferences_inherit_effect = {
     dejure_auto_refresh_active_effect = yes
 }
 dejure_auto_force_check_effect = {
-    set_variable = {
-        name = dejure_auto_force_used
-        value = 0
+    if = {
+        limit = { NOT = { has_variable = dejure_auto_force_used } }
+        set_variable = {
+            name = dejure_auto_force_used
+            value = 0
+        }
     }
     if = {
         limit = {
@@ -1099,7 +1102,6 @@ dejure_auto_force_check_effect = {
             dejure_auto_domain_report_effect = yes
         }
     }
-    remove_variable = dejure_auto_force_used
     remove_variable = dejure_auto_law_conflict
 }
 dejure_auto_force_consider_effect = {

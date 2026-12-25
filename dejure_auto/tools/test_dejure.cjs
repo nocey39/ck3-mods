@@ -203,4 +203,35 @@ console.log(`[PASS] Zero write-only variables across ${writtenVars.size} variabl
   console.log('[PASS] Title creation loop & free-tier reserve bypass regressions verified.');
 }
 
+// 7. Top-down grant order, local-first promotion, pack-return before homeless county grant, & instant vassal absorption
+{
+  const mainClean = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/dejure_auto.txt'), 'utf8'));
+  const titlesClean = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/dejure_auto_titles.txt'), 'utf8'));
+  const triggersClean = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_triggers/dejure_auto_titles.txt'), 'utf8'));
+
+  assert.ok(
+    mainClean.indexOf('dejure_auto_unify_pass_effect = yes') < mainClean.indexOf('dejure_auto_titles_pass_effect = yes'),
+    'Unify pass must run before titles pass so conquered local vassals qualify for promotion'
+  );
+  const idxGrantEmp = titlesClean.indexOf('var:dejure_auto_grant_empire = 1');
+  const idxGrantKing = titlesClean.indexOf('var:dejure_auto_grant_kingdom = 1');
+  const idxGrantDuchy = titlesClean.indexOf('var:dejure_auto_grant_duchy = 1');
+  const idxPackReturn = titlesClean.indexOf('dejure_auto_domain_pack_return_effect = yes');
+  const idxGrantCounty = titlesClean.indexOf('var:dejure_auto_grant_county = 1');
+  // Note: the first occurrences of var:dejure_auto_grant_* are inside the candidate-pool OR block, so compare inside grant pass after create_duchy.
+  const grantSection = titlesClean.slice(titlesClean.indexOf('dejure_auto_create_duchy_effect = yes'));
+  assert.ok(
+    grantSection.indexOf('var:dejure_auto_grant_empire = 1') < grantSection.indexOf('var:dejure_auto_grant_kingdom = 1') &&
+    grantSection.indexOf('var:dejure_auto_grant_kingdom = 1') < grantSection.indexOf('var:dejure_auto_grant_duchy = 1') &&
+    grantSection.indexOf('var:dejure_auto_grant_duchy = 1') < grantSection.indexOf('dejure_auto_domain_pack_return_effect = yes') &&
+    grantSection.indexOf('dejure_auto_domain_pack_return_effect = yes') < grantSection.indexOf('tier = tier_county'),
+    'Granting must run strictly top-down: Empire -> Kingdom -> Duchy -> Pack-return -> Homeless counties'
+  );
+  assert.ok(idxGrantEmp > 0 && idxGrantKing > 0 && idxGrantDuchy > 0 && idxPackReturn > 0 && idxGrantCounty > 0);
+  assert.ok(titlesClean.includes('dejure_auto_grant_absorb_vassals_effect = yes'), 'Higher title grant must immediately absorb direct de jure vassals');
+  assert.ok(titlesClean.includes('liege = scope:dejure_auto_grant_liege'), 'Granted recipient must be assigned to true de jure superior liege, not hardcoded owner');
+  assert.ok(triggersClean.includes('primary_title = {'), 'Local vassal promotion must verify primary_title belongs to target de jure hierarchy');
+  console.log('[PASS] Top-down granting, local-first promotion, pack-return & instant vassal absorption verified.');
+}
+
 console.log('ALL CHECKS PASSED (exit 0).');

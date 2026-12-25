@@ -67,33 +67,34 @@
             }
         }
     }
+    # Create/usurp top-down (Empire -> Kingdom -> Duchy) so higher de jure containers exist first.
     if = {
-        limit = { var:dejure_auto_create_duchy = 1 }
+        limit = { var:dejure_auto_create_empire = 1 }
         every_alert_creatable_title = {
             limit = {
-                tier = tier_duchy
+                tier = tier_empire
                 dejure_auto_create_source_trigger = yes
                 scope:dejure_auto_owner = {
-                    var:dejure_auto_create_duchy = 1
+                    var:dejure_auto_create_empire = 1
                     var:dejure_auto_title_used < 20
                     var:dejure_auto_title_created < 5
                 }
             }
-            dejure_auto_create_duchy_effect = yes
+            dejure_auto_create_empire_effect = yes
         }
         every_alert_usurpable_title = {
             limit = {
-                tier = tier_duchy
+                tier = tier_empire
                 dejure_auto_usurp_source_trigger = yes
                 scope:dejure_auto_owner = {
-                    var:dejure_auto_create_duchy = 1
+                    var:dejure_auto_create_empire = 1
                     var:dejure_auto_title_used < 20
                     var:dejure_auto_title_created < 5
                 }
             }
             dejure_auto_usurp_title_effect = {
-                TIER_VAR = dejure_auto_create_duchy
-                COST = dejure_auto_create_duchy_cost_value
+                TIER_VAR = dejure_auto_create_empire
+                COST = dejure_auto_create_empire_cost_value
             }
         }
     }
@@ -128,43 +129,44 @@
         }
     }
     if = {
-        limit = { var:dejure_auto_create_empire = 1 }
+        limit = { var:dejure_auto_create_duchy = 1 }
         every_alert_creatable_title = {
             limit = {
-                tier = tier_empire
+                tier = tier_duchy
                 dejure_auto_create_source_trigger = yes
                 scope:dejure_auto_owner = {
-                    var:dejure_auto_create_empire = 1
+                    var:dejure_auto_create_duchy = 1
                     var:dejure_auto_title_used < 20
                     var:dejure_auto_title_created < 5
                 }
             }
-            dejure_auto_create_empire_effect = yes
+            dejure_auto_create_duchy_effect = yes
         }
         every_alert_usurpable_title = {
             limit = {
-                tier = tier_empire
+                tier = tier_duchy
                 dejure_auto_usurp_source_trigger = yes
                 scope:dejure_auto_owner = {
-                    var:dejure_auto_create_empire = 1
+                    var:dejure_auto_create_duchy = 1
                     var:dejure_auto_title_used < 20
                     var:dejure_auto_title_created < 5
                 }
             }
             dejure_auto_usurp_title_effect = {
-                TIER_VAR = dejure_auto_create_empire
-                COST = dejure_auto_create_empire_cost_value
+                TIER_VAR = dejure_auto_create_duchy
+                COST = dejure_auto_create_duchy_cost_value
             }
         }
     }
+    # Grant top-down (Empire -> Kingdom -> Duchy -> Pack-return counties to de jure lords -> Homeless counties).
     if = {
-        limit = { var:dejure_auto_grant_duchy = 1 }
+        limit = { var:dejure_auto_grant_empire = 1 }
         every_held_title = {
             limit = {
-                tier = tier_duchy
+                tier = tier_empire
                 dejure_auto_grant_source_trigger = yes
                 scope:dejure_auto_owner = {
-                    var:dejure_auto_grant_duchy = 1
+                    var:dejure_auto_grant_empire = 1
                     var:dejure_auto_title_used < 20
                 }
             }
@@ -186,18 +188,26 @@
         }
     }
     if = {
-        limit = { var:dejure_auto_grant_empire = 1 }
+        limit = { var:dejure_auto_grant_duchy = 1 }
         every_held_title = {
             limit = {
-                tier = tier_empire
+                tier = tier_duchy
                 dejure_auto_grant_source_trigger = yes
                 scope:dejure_auto_owner = {
-                    var:dejure_auto_grant_empire = 1
+                    var:dejure_auto_grant_duchy = 1
                     var:dejure_auto_title_used < 20
                 }
             }
             dejure_auto_grant_consider_effect = yes
         }
+    }
+    # Package non-retained counties directly to their existing AI de jure lord BEFORE minting new counts.
+    if = {
+        limit = {
+            var:dejure_auto_distribute_domain = 1
+            var:dejure_auto_grant_county = 1
+        }
+        dejure_auto_domain_pack_return_effect = yes
     }
     if = {
         limit = { var:dejure_auto_grant_county = 1 }
@@ -222,7 +232,18 @@
                         }
                     }
                 }
-                dejure_auto_grant_consider_effect = yes
+                if = {
+                    limit = { scope:dejure_auto_owner = { var:dejure_auto_distribute_domain = 1 } }
+                    dejure_auto_find_parent_lord_effect = yes
+                    if = {
+                        limit = { scope:dejure_auto_law_lord = scope:dejure_auto_owner }
+                        dejure_auto_grant_consider_effect = yes
+                    }
+                    clear_saved_scope = dejure_auto_law_lord
+                }
+                else = {
+                    dejure_auto_grant_consider_effect = yes
+                }
             }
         }
     }
@@ -267,67 +288,134 @@ dejure_auto_grant_consider_effect = {
             }
             clear_saved_scope = dejure_auto_title_seat
         }
+        if = {
+            limit = {
+                exists = scope:dejure_auto_title_seat
+            }
+            every_in_list = {
+                list = dejure_auto_title_people
+                save_scope_as = dejure_auto_title_candidate
+                if = {
+                    limit = { scope:dejure_auto_owner = { var:dejure_auto_people_mode ?= 2 } }
+                    dejure_auto_pick_merit_effect = yes
+                }
+                else = {
+                    dejure_auto_pick_direct_effect = yes
+                    dejure_auto_pick_house_effect = yes
+                    dejure_auto_pick_dynasty_effect = yes
+                    dejure_auto_pick_noble_effect = yes
+                    dejure_auto_pick_lowborn_effect = yes
+                }
+            }
+        }
     }
     else = {
-        scope:dejure_auto_owner = {
-            every_held_title = {
-                limit = {
-                    tier = tier_county
-                    holder = scope:dejure_auto_owner
-                    any_this_title_or_de_jure_above = {
-                        this = scope:dejure_auto_title_target
-                    }
-                    NOT = {
-                        exists = scope:dejure_auto_title_seat
+        # Step 1 (Higher Titles): If an existing AI de jure superior directly holds a county inside
+        # this title (e.g. a newly crowned King holding his capital county inside this Duchy),
+        # grant the title directly to that superior to avoid splitting his capital duchy away.
+        dejure_auto_find_parent_lord_effect = yes
+        if = {
+            limit = {
+                scope:dejure_auto_law_lord = {
+                    NOT = { this = scope:dejure_auto_owner }
+                    is_alive = yes
+                    is_ai = yes
+                    is_landed = yes
+                    is_vassal_or_below_of = scope:dejure_auto_owner
+                    highest_held_title_tier > scope:dejure_auto_title_target.tier
+                    dejure_auto_force_protected_trigger = no
+                    dejure_auto_force_player_branch_trigger = no
+                    any_held_title = {
+                        dejure_auto_map_county_trigger = yes
+                        any_this_title_or_de_jure_above = {
+                            this = scope:dejure_auto_title_target
+                        }
                     }
                 }
-                save_scope_as = dejure_auto_title_seat
+            }
+            scope:dejure_auto_law_lord = {
+                dejure_auto_candidate_qualifies_effect = yes
                 if = {
+                    limit = { scope:dejure_auto_owner = { has_variable = dejure_auto_candidate_valid } }
+                    save_scope_as = dejure_auto_title_person
+                }
+            }
+        }
+        clear_saved_scope = dejure_auto_law_lord
+
+        # Step 2 (Priority 1): Prefer promoting an existing local vassal whose primary title
+        # is de jure inside this title (even if the player also holds stray counties inside it;
+        # those stray counties will then be packaged directly to the promoted lord in Stage D).
+        if = {
+            limit = { NOT = { exists = scope:dejure_auto_title_person } }
+            scope:dejure_auto_owner = {
+                every_vassal_or_below = {
                     limit = {
-                        dejure_auto_title_seat_safe_trigger = no
+                        dejure_auto_local_person_trigger = yes
                     }
-                    clear_saved_scope = dejure_auto_title_seat
+                    save_scope_as = dejure_auto_title_candidate
+                    dejure_auto_rank_local_effect = yes
                 }
             }
         }
-    }
-    if = {
-        limit = {
-            exists = scope:dejure_auto_title_seat
-        }
-        every_in_list = {
-            list = dejure_auto_title_people
-            save_scope_as = dejure_auto_title_candidate
+
+        # Step 3 (Priority 2 Fallback): No eligible local vassal exists (e.g. empty conquest);
+        # bundle 1 safe non-retained county seat (preferring de jure capital county) and pick a courtier.
+        if = {
+            limit = { NOT = { exists = scope:dejure_auto_title_person } }
             if = {
-                limit = { scope:dejure_auto_owner = { var:dejure_auto_people_mode ?= 2 } }
-                dejure_auto_pick_merit_effect = yes
-            }
-            else = {
-                dejure_auto_pick_direct_effect = yes
-                dejure_auto_pick_house_effect = yes
-                dejure_auto_pick_dynasty_effect = yes
-                dejure_auto_pick_noble_effect = yes
-                dejure_auto_pick_lowborn_effect = yes
-            }
-        }
-    }
-    else_if = {
-        limit = {
-            tier > tier_county
-        }
-        scope:dejure_auto_owner = {
-            every_vassal_or_below = {
                 limit = {
-                    dejure_auto_local_person_trigger = yes
-                }
-                save_scope_as = dejure_auto_title_candidate
-                scope:dejure_auto_owner = {
-                    set_variable = {
-                        name = dejure_auto_candidate_bucket
-                        value = 0
+                    exists = title_capital_county
+                    title_capital_county = {
+                        holder = scope:dejure_auto_owner
+                        dejure_auto_title_seat_safe_trigger = yes
                     }
                 }
-                dejure_auto_rank_local_effect = yes
+                title_capital_county = {
+                    save_scope_as = dejure_auto_title_seat
+                }
+            }
+            if = {
+                limit = { NOT = { exists = scope:dejure_auto_title_seat } }
+                scope:dejure_auto_owner = {
+                    every_held_title = {
+                        limit = {
+                            tier = tier_county
+                            holder = scope:dejure_auto_owner
+                            any_this_title_or_de_jure_above = {
+                                this = scope:dejure_auto_title_target
+                            }
+                            NOT = { exists = scope:dejure_auto_title_seat }
+                        }
+                        save_scope_as = dejure_auto_title_seat
+                        if = {
+                            limit = { dejure_auto_title_seat_safe_trigger = no }
+                            clear_saved_scope = dejure_auto_title_seat
+                        }
+                    }
+                }
+            }
+            if = {
+                limit = { exists = scope:dejure_auto_title_seat }
+                scope:dejure_auto_owner = {
+                    set_variable = { name = dejure_auto_best_bucket value = 99 }
+                    set_variable = { name = dejure_auto_best_rank value = -1 }
+                }
+                every_in_list = {
+                    list = dejure_auto_title_people
+                    save_scope_as = dejure_auto_title_candidate
+                    if = {
+                        limit = { scope:dejure_auto_owner = { var:dejure_auto_people_mode ?= 2 } }
+                        dejure_auto_pick_merit_effect = yes
+                    }
+                    else = {
+                        dejure_auto_pick_direct_effect = yes
+                        dejure_auto_pick_house_effect = yes
+                        dejure_auto_pick_dynasty_effect = yes
+                        dejure_auto_pick_noble_effect = yes
+                        dejure_auto_pick_lowborn_effect = yes
+                    }
+                }
             }
         }
     }
@@ -523,23 +611,185 @@ dejure_auto_rank_local_effect = {
             scope:dejure_auto_owner = {
                 has_variable = dejure_auto_candidate_valid
             }
-            OR = {
-                dejure_auto_local_strength_value < scope:dejure_auto_owner.var:dejure_auto_best_strength
-                AND = {
-                    dejure_auto_local_strength_value = scope:dejure_auto_owner.var:dejure_auto_best_strength
-                    dejure_auto_person_rank_value > scope:dejure_auto_owner.var:dejure_auto_best_rank
+        }
+        if = {
+            limit = { scope:dejure_auto_owner = { var:dejure_auto_people_mode ?= 2 } }
+            # Merit First: highest merit/stewardship first, breaking ties by decentralization (smaller realm)
+            scope:dejure_auto_owner = { set_variable = { name = dejure_auto_candidate_bucket value = 1 } }
+            if = {
+                limit = {
+                    OR = {
+                        dejure_auto_person_rank_value > scope:dejure_auto_owner.var:dejure_auto_best_rank
+                        AND = {
+                            dejure_auto_person_rank_value = scope:dejure_auto_owner.var:dejure_auto_best_rank
+                            dejure_auto_local_strength_value < scope:dejure_auto_owner.var:dejure_auto_best_strength
+                        }
+                    }
+                }
+                save_scope_as = dejure_auto_title_person
+                scope:dejure_auto_owner = {
+                    set_variable = { name = dejure_auto_best_bucket value = 1 }
+                    set_variable = { name = dejure_auto_best_strength value = scope:dejure_auto_title_person.dejure_auto_local_strength_value }
+                    set_variable = { name = dejure_auto_best_rank value = scope:dejure_auto_title_person.dejure_auto_person_rank_value }
                 }
             }
         }
-        save_scope_as = dejure_auto_title_person
-        scope:dejure_auto_owner = {
-            set_variable = {
-                name = dejure_auto_best_strength
-                value = scope:dejure_auto_title_person.dejure_auto_local_strength_value
+        else = {
+            # Dynasty First / Dynasty Only: own house (1) -> own dynasty (2) -> other local vassal (3);
+            # within bucket pick smallest local vassal (decentralization), tie-break by merit/stewardship.
+            if = {
+                limit = {
+                    exists = house
+                    exists = scope:dejure_auto_owner.house
+                    house = scope:dejure_auto_owner.house
+                }
+                scope:dejure_auto_owner = { set_variable = { name = dejure_auto_candidate_bucket value = 1 } }
             }
-            set_variable = {
-                name = dejure_auto_best_rank
-                value = scope:dejure_auto_title_person.dejure_auto_person_rank_value
+            else_if = {
+                limit = {
+                    exists = dynasty
+                    exists = scope:dejure_auto_owner.dynasty
+                    dynasty = scope:dejure_auto_owner.dynasty
+                }
+                scope:dejure_auto_owner = { set_variable = { name = dejure_auto_candidate_bucket value = 2 } }
+            }
+            else = {
+                scope:dejure_auto_owner = { set_variable = { name = dejure_auto_candidate_bucket value = 3 } }
+            }
+            if = {
+                limit = {
+                    OR = {
+                        scope:dejure_auto_owner = { var:dejure_auto_candidate_bucket < var:dejure_auto_best_bucket }
+                        AND = {
+                            scope:dejure_auto_owner = { var:dejure_auto_candidate_bucket = var:dejure_auto_best_bucket }
+                            OR = {
+                                dejure_auto_local_strength_value < scope:dejure_auto_owner.var:dejure_auto_best_strength
+                                AND = {
+                                    dejure_auto_local_strength_value = scope:dejure_auto_owner.var:dejure_auto_best_strength
+                                    dejure_auto_person_rank_value > scope:dejure_auto_owner.var:dejure_auto_best_rank
+                                }
+                            }
+                        }
+                    }
+                }
+                save_scope_as = dejure_auto_title_person
+                scope:dejure_auto_owner = {
+                    set_variable = { name = dejure_auto_best_bucket value = var:dejure_auto_candidate_bucket }
+                    set_variable = { name = dejure_auto_best_strength value = scope:dejure_auto_title_person.dejure_auto_local_strength_value }
+                    set_variable = { name = dejure_auto_best_rank value = scope:dejure_auto_title_person.dejure_auto_person_rank_value }
+                }
+            }
+        }
+    }
+}
+dejure_auto_grant_absorb_vassals_effect = {
+    # Immediately transfer direct de jure vassals under a newly granted Duchy/Kingdom/Empire
+    # to its new holder so they never remain stranded as direct vassals of the player.
+    if = {
+        limit = { tier > tier_county }
+        scope:dejure_auto_owner = {
+            every_vassal = {
+                limit = {
+                    is_alive = yes
+                    is_ai = yes
+                    is_landed = yes
+                    highest_held_title_tier > tier_barony
+                    highest_held_title_tier < scope:dejure_auto_title_target.tier
+                    NOT = { this = scope:dejure_auto_title_person }
+                    NOT = { is_liege_or_above_of = scope:dejure_auto_title_person }
+                    dejure_auto_force_protected_trigger = no
+                    dejure_auto_force_player_branch_trigger = no
+                    dejure_auto_hierarchy_subtree_safe_trigger = yes
+                    primary_title = {
+                        save_temporary_scope_as = dejure_auto_absorb_title
+                        dejure_auto_map_title_trigger = yes
+                        any_this_title_or_de_jure_above = {
+                            this = scope:dejure_auto_title_target
+                        }
+                        NOT = {
+                            any_this_title_or_de_jure_above = {
+                                tier > scope:dejure_auto_absorb_title.tier
+                                tier < scope:dejure_auto_title_target.tier
+                                holder = scope:dejure_auto_owner
+                                dejure_auto_domain_retained_trigger = yes
+                            }
+                        }
+                    }
+                }
+                add_to_temporary_list = dejure_auto_absorb_vassals
+            }
+        }
+        if = {
+            limit = {
+                exists = scope:dejure_auto_grant_liege
+                NOT = { scope:dejure_auto_grant_liege = scope:dejure_auto_owner }
+                NOT = { scope:dejure_auto_grant_liege = scope:dejure_auto_title_person }
+            }
+            scope:dejure_auto_grant_liege = {
+                every_vassal = {
+                    limit = {
+                        is_alive = yes
+                        is_ai = yes
+                        is_landed = yes
+                        highest_held_title_tier > tier_barony
+                        highest_held_title_tier < scope:dejure_auto_title_target.tier
+                        NOT = { this = scope:dejure_auto_title_person }
+                        NOT = { is_liege_or_above_of = scope:dejure_auto_title_person }
+                        dejure_auto_force_protected_trigger = no
+                        dejure_auto_force_player_branch_trigger = no
+                        dejure_auto_hierarchy_subtree_safe_trigger = yes
+                        primary_title = {
+                            save_temporary_scope_as = dejure_auto_absorb_title
+                            dejure_auto_map_title_trigger = yes
+                            any_this_title_or_de_jure_above = {
+                                this = scope:dejure_auto_title_target
+                            }
+                            NOT = {
+                                any_this_title_or_de_jure_above = {
+                                    tier > scope:dejure_auto_absorb_title.tier
+                                    tier < scope:dejure_auto_title_target.tier
+                                    holder = scope:dejure_auto_owner
+                                    dejure_auto_domain_retained_trigger = yes
+                                }
+                            }
+                        }
+                    }
+                    add_to_temporary_list = dejure_auto_absorb_vassals
+                }
+            }
+        }
+        if = {
+            limit = {
+                any_in_list = {
+                    list = dejure_auto_absorb_vassals
+                    always = yes
+                }
+            }
+            scope:dejure_auto_owner = {
+                create_title_and_vassal_change = {
+                    type = granted
+                    save_scope_as = dejure_auto_absorb_change
+                    add_claim_on_loss = no
+                }
+            }
+            every_in_list = {
+                list = dejure_auto_absorb_vassals
+                change_liege = {
+                    liege = scope:dejure_auto_title_person
+                    change = scope:dejure_auto_absorb_change
+                }
+            }
+            resolve_title_and_vassal_change = scope:dejure_auto_absorb_change
+            clear_saved_scope = dejure_auto_absorb_change
+            every_in_list = {
+                list = dejure_auto_absorb_vassals
+                if = {
+                    limit = { liege = scope:dejure_auto_title_person }
+                    scope:dejure_auto_owner = {
+                        change_variable = { name = dejure_auto_last_moved add = 1 }
+                    }
+                    dejure_auto_record_changed_people_effect = yes
+                }
             }
         }
     }
@@ -595,6 +845,29 @@ dejure_auto_grant_commit_effect = {
                 }
             }
         }
+        # Resolve the recipient's true de jure superior (e.g. an existing King above a granted Duchy)
+        # instead of blindly attaching every new vassal directly to the player.
+        dejure_auto_find_parent_lord_effect = yes
+        if = {
+            limit = {
+                scope:dejure_auto_law_lord = {
+                    NOT = { this = scope:dejure_auto_owner }
+                    NOT = { this = scope:dejure_auto_title_person }
+                    NOT = { is_vassal_or_below_of = scope:dejure_auto_title_person }
+                    is_alive = yes
+                    is_ai = yes
+                    is_landed = yes
+                    is_vassal_or_below_of = scope:dejure_auto_owner
+                    highest_held_title_tier > scope:dejure_auto_title_target.tier
+                    dejure_auto_force_player_branch_trigger = no
+                }
+            }
+            scope:dejure_auto_law_lord = { save_scope_as = dejure_auto_grant_liege }
+        }
+        else = {
+            scope:dejure_auto_owner = { save_scope_as = dejure_auto_grant_liege }
+        }
+        clear_saved_scope = dejure_auto_law_lord
         create_title_and_vassal_change = {
             type = granted
             save_scope_as = dejure_auto_title_change
@@ -653,15 +926,22 @@ dejure_auto_grant_commit_effect = {
         scope:dejure_auto_title_person = {
             if = {
                 limit = {
+                    NOT = { this = scope:dejure_auto_grant_liege }
                     OR = {
                         is_landed = no
-                        liege = {
-                            highest_held_title_tier <= scope:dejure_auto_title_target.tier
+                        AND = {
+                            NOT = { liege = scope:dejure_auto_grant_liege }
+                            OR = {
+                                liege = scope:dejure_auto_owner
+                                liege = {
+                                    highest_held_title_tier <= scope:dejure_auto_title_target.tier
+                                }
+                            }
                         }
                     }
                 }
                 change_liege = {
-                    liege = scope:dejure_auto_owner
+                    liege = scope:dejure_auto_grant_liege
                     change = scope:dejure_auto_title_change
                 }
             }
@@ -680,6 +960,7 @@ dejure_auto_grant_commit_effect = {
                     }
                 }
             }
+            dejure_auto_grant_absorb_vassals_effect = yes
             scope:dejure_auto_owner = {
                 change_variable = {
                     name = dejure_auto_title_granted
@@ -728,6 +1009,7 @@ dejure_auto_grant_commit_effect = {
             }
             dejure_auto_feedback_record_unconfirmed_effect = yes
         }
+        clear_saved_scope = dejure_auto_grant_liege
     }
     scope:dejure_auto_owner = {
         remove_variable = dejure_auto_candidate_valid
