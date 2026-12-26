@@ -750,12 +750,10 @@ types Knights {
 
 							blockoverride "portrait_button"
 							{
-								onclick = "[GetVariableSystem.Clear('ama_acc_silent_view')]"
+								onclick = "[GetVariableSystem.Set('ama_acc_manual', 'yes')]"
 								onclick = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
-								onclick = "[GetVariableSystem.Clear('ama_acc_closing_popup')]"
 								onclick = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 								onclick = "[OpenGameViewData( 'accolade_view', Accolade.GetID )]"
-								onclick = "[KnightsView.Close]"
 							}
 
 							blockoverride "portrait_button_template_onclick" {}
@@ -831,7 +829,6 @@ types Knights {
 								size = { 100% 100% }
 
 								onclick = "[OpenGameViewData( 'create_accolade_view', MilitaryView.GetCharacter.GetID )]"
-								onclick = "[KnightsView.Close]"
 
 								state = {
 									name = _mouse_hierarchy_enter

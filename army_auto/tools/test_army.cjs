@@ -344,26 +344,24 @@ console.log('[PASS] All 5 Smart Rules behavioral scenarios passed!');
   console.log('[PASS] Independent Personal vs Title pool (Scheme A) guards passed!');
 }
 
-// 8. Round 3 accolade traits, batch creation & non-flashing settled upgrade guards
+// 8. Accolade traits, batch creation, ownership-masked zero-flash & turn-based upgrade guards
 {
   const accFx = stripComments(fs.readFileSync(path.join(MOD, 'common/scripted_effects/ama_accolades.txt'), 'utf8'));
   const accGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/window_accolade.gui'), 'utf8'));
   const setGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/ama_settings.gui'), 'utf8'));
   const kntGui = stripComments(fs.readFileSync(path.join(MOD, 'gui/window_knights.gui'), 'utf8'));
   assert.ok(accFx.includes('random_traits = yes') && accFx.includes('education_martial_3 = {}'), 'Spawned accolade knights must receive natural personality and martial education traits');
-  assert.ok(accFx.includes('ama_acc_pending_knights'), 'Batch next-day pending knight queue missing from ama_accolades.txt');
+  assert.ok(accFx.includes('ama_acc_pending_knights') && accFx.includes('ama_acc_dispatch_effect'), 'Batch next-day queue & guarded dispatcher missing from ama_accolades.txt');
+  assert.ok(accFx.includes('ama_acc_popup_targets') && accFx.includes('ama_acc_release_player_effect'), 'Batch popup target tracking & player-switch cleanup missing from ama_accolades.txt');
   const wantGuardMatches = accFx.match(/NOT\s*=\s*\{\s*has_variable\s*=\s*ama_acc_want_attr\s*\}/g) || [];
   assert.ok(wantGuardMatches.length >= 3, `Expected NOT { has_variable = ama_acc_want_attr } in all 3 candidate pickers, got ${wantGuardMatches.length}`);
-  assert.ok(accGui.includes('name = "ama_acc_close_created_idle"') && accGui.includes("GetVariableSystem.Set('ama_acc_closing_popup', 'true')"), 'Settled create_accolade closer with idle reset & GUI lock missing from window_accolade.gui');
-  assert.ok(!accGui.includes('name = "ama_acc_finish_done"') && accGui.includes('name = "ama_acc_finish_upgrade"') && accGui.includes('duration = 0.22') && accGui.includes('name = "ama_acc_level_up_4"'), 'Settled >0.15s silent level-up driver missing from window_accolade.gui');
-  assert.ok(accGui.includes("GetVariableSystem.Set('ama_acc_silent_view', 'true')"), 'Zero-flash silent lock on create_accolade popup close missing from window_accolade.gui');
-  assert.ok(setGui.includes('name = "ama_acc_add_attribute_timeout"') && setGui.includes('name = "ama_acc_open_timeout_idle"') && setGui.includes('name = "ama_acc_silent_orphan_guard"'), 'Per-request & silent orphan watchdogs missing from ama_settings.gui');
-  const openViewBlock = setGui.slice(setGui.indexOf('name = "ama_acc_open_view"'), setGui.indexOf('name = "ama_acc_open_timeout_idle"'));
-  assert.ok(openViewBlock.includes("Not(IsGameViewOpen('accolade_view'))"), 'ama_acc_open_view must never hijack a manually open accolade_view');
-  const openTimeoutBlock = setGui.slice(setGui.indexOf('name = "ama_acc_open_timeout"'), setGui.indexOf('type ama_size_request'));
-  assert.ok(!openTimeoutBlock.includes("CloseGameView('accolade_view')"), 'ama_acc_open_timeout must never close a manually open accolade_view');
-  assert.ok(kntGui.includes("GetVariableSystem.Clear('ama_acc_silent_view')") && kntGui.includes("GetScriptedGui('ama_acc_clear_popup_gui')"), 'Manual accolade click in window_knights.gui must clear silent/popup guards');
-  console.log('[PASS] Accolade traits, batch creation, settled zero-flash & manual-open guards passed!');
+  assert.ok(accGui.includes('name = "ama_acc_close_created_idle"') && accGui.includes('name = "ama_acc_close_created"'), 'Exact-membership create_accolade closer missing from window_accolade.gui');
+  assert.ok(accGui.includes('name = "ama_acc_yield_to_manual"') && accGui.includes('name = "ama_acc_spend_point"') && accGui.includes('name = "ama_acc_next_attribute"'), 'Manual-yield & turn-based silent level-up states missing from window_accolade.gui');
+  assert.ok(accGui.includes("Select_float(And(Not(GetVariableSystem.Exists('ama_acc_manual'))"), 'Alpha ownership mask missing from window_accolade.gui');
+  assert.ok(setGui.includes('name = "ama_acc_dispatch"') && setGui.includes('name = "ama_acc_open_owned"') && setGui.includes('name = "ama_acc_retire_batch"'), 'Ticketed dispatch, owned-open & batch-retire states missing from ama_settings.gui');
+  assert.ok(!setGui.includes("CloseGameView('accolade_view')"), 'ama_settings.gui must never issue a global CloseGameView on accolade_view');
+  assert.ok(kntGui.includes("GetVariableSystem.Set('ama_acc_manual', 'yes')") && kntGui.includes("GetScriptedGui('ama_acc_clear_popup_gui')"), 'Manual accolade click in window_knights.gui must set manual override and clear popup guard');
+  console.log('[PASS] Accolade traits, batch creation, ownership-masked zero-flash & manual-open guards passed!');
 }
 
 // 9. Auto-swap un-deadlocking, title MAA fix & decisive Full Swap regression guards

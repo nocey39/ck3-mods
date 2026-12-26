@@ -38,52 +38,66 @@ widget = {
         datamodel = "[GetPlayer.MakeScope.GetList('ama_acc_requests_1')]"
         item = { ama_acc_request_widget = {} }
     }
-    # Global last-resort orphan watchdog (explicit idle state cancels countdown on clear)
+    # GUI time, independent of game speed. Never start over an open manual view.
     widget = {
         size = { 1 1 }
         alwaystransparent = yes
         state = {
-            name = "ama_acc_failed_idle"
-            trigger_when = "[Not(GetVariableSystem.Exists('ama_acc_auto_view'))]"
+            name = "ama_acc_dispatch_idle"
+            trigger_when = "[Not(And(And4(And4(Not(IsGameViewOpen('knights')), Not(IsGameViewOpen('create_accolade_view')), Not(IsGameViewOpen('accolade_attribute_selection_view')), Not(IsGameViewOpen('accolade_view'))), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Not(GetVariableSystem.Exists('ama_acc_manual'))), GetScriptedGui('ama_acc_dispatch_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
         }
         state = {
-            name = "ama_acc_failed_to_open"
-            trigger_when = "[GetVariableSystem.Exists('ama_acc_auto_view')]"
-            duration = 1.8
-            on_finish = "[GetScriptedGui('ama_acc_abort_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-            on_finish = "[CloseGameView('accolade_view')]"
+            name = "ama_acc_dispatch"
+            trigger_when = "[And(And4(And4(Not(IsGameViewOpen('knights')), Not(IsGameViewOpen('create_accolade_view')), Not(IsGameViewOpen('accolade_attribute_selection_view')), Not(IsGameViewOpen('accolade_view'))), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Not(GetVariableSystem.Exists('ama_acc_manual'))), GetScriptedGui('ama_acc_dispatch_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+            on_start = "[GetScriptedGui('ama_acc_dispatch_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+    }
+    # A whole create batch can reuse one native view. Retire its IDs after a quiet interval.
+    widget = {
+        size = { 1 1 }
+        alwaystransparent = yes
+        state = {
+            name = "ama_acc_retire_batch_idle"
+            trigger_when = "[Not(And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(IsGameViewOpen('accolade_view'))))]"
+        }
+        state = {
+            name = "ama_acc_retire_batch"
+            trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(IsGameViewOpen('accolade_view')))]"
+            duration = 0.4
+            on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+    }
+    # An interrupted/disabled request must not leave a permanent HUD lock.
+    widget = {
+        size = { 1 1 }
+        alwaystransparent = yes
+        state = {
+            name = "ama_acc_orphan_idle"
+            trigger_when = "[Not(And(GetVariableSystem.Exists('ama_acc_auto_view'), Not(GetPlayer.MakeScope.Var('ama_acc_request').IsSet)))]"
+        }
+        state = {
+            name = "ama_acc_orphan"
+            trigger_when = "[And(GetVariableSystem.Exists('ama_acc_auto_view'), Not(GetPlayer.MakeScope.Var('ama_acc_request').IsSet))]"
+            duration = 0.25
+            on_finish = "[GetVariableSystem.Clear('ama_acc_entered')]"
+            on_finish = "[GetVariableSystem.Clear('ama_acc_wait')]"
+            on_finish = "[GetVariableSystem.Clear('ama_acc_turn')]"
             on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
         }
     }
-    # Clear orphaned silent/closing flags ONLY well after accolade_view is closed and _hide fadeout (0.15s) finishes
+    # Clear a manual override even if the engine did not create the requested view.
     widget = {
         size = { 1 1 }
         alwaystransparent = yes
         state = {
-            name = "ama_acc_silent_orphan_idle"
-            trigger_when = "[Or(And(Not(GetVariableSystem.Exists('ama_acc_silent_view')), Not(GetVariableSystem.Exists('ama_acc_closing_popup'))), Or(GetVariableSystem.Exists('ama_acc_auto_view'), IsGameViewOpen('accolade_view')))]"
+            name = "ama_acc_manual_reset_idle"
+            trigger_when = "[Not(And(GetVariableSystem.Exists('ama_acc_manual'), Not(IsGameViewOpen('accolade_view'))))]"
         }
         state = {
-            name = "ama_acc_silent_orphan_guard"
-            trigger_when = "[And3(Or(GetVariableSystem.Exists('ama_acc_silent_view'), GetVariableSystem.Exists('ama_acc_closing_popup')), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(IsGameViewOpen('accolade_view')))]"
-            duration = 0.8
-            on_finish = "[GetVariableSystem.Clear('ama_acc_silent_view')]"
-            on_finish = "[GetVariableSystem.Clear('ama_acc_closing_popup')]"
-        }
-    }
-    # Safety cleanup if create_accolade did not open accolade_view (never races an active popup close)
-    widget = {
-        size = { 1 1 }
-        alwaystransparent = yes
-        state = {
-            name = "ama_acc_popup_idle"
-            trigger_when = "[Or(Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Or(IsGameViewOpen('accolade_view'), GetVariableSystem.Exists('ama_acc_closing_popup')))]"
-        }
-        state = {
-            name = "ama_acc_expire_popup_guard"
-            trigger_when = "[And3(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet, Not(IsGameViewOpen('accolade_view')), Not(GetVariableSystem.Exists('ama_acc_closing_popup')))]"
-            duration = 0.8
-            on_finish = "[GetScriptedGui('ama_acc_clear_popup_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+            name = "ama_acc_manual_reset"
+            trigger_when = "[And(GetVariableSystem.Exists('ama_acc_manual'), Not(IsGameViewOpen('accolade_view')))]"
+            duration = 0.3
+            on_finish = "[GetVariableSystem.Clear('ama_acc_manual')]"
         }
     }
 }
@@ -92,52 +106,88 @@ types ama_types {
     type ama_acc_request_widget = widget {
         size = { 1 1 }
         alwaystransparent = yes
+        # Scope is this widget's immutable request number. Post once and wait for the model.
         widget = {
             size = { 1 1 }
             alwaystransparent = yes
             state = {
-                name = "ama_acc_add_attribute"
-                trigger_when = "[And3(And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)1'), IsValidCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute')))))]"
-                duration = 0.03
-                on_finish = "[PostCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))))]"
-                on_finish = "[GetScriptedGui('ama_acc_complete_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)]"
-            }
-        }
-        # Per-request watchdogs: destroyed automatically the moment this request completes & swaps list
-        widget = {
-            size = { 1 1 }
-            alwaystransparent = yes
-            state = {
-                name = "ama_acc_add_attribute_timeout"
-                trigger_when = "[And(GetPlayer.MakeScope.Var('ama_acc_request').IsSet, EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)1'))]"
-                duration = 0.45
-                on_finish = "[GetScriptedGui('ama_acc_skip_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                name = "ama_acc_post_secondary"
+                trigger_when = "[And4(And(And4(And4(Not(IsGameViewOpen('knights')), Not(IsGameViewOpen('create_accolade_view')), Not(IsGameViewOpen('accolade_attribute_selection_view')), Not(IsGameViewOpen('accolade_view'))), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Not(GetVariableSystem.Exists('ama_acc_manual'))), EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)1'), GetScriptedGui('ama_acc_live_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End), And(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, IsValidCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))))))]"
+                on_start = "[PostCommand(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeAddAccoladeTypeCommand(GetAccoladeType(Select_CString(GetPlayer.MakeScope.Var('ama_acc_target_type').IsSet, GetPlayer.MakeScope.Var('ama_acc_target_type').GetFlagKey, 'valiant_attribute'))))]"
             }
         }
         widget = {
             size = { 1 1 }
             alwaystransparent = yes
             state = {
-                name = "ama_acc_open_view"
-                trigger_when = "[And3(And(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GetScriptedGui('ama_acc_complete_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'), And4(Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetVariableSystem.Exists('ama_acc_silent_view')), Not(GetVariableSystem.Exists('ama_acc_closing_popup')), And(Not(IsGameViewOpen('accolade_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet))))]"
-                duration = 0.06
-                on_finish = "[GetVariableSystem.Set('ama_acc_silent_view', 'true')]"
-                on_finish = "[GetVariableSystem.Set('ama_acc_auto_view', 'true')]"
-                on_finish = "[OpenGameViewData('accolade_view', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.GetID)]"
+                name = "ama_acc_secondary_observed"
+                trigger_when = "[And4(And(And4(And4(Not(IsGameViewOpen('knights')), Not(IsGameViewOpen('create_accolade_view')), Not(IsGameViewOpen('accolade_attribute_selection_view')), Not(IsGameViewOpen('accolade_view'))), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Not(GetVariableSystem.Exists('ama_acc_manual'))), EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)1'), GetPlayer.MakeScope.Var('ama_acc_target').Accolade.IsValid, GreaterThan_int32(GetDataModelSize(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.GetObtainedAccoladeTypes), '(int32)1'))]"
+                on_start = "[GetScriptedGui('ama_acc_finish_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_response', MakeScopeValue(Scope.GetValue)).End)]"
+            }
+        }
+        # Open at state entry so there is no delayed action that could steal a manual view.
+        widget = {
+            size = { 1 1 }
+            alwaystransparent = yes
+            state = {
+                name = "ama_acc_open_owned"
+                trigger_when = "[And4(And(And4(And4(Not(IsGameViewOpen('knights')), Not(IsGameViewOpen('create_accolade_view')), Not(IsGameViewOpen('accolade_attribute_selection_view')), Not(IsGameViewOpen('accolade_view'))), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Not(GetVariableSystem.Exists('ama_acc_manual'))), EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue)), EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'), GetScriptedGui('ama_acc_live_gui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_reply', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.MakeScope).End), GreaterThan_int32(GetPlayer.MakeScope.Var('ama_acc_target').Accolade.GetAvailableLevelUpPoints, '(int32)0'))]"
+                on_start = "[GetVariableSystem.Clear('ama_acc_entered')]"
+                on_start = "[GetVariableSystem.Clear('ama_acc_wait')]"
+                on_start = "[GetVariableSystem.Set('ama_acc_turn', '0')]"
+                on_start = "[GetVariableSystem.Set('ama_acc_auto_view', 'yes')]"
+                on_start = "[OpenGameViewData('accolade_view', GetPlayer.MakeScope.Var('ama_acc_target').Accolade.GetID)]"
+            }
+        }
+        # No global CloseGameView. A failed open or an external close only releases this ticket.
+        widget = {
+            size = { 1 1 }
+            alwaystransparent = yes
+            state = {
+                name = "ama_acc_view_ended_idle"
+                trigger_when = "[Not(And4(EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue), GetVariableSystem.Exists('ama_acc_auto_view'), GetVariableSystem.Exists('ama_acc_entered'), Not(IsGameViewOpen('accolade_view'))))]"
+            }
+            state = {
+                name = "ama_acc_view_ended"
+                trigger_when = "[And4(EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue), GetVariableSystem.Exists('ama_acc_auto_view'), GetVariableSystem.Exists('ama_acc_entered'), Not(IsGameViewOpen('accolade_view')))]"
+                duration = 0.08
+                on_finish = "[GetScriptedGui('ama_acc_finish_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_response', MakeScopeValue(Scope.GetValue)).End)]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_entered')]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_wait')]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_turn')]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
             }
         }
         widget = {
             size = { 1 1 }
             alwaystransparent = yes
             state = {
-                name = "ama_acc_open_timeout_idle"
-                trigger_when = "[Or(Or(Not(GetPlayer.MakeScope.Var('ama_acc_request').IsSet), Not(EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2'))), Or(IsGameViewOpen('accolade_view'), Or(GetVariableSystem.Exists('ama_acc_auto_view'), Or(GetVariableSystem.Exists('ama_acc_silent_view'), GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet))))]"
+                name = "ama_acc_open_failed_idle"
+                trigger_when = "[Not(And4(EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue), GetVariableSystem.Exists('ama_acc_auto_view'), Not(GetVariableSystem.Exists('ama_acc_entered')), Not(IsGameViewOpen('accolade_view'))))]"
             }
             state = {
-                name = "ama_acc_open_timeout"
-                trigger_when = "[And4(And(GetPlayer.MakeScope.Var('ama_acc_request').IsSet, EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('ama_acc_request').GetValue, '(CFixedPoint)2')), Not(IsGameViewOpen('accolade_view')), And(Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetVariableSystem.Exists('ama_acc_silent_view'))), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet))]"
-                duration = 1.2
-                on_finish = "[GetScriptedGui('ama_acc_abort_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                name = "ama_acc_open_failed"
+                trigger_when = "[And4(EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue), GetVariableSystem.Exists('ama_acc_auto_view'), Not(GetVariableSystem.Exists('ama_acc_entered')), Not(IsGameViewOpen('accolade_view')))]"
+                duration = 1.5
+                on_finish = "[GetScriptedGui('ama_acc_finish_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_response', MakeScopeValue(Scope.GetValue)).End)]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_entered')]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_wait')]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_turn')]"
+                on_finish = "[GetVariableSystem.Clear('ama_acc_auto_view')]"
+            }
+        }
+        widget = {
+            size = { 1 1 }
+            alwaystransparent = yes
+            state = {
+                name = "ama_acc_request_timeout_idle"
+                trigger_when = "[Not(And(And4(And4(Not(IsGameViewOpen('knights')), Not(IsGameViewOpen('create_accolade_view')), Not(IsGameViewOpen('accolade_attribute_selection_view')), Not(IsGameViewOpen('accolade_view'))), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Not(GetVariableSystem.Exists('ama_acc_manual'))), EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue)))]"
+            }
+            state = {
+                name = "ama_acc_request_timeout"
+                trigger_when = "[And(And4(And4(Not(IsGameViewOpen('knights')), Not(IsGameViewOpen('create_accolade_view')), Not(IsGameViewOpen('accolade_attribute_selection_view')), Not(IsGameViewOpen('accolade_view'))), Not(GetVariableSystem.Exists('ama_acc_auto_view')), Not(GetPlayer.MakeScope.Var('ama_acc_suppress_popup').IsSet), Not(GetVariableSystem.Exists('ama_acc_manual'))), EqualTo_CFixedPoint(Scope.GetValue, GetPlayer.MakeScope.Var('ama_acc_ticket').GetValue))]"
+                duration = 1.5
+                on_finish = "[GetScriptedGui('ama_acc_finish_gui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('ama_acc_response', MakeScopeValue(Scope.GetValue)).End)]"
             }
         }
     }

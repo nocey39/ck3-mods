@@ -195,6 +195,10 @@ ama_acc_detect_initial_flag_effect = {
 }
 
 ama_acc_fill_one_successor_effect = {
+    clear_saved_scope = ama_acc_need_type
+    clear_saved_scope = ama_acc_courtier_cand
+    clear_saved_scope = ama_acc_vassal_cand
+    clear_saved_scope = ama_acc_existing_cand
     ama_acc_detect_initial_flag_effect = yes
     if = {
         limit = { exists = scope:ama_acc_need_type }
@@ -207,6 +211,7 @@ ama_acc_fill_one_successor_effect = {
                     is_ai = yes
                     is_acclaimed = no
                     is_accolade_successor = no
+                    NOT = { has_variable = ama_acc_want_attr }
                     highest_held_title_tier <= tier_barony
                     prowess >= 8
                     is_potential_knight = yes
@@ -234,6 +239,7 @@ ama_acc_fill_one_successor_effect = {
                     is_ai = yes
                     is_acclaimed = no
                     is_accolade_successor = no
+                    NOT = { has_variable = ama_acc_want_attr }
                     highest_held_title_tier <= tier_barony
                     prowess >= 8
                     is_potential_knight = yes

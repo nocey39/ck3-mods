@@ -19,18 +19,10 @@ ama_acc_on_rank_up = {
                     limit = {
                         ama_acc_available_trigger = yes
                         var:ama_acc_auto_create ?= 1
+                        NOT = { has_variable = ama_acc_batch_running }
                     }
-                    if = {
-                        limit = { NOT = { has_variable = ama_acc_request } }
-                        clear_variable_list = ama_acc_recent_done
-                        clear_variable_list = ama_acc_sec_tried
-                        ama_acc_plan_secondary_effect = yes
-                    }
-                    else = {
-                        # Chain already busy: unmark this accolade so the active chain immediately re-visits it
-                        remove_list_variable = { name = ama_acc_recent_done target = prev }
-                        remove_list_variable = { name = ama_acc_sec_tried target = prev }
-                    }
+                    # Never restart a chain in the middle of a command.
+                    set_variable = ama_acc_review_pending
                 }
             }
         }
@@ -44,6 +36,7 @@ ama_acc_on_event_successor = {
                 limit = {
                     ama_acc_available_trigger = yes
                     var:ama_acc_auto_successor ?= 1
+                    NOT = { has_variable = ama_acc_batch_running }
                 }
                 ama_acc_maintain_successors_effect = yes
             }
@@ -75,21 +68,23 @@ ama_acc_startup_check = {
 
 ama_acc_create_followup = {
     effect = {
-        ama_acc_finalize_pending_effect = yes
+        if = {
+            limit = { has_variable_list = ama_acc_pending_knights }
+            if = {
+                limit = { ama_acc_available_trigger = yes var:ama_acc_auto_create ?= 1 }
+                set_variable = ama_acc_finalize_ready
+            }
+            else = { ama_acc_finalize_pending_effect = yes }
+        }
     }
 }
 
+# Older saves may still have this one-day event queued.
 ama_acc_secondary_followup = {
     effect = {
         if = {
-            limit = {
-                ama_acc_available_trigger = yes
-                var:ama_acc_auto_create ?= 1
-                NOT = { has_variable = ama_acc_request }
-            }
-            clear_variable_list = ama_acc_recent_done
-            clear_variable_list = ama_acc_sec_tried
-            ama_acc_plan_secondary_effect = yes
+            limit = { ama_acc_available_trigger = yes var:ama_acc_auto_create ?= 1 }
+            set_variable = ama_acc_review_pending
         }
     }
 }
@@ -97,6 +92,10 @@ ama_acc_secondary_followup = {
 ama_acc_inherit = {
     trigger = { ama_player_trigger = yes }
     effect = {
+        if = {
+            limit = { exists = scope:previous_player_character NOT = { this = scope:previous_player_character } }
+            scope:previous_player_character = { ama_acc_release_player_effect = yes }
+        }
         if = {
             limit = {
                 exists = scope:previous_player_character
