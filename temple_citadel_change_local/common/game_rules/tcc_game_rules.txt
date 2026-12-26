@@ -1,0 +1,11 @@
+﻿# Eliminate Mandala (TCC) - Game Rule
+# Single On/Off switch: defaults to On (full-map elimination at start + ongoing anti-relapse).
+
+tcc_eliminate_mandala_rule = {
+    categories = { tcc_rules tweaks }
+
+    default = tcc_eliminate_mandala_on
+
+    tcc_eliminate_mandala_on = {}
+    tcc_eliminate_mandala_off = {}
+}

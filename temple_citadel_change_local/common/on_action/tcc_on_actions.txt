@@ -1,0 +1,49 @@
+﻿# Eliminate Mandala (TCC) - Additive Zero-Conflict On-Actions
+# Runs at game start, after lobby (also covers existing saves), on government change, and yearly safety net.
+
+on_game_start = { on_actions = { tcc_on_game_start } }
+on_game_start_after_lobby = { on_actions = { tcc_on_after_lobby } }
+on_government_change = { on_actions = { tcc_on_government_change } }
+yearly_global_pulse = { on_actions = { tcc_yearly_sweep } }
+
+tcc_on_game_start = {
+    trigger = { tcc_rule_enabled_trigger = yes }
+    effect = { tcc_reform_world_effect = yes }
+}
+
+tcc_on_after_lobby = {
+    trigger = {
+        tcc_rule_enabled_trigger = yes
+        tcc_world_has_targets_trigger = yes
+    }
+    effect = { tcc_reform_world_effect = yes }
+}
+
+tcc_on_government_change = {
+    trigger = {
+        tcc_rule_enabled_trigger = yes
+        tcc_reformable_ruler_trigger = yes
+    }
+    effect = {
+        tcc_revert_single_ruler_effect = yes
+        # Re-check next day in case a vanilla decision event creates a temple citadel or Mandala capital right after change_government.
+        trigger_event = { on_action = tcc_ruler_followup days = 1 }
+    }
+}
+
+tcc_ruler_followup = {
+    trigger = {
+        tcc_rule_enabled_trigger = yes
+        is_alive = yes
+        is_landed = yes
+    }
+    effect = { tcc_revert_single_ruler_effect = yes }
+}
+
+tcc_yearly_sweep = {
+    trigger = {
+        tcc_rule_enabled_trigger = yes
+        tcc_world_has_targets_trigger = yes
+    }
+    effect = { tcc_reform_world_effect = yes }
+}

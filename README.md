@@ -20,7 +20,7 @@
 | family_development_assistant | 0.8.0 | 3846767803 |
 | great_project_assistant | 0.3.4 | 3851627829 |
 | region_conquest | 0.3.1 | 3813240200 |
-| temple_citadel_change_local | 2.1.1 | 3700123247 |
+| temple_citadel_change_local | 3.0.0 | 3700123247 |
 | test | 1.21.3 | 3700121015 |
 | treasury_equalization | 3.2.0 | 3839551460 |
 
